@@ -47,10 +47,17 @@ const (
 	nx2flowSendPath   = "/api/nx2flow/send"
 	nx2flowCancelPath = "/api/nx2flow/cancel/"
 
-	// the folders of the card nx2-flow reads, and its settings
+	// the folders of the card nx2-flow reads, and its settings: at the root of the card, where
+	// nx2-flow has always kept them
 	nx2flowGamesFolder  = "/nx2-flow/games"
 	nx2flowCoversFolder = "/nx2-flow/covers"
 	nx2flowSettingsFile = "/nx2-flow/menu.cfg"
+	// the same where a newer nx2-flow keeps them on a card that has none of the above: its
+	// settings and covers under /config, its games beside its programs
+	nx2flowConfigFolder    = "/config/nx2-flow"
+	nx2flowNewGamesFolder  = "/switch/nx2-flow/games"
+	nx2flowNewCoversFolder = nx2flowConfigFolder + "/covers"
+	nx2flowNewSettingsFile = nx2flowConfigFolder + "/menu.cfg"
 
 	// the kind of the task
 	TASK_NX2FLOW = tasklog.TASK_NX2FLOW
@@ -412,9 +419,65 @@ func (web *Web) nx2flowRemember(user string, address string) {
 	}
 }
 
-// nx2flowGamesFolderOf is the folder of the games a menu.cfg names, the default one when it names
-// none the receiver takes.
-func nx2flowGamesFolderOf(settings []byte) string {
+// nx2flowLayout is where nx2-flow keeps its settings, its games and their covers on a card.
+type nx2flowLayout struct {
+	settings, games, covers string
+}
+
+var (
+	// the folder /nx2-flow at the root of the card
+	nx2flowRootLayout = nx2flowLayout{nx2flowSettingsFile, nx2flowGamesFolder, nx2flowCoversFolder}
+	// /config/nx2-flow and /switch/nx2-flow, of a newer nx2-flow on a card without the other
+	nx2flowConfigLayout = nx2flowLayout{nx2flowNewSettingsFile, nx2flowNewGamesFolder, nx2flowNewCoversFolder}
+)
+
+// nx2flowRootMarks are the files and folders of /nx2-flow that tell nx2-flow keeps its files
+// there; a folder named by a title ID (a game's own) tells it too.
+var nx2flowRootMarks = map[string]bool{"menu.cfg": true, "games": true, "covers": true, "cache": true,
+	"layered-restore.txt": true, "transfer.log": true, "next.txt": true}
+
+// nx2flowCardLayout tells where nx2-flow keeps its files on the card, as nx2-flow decides it: the
+// folder /nx2-flow when it holds any of its files, as it always did; otherwise /config/nx2-flow
+// when a newer nx2-flow made it; otherwise /nx2-flow still, for an nx2-flow that does not know of
+// /config. Only a failure of the connection is an error: a folder that is not there is not one.
+func nx2flowCardLayout(ctx context.Context, client *ttx.Client) (nx2flowLayout, error) {
+	missing := func(err error) bool {
+		var remote *ttx.RemoteError
+		return errors.As(err, &remote) && ctx.Err() == nil
+	}
+	entries, err := client.List(ctx, "/nx2-flow")
+	if err != nil && !missing(err) {
+		return nx2flowRootLayout, err
+	}
+	for _, entry := range entries {
+		if nx2flowRootMarks[entry.Name] || (entry.Dir && nx2flowIsTitleId(entry.Name)) {
+			return nx2flowRootLayout, nil
+		}
+	}
+	if _, err := client.List(ctx, nx2flowConfigFolder); err == nil {
+		return nx2flowConfigLayout, nil
+	} else if !missing(err) {
+		return nx2flowRootLayout, err
+	}
+	return nx2flowRootLayout, nil
+}
+
+// nx2flowIsTitleId tells a name of 16 hexadecimal digits.
+func nx2flowIsTitleId(name string) bool {
+	if len(name) != 16 {
+		return false
+	}
+	for _, c := range name {
+		if !(c >= '0' && c <= '9' || c >= 'a' && c <= 'f' || c >= 'A' && c <= 'F') {
+			return false
+		}
+	}
+	return true
+}
+
+// nx2flowGamesFolderOf is the folder of the games a menu.cfg names, the default one of the layout
+// when it names none the receiver takes.
+func nx2flowGamesFolderOf(settings []byte, layout nx2flowLayout) string {
 	for _, line := range strings.Split(string(settings), "\n") {
 		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
 		if !ok || strings.TrimSpace(key) != "games" {
@@ -427,7 +490,7 @@ func nx2flowGamesFolderOf(settings []byte) string {
 			return value
 		}
 	}
-	return nx2flowGamesFolder
+	return layout.games
 }
 
 // sendToNx2flow starts sending a NUP file of the library to nx2-flow: the internal function
@@ -561,11 +624,16 @@ func (web *Web) runNx2flowSend(ctx context.Context, client *ttx.Client, taskId i
 		return &tasklog.Note{Text: NOTE_NX2FLOW_FAILED, Detail: file.Name + ": " + detail}
 	}
 
-	// the folder of the games nx2-flow was set to, when its settings name one
-	folder := nx2flowGamesFolder
+	// where nx2-flow keeps its files on this card, and the folder of the games it was set to, when
+	// its settings name one
+	layout, err := nx2flowCardLayout(ctx, client)
+	if err != nil {
+		return failed(err)
+	}
+	folder := layout.games
 	var settings bytes.Buffer
-	if _, err := client.Get(ctx, nx2flowSettingsFile, &settings, 64<<10); err == nil {
-		folder = nx2flowGamesFolderOf(settings.Bytes())
+	if _, err := client.Get(ctx, layout.settings, &settings, 64<<10); err == nil {
+		folder = nx2flowGamesFolderOf(settings.Bytes(), layout)
 	} else if ctx.Err() != nil {
 		return failed(err)
 	} else {
@@ -641,7 +709,7 @@ func (web *Web) runNx2flowSend(ctx context.Context, client *ttx.Client, taskId i
 			web.taskLog().Warn(taskId, NOTE_NX2FLOW_COVER, "")
 			return nil
 		}
-		_, err = client.Put(ctx, path.Join(nx2flowCoversFolder, file.titleId+".jpg"), bytes.NewReader(cover), int64(len(cover)), nil)
+		_, err = client.Put(ctx, path.Join(layout.covers, file.titleId+".jpg"), bytes.NewReader(cover), int64(len(cover)), nil)
 		if err != nil {
 			if ctx.Err() != nil {
 				// the game is on the card: only the cover was cut

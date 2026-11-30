@@ -1,4 +1,50 @@
 {
+  "2.0.33": {
+    "en": [
+      "Send to nx2-flow also works with a newer nx2-flow that keeps its files in /config/nx2-flow and /switch/nx2-flow.",
+      "Its note says that nx2-flow leaves DLC out when it starts a game through LayeredFS."
+    ],
+    "es": [
+      "Enviar a nx2-flow también funciona con un nx2-flow más nuevo que guarda sus archivos en /config/nx2-flow y /switch/nx2-flow.",
+      "Su aviso dice que nx2-flow deja fuera los DLC cuando arranca un juego con LayeredFS."
+    ],
+    "de": [
+      "An nx2-flow senden funktioniert auch mit einem neueren nx2-flow, das seine Dateien in /config/nx2-flow und /switch/nx2-flow ablegt.",
+      "Der Hinweis sagt, dass nx2-flow DLC weglässt, wenn es ein Spiel über LayeredFS startet."
+    ],
+    "fr": [
+      "Envoyer vers nx2-flow fonctionne aussi avec un nx2-flow plus récent qui range ses fichiers dans /config/nx2-flow et /switch/nx2-flow.",
+      "Sa note indique que nx2-flow laisse les DLC de côté quand il lance un jeu via LayeredFS."
+    ],
+    "it": [
+      "Invia a nx2-flow funziona anche con un nx2-flow più recente che tiene i suoi file in /config/nx2-flow e /switch/nx2-flow.",
+      "Il suo avviso dice che nx2-flow lascia fuori i DLC quando avvia un gioco con LayeredFS."
+    ],
+    "pt": [
+      "Enviar para o nx2-flow também funciona com um nx2-flow mais recente que guarda os seus ficheiros em /config/nx2-flow e /switch/nx2-flow.",
+      "O aviso diz que o nx2-flow deixa os DLC de fora quando inicia um jogo com LayeredFS."
+    ],
+    "nl": [
+      "Naar nx2-flow sturen werkt ook met een nieuwere nx2-flow die zijn bestanden in /config/nx2-flow en /switch/nx2-flow bewaart.",
+      "De melding zegt dat nx2-flow DLC weglaat als het een spel via LayeredFS start."
+    ],
+    "ru": [
+      "«Отправить в nx2-flow» работает и с новым nx2-flow, который хранит файлы в /config/nx2-flow и /switch/nx2-flow.",
+      "Подсказка сообщает, что nx2-flow не подключает DLC при запуске игры через LayeredFS."
+    ],
+    "ja": [
+      "nx2-flow へ送る機能は、ファイルを /config/nx2-flow と /switch/nx2-flow に置く新しい nx2-flow でも使えます。",
+      "LayeredFS でゲームを起動すると nx2-flow は DLC を使わないことを案内に記載しました。"
+    ],
+    "ko": [
+      "nx2-flow로 보내기는 파일을 /config/nx2-flow와 /switch/nx2-flow에 두는 새 nx2-flow에서도 작동합니다.",
+      "LayeredFS로 게임을 시작하면 nx2-flow가 DLC를 빼고 쓴다는 안내를 추가했습니다."
+    ],
+    "zh": [
+      "“发送到 nx2-flow”也支持把文件放在 /config/nx2-flow 和 /switch/nx2-flow 的新版 nx2-flow。",
+      "提示中说明：nx2-flow 通过 LayeredFS 启动游戏时不会加载 DLC。"
+    ]
+  },
   "2.0.32": {
     "en": [
       "Several publishers can be chosen at once in the Publisher filter."
