@@ -173,9 +173,79 @@ func TestNx2flowGamesFolderOfItsSettings(t *testing.T) {
 		t.Fatalf("the game in the folder of the settings: %v", err)
 	}
 	for settings, folder := range map[string]string{"": nx2flowGamesFolder, "games=sdmc:/a/b\n": "/a/b", "games=../x": nx2flowGamesFolder, " games = /g ": "/g", "gamesx=/y": nx2flowGamesFolder} {
-		if got := nx2flowGamesFolderOf([]byte(settings)); got != folder {
+		if got := nx2flowGamesFolderOf([]byte(settings), nx2flowRootLayout); got != folder {
 			t.Errorf("%q: %q", settings, got)
 		}
+	}
+	if got := nx2flowGamesFolderOf(nil, nx2flowConfigLayout); got != nx2flowNewGamesFolder {
+		t.Errorf("the default of /config: %q", got)
+	}
+}
+
+// A newer nx2-flow keeps its settings and covers in /config/nx2-flow and its games in
+// /switch/nx2-flow/games, on a card that has no /nx2-flow with its files: the game, the cover
+// and the folder of the games of its settings follow it there, and /nx2-flow is not made.
+func TestNx2flowFollowsTheConfigLayout(t *testing.T) {
+	web, bob, data, receiver := nx2flowWeb(t, 2000)
+	card := receiver.Root
+	os.MkdirAll(filepath.Join(card, "config", "nx2-flow"), 0755)
+	_, body, id := nx2flowSend(bob, receiver.Address())
+	if task := nx2flowEnded(t, web, id); task.Status != tasklog.TASK_SUCCESS {
+		t.Fatalf("%s: %+v", body, task.Error)
+	}
+	if written, err := os.ReadFile(filepath.Join(card, "switch", "nx2-flow", "games", "Made Up Quest [0400000000010000][v0].nup")); err != nil || !bytes.Equal(written, data) {
+		t.Fatalf("the game beside the programs: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(card, "config", "nx2-flow", "covers", nx2flowTestGame+".jpg")); err != nil {
+		t.Fatalf("the cover in /config: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(card, "nx2-flow")); !os.IsNotExist(err) {
+		t.Fatalf("/nx2-flow was made: %v", err)
+	}
+
+	// its settings name another folder of the games
+	os.WriteFile(filepath.Join(card, "config", "nx2-flow", "menu.cfg"), []byte("games=/roms\n"), 0644)
+	_, body, id = nx2flowSend(bob, receiver.Address())
+	if task := nx2flowEnded(t, web, id); task.Status != tasklog.TASK_SUCCESS {
+		t.Fatalf("%s: %+v", body, task.Error)
+	}
+	if _, err := os.Stat(filepath.Join(card, "roms", "Made Up Quest [0400000000010000][v0].nup")); err != nil {
+		t.Fatalf("the game in the folder of the settings in /config: %v", err)
+	}
+}
+
+// A card whose /nx2-flow holds files of nx2-flow keeps it, even with /config/nx2-flow there too;
+// an empty /nx2-flow left over does not.
+func TestNx2flowKeepsTheRootFolderInUse(t *testing.T) {
+	for name, mark := range map[string]string{"settings": "menu.cfg", "a game's folder": "0400000000010000", "the transfer log": "transfer.log"} {
+		t.Run(name, func(t *testing.T) {
+			web, bob, _, receiver := nx2flowWeb(t, 1000)
+			card := receiver.Root
+			os.MkdirAll(filepath.Join(card, "config", "nx2-flow"), 0755)
+			os.MkdirAll(filepath.Join(card, "nx2-flow"), 0755)
+			if strings.HasSuffix(mark, "000") {
+				os.MkdirAll(filepath.Join(card, "nx2-flow", mark), 0755)
+			} else {
+				os.WriteFile(filepath.Join(card, "nx2-flow", mark), nil, 0644)
+			}
+			_, body, id := nx2flowSend(bob, receiver.Address())
+			if task := nx2flowEnded(t, web, id); task.Status != tasklog.TASK_SUCCESS {
+				t.Fatalf("%s: %+v", body, task.Error)
+			}
+			if _, err := os.Stat(filepath.Join(card, "nx2-flow", "games", "Made Up Quest [0400000000010000][v0].nup")); err != nil {
+				t.Fatalf("the game in /nx2-flow: %v", err)
+			}
+		})
+	}
+	web, bob, _, receiver := nx2flowWeb(t, 1000)
+	os.MkdirAll(filepath.Join(receiver.Root, "config", "nx2-flow"), 0755)
+	os.MkdirAll(filepath.Join(receiver.Root, "nx2-flow"), 0755)
+	_, body, id := nx2flowSend(bob, receiver.Address())
+	if task := nx2flowEnded(t, web, id); task.Status != tasklog.TASK_SUCCESS {
+		t.Fatalf("%s: %+v", body, task.Error)
+	}
+	if _, err := os.Stat(filepath.Join(receiver.Root, "switch", "nx2-flow", "games", "Made Up Quest [0400000000010000][v0].nup")); err != nil {
+		t.Fatalf("an empty /nx2-flow left over: %v", err)
 	}
 }
 
