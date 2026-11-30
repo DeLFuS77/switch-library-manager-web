@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.33
+
+### Improvements
+
+- Send to nx2-flow follows a newer nx2-flow that keeps its files in /config/nx2-flow and /switch/nx2-flow instead of /nx2-flow
+- The note of Send to nx2-flow says that DLC are left out when nx2-flow starts a game through LayeredFS, as it does by default
+
 ## 2.0.32
 
 ### Improvements
