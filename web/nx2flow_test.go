@@ -500,3 +500,102 @@ func TestNx2flowChecksTheParts(t *testing.T) {
 		t.Fatalf("checked on the card: %d", receiver.Count("HASH"))
 	}
 }
+
+// nx2flowSplitWeb is nx2flowWeb with the game kept as a NUP split in parts of part bytes for
+// FAT32: a folder named like the file with "00", "01"…, the library keeping it by its first part.
+func nx2flowSplitWeb(t *testing.T, size int, part int) (*Web, *client, []byte, *ttxfake.Receiver) {
+	t.Helper()
+	web, bob, data, receiver := nx2flowWeb(t, size)
+	_, localDB := web.state.get()
+	game := localDB.TitlesMap["0400000000010"]
+	folder := filepath.Join(game.File.ExtendedInfo.BaseFolder, "Split Quest [0400000000010000][v0].nup")
+	os.MkdirAll(folder, 0755)
+	for number, rest := 0, data; len(rest) > 0; number++ {
+		n := min(part, len(rest))
+		os.WriteFile(filepath.Join(folder, fmt.Sprintf("%02d", number)), rest[:n], 0644)
+		rest = rest[n:]
+	}
+	os.Remove(filepath.Join(game.File.ExtendedInfo.BaseFolder, game.File.ExtendedInfo.FileName))
+	game.File.ExtendedInfo.BaseFolder, game.File.ExtendedInfo.FileName = folder, "00"
+	game.IsSplit = true
+	return web, bob, data, receiver
+}
+
+// A NUP split in parts is offered by the name of its folder and its whole size, and arrives as a
+// folder of the same parts, each one checked on the card, as nx2-flow and NX2 BreRun read it; a
+// part left by an earlier send in more parts is deleted.
+func TestNx2flowSendsASplitNup(t *testing.T) {
+	web, bob, data, receiver := nx2flowSplitWeb(t, 3<<20+17, 1<<20)
+	games := filepath.Join(receiver.Root, "nx2-flow", "games")
+	onCard := filepath.Join(games, "Split Quest [0400000000010000][v0].nup")
+	os.MkdirAll(onCard, 0755)
+	os.WriteFile(filepath.Join(onCard, "07"), []byte("an old part"), 0644)
+	os.WriteFile(filepath.Join(onCard, "notes.txt"), []byte("kept"), 0644)
+
+	game := bob.do("GET", nx2flowGamePath+nx2flowTestGame, nil)
+	var answer struct {
+		Files []nx2flowFile `json:"files"`
+	}
+	if json.Unmarshal(game.Body.Bytes(), &answer) != nil || len(answer.Files) != 1 || answer.Files[0].Name != "Split Quest [0400000000010000][v0].nup" ||
+		answer.Files[0].Size != int64(len(data)) {
+		t.Fatalf("the game: %d %s", game.Code, game.Body.String())
+	}
+	code, body, id := nx2flowSend(bob, receiver.Address())
+	if code != http.StatusAccepted || id == 0 {
+		t.Fatalf("send: %d %s", code, body)
+	}
+	task := nx2flowEnded(t, web, id)
+	if task.Status != tasklog.TASK_SUCCESS {
+		t.Fatalf("the task: %+v %+v", task, task.Error)
+	}
+	if task.Total != 3 {
+		t.Fatalf("the progress counts the whole game: %d of %d", task.Current, task.Total)
+	}
+	var joined []byte
+	for number := 0; number < 4; number++ {
+		part, err := os.ReadFile(filepath.Join(onCard, fmt.Sprintf("%02d", number)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(part) != min(1<<20, len(data)-len(joined)) {
+			t.Fatalf("part %02d is %d bytes", number, len(part))
+		}
+		joined = append(joined, part...)
+	}
+	if !bytes.Equal(joined, data) {
+		t.Fatal("the parts are not the game")
+	}
+	if _, err := os.Stat(filepath.Join(onCard, "07")); !os.IsNotExist(err) {
+		t.Fatalf("the old part stays: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(onCard, "notes.txt")); err != nil {
+		t.Fatalf("another file was deleted: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(games, "00")); !os.IsNotExist(err) {
+		t.Fatal("a part was sent alone")
+	}
+	if receiver.Count("PUT") != 5 || receiver.Count("HASH") != 4 || receiver.Count("MKDIR") != 1 {
+		t.Fatalf("sent %d, checked %d, folders %d", receiver.Count("PUT"), receiver.Count("HASH"), receiver.Count("MKDIR"))
+	}
+}
+
+// A part of a split NUP that does not arrive as it was sent fails the send.
+func TestNx2flowSplitNupWrongSumFails(t *testing.T) {
+	web, bob, _, receiver := nx2flowSplitWeb(t, 2<<20+5, 1<<20)
+	receiver.Set(func(r *ttxfake.Receiver) { r.WrongPutSum = true })
+	_, _, id := nx2flowSend(bob, receiver.Address())
+	task := nx2flowEnded(t, web, id)
+	if task.Status != tasklog.TASK_FAILED || task.Error == nil || task.Error.Text != NOTE_NX2FLOW_CHECK {
+		t.Fatalf("the task: %+v %+v", task, task.Error)
+	}
+}
+
+// The room on the card is checked against the whole of a split NUP, not its first part.
+func TestNx2flowSplitNupNeedsRoomForEveryPart(t *testing.T) {
+	_, bob, data, receiver := nx2flowSplitWeb(t, 3<<20, 1<<20)
+	receiver.Set(func(r *ttxfake.Receiver) { r.Free = uint64(len(data)) + 1<<20 })
+	code, body, _ := nx2flowSend(bob, receiver.Address())
+	if code != http.StatusInsufficientStorage {
+		t.Fatalf("send: %d %s", code, body)
+	}
+}

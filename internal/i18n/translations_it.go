@@ -2312,6 +2312,8 @@ func init() {
 		"the ExeFS of the game lacks: %v":                                                                        "all’ExeFS del gioco manca: %v",
 		"the ExeFS of update v%v lacks: %v":                                                                      "all’ExeFS dell’aggiornamento v%v manca: %v",
 		"its update is for the program %v, not for its game %v":                                                  "il suo aggiornamento è per il programma %v, non per il suo gioco %v",
+		"a file is compressed with LZ4B (codec 2), which only nx2-flow reads":                                    "un file è compresso con LZ4B (codec 2), che legge solo nx2-flow",
+		"%v files are compressed with LZ4B (codec 2), which only nx2-flow reads":                                 "%v file sono compressi con LZ4B (codec 2), che legge solo nx2-flow",
 		"Eglantine and Lichii do not open this NUP: the file is whole, but it breaks a rule of these emulators.": "Eglantine e Lichii non aprono questo NUP: il file è integro, ma viola una regola di questi emulatori.",
 		"Eglantine and Lichii cannot start the game of this NUP, though the file is whole.":                      "Eglantine e Lichii non possono avviare il gioco di questo NUP, anche se il file è integro.",
 		"failed to read %v [reason: %v]; Eglantine and Lichii do not open it either":                             "lettura di %v non riuscita [motivo: %v]; nemmeno Eglantine e Lichii lo aprono",

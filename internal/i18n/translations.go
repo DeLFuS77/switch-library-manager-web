@@ -2339,6 +2339,8 @@ var Translations = map[string]map[string]string{
 		"the ExeFS of the game lacks: %v":                                                                        "a la ExeFS del juego le falta: %v",
 		"the ExeFS of update v%v lacks: %v":                                                                      "a la ExeFS de la actualización v%v le falta: %v",
 		"its update is for the program %v, not for its game %v":                                                  "su actualización es del programa %v, no de su juego %v",
+		"a file is compressed with LZ4B (codec 2), which only nx2-flow reads":                                    "un archivo está comprimido con LZ4B (códec 2), que solo lee nx2-flow",
+		"%v files are compressed with LZ4B (codec 2), which only nx2-flow reads":                                 "%v archivos están comprimidos con LZ4B (códec 2), que solo lee nx2-flow",
 		"Eglantine and Lichii do not open this NUP: the file is whole, but it breaks a rule of these emulators.": "Eglantine y Lichii no abren este NUP: el archivo está entero, pero se salta una regla de estos emuladores.",
 		"Eglantine and Lichii cannot start the game of this NUP, though the file is whole.":                      "Eglantine y Lichii no pueden arrancar el juego de este NUP, aunque el archivo está entero.",
 		"failed to read %v [reason: %v]; Eglantine and Lichii do not open it either":                             "no se pudo leer el %v [motivo: %v]; Eglantine y Lichii tampoco lo abren",

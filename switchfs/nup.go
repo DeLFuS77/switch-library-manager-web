@@ -65,6 +65,9 @@ const (
 const (
 	nupCodecRaw  = 0
 	nupCodecZstd = 1
+	// blocks of LZ4 that can be read one by one (see nuplz4b.go), as nx2-flow writes the big
+	// files: the slot version 1 keeps for LZ4
+	nupCodecLz4b = 2
 )
 
 // the types of the metadata of a package (TLV records)
@@ -82,8 +85,9 @@ const (
 // record read), so the library reads its NUP files again instead of keeping what it cached.
 // Version 5 tells whether Eglantine and Lichii open it, and a NUP whose metadata types are
 // counted from 0. Version 6 tells a NUP that carries no icon. Version 7 reads the names of a NACP
-// that keeps them compressed in their own languages, with their publisher.
-const NupReaderVersion = 7
+// that keeps them compressed in their own languages, with their publisher. Version 8 reads the
+// files compressed with LZ4B (codec 2), which it refused.
+const NupReaderVersion = 8
 
 // NupPackage is one package of a NUP: the game, one of its updates or one of its DLC.
 type NupPackage struct {
@@ -257,7 +261,7 @@ func readNup(r io.ReaderAt, size int64) (*NupContainer, error) {
 	result := &NupContainer{Packages: make([]NupPackage, 0, packageCount), Dirs: make([]NupDir, dirCount),
 		Files: make([]NupFile, fileCount), Children: make([]uint32, children)}
 	metaTotal := uint64(0)
-	codecFlags, placedEmpty, tagged := 0, 0, 0
+	codecFlags, placedEmpty, tagged, lz4b := 0, 0, 0, 0
 	for i := uint64(0); i < packageCount; i++ {
 		record := toc[nupTocHeadSize+i*nupPackageSize:][:nupPackageSize]
 		pkg := NupPackage{
@@ -338,8 +342,11 @@ func readNup(r io.ReaderAt, size int64) (*NupContainer, error) {
 		file := NupFile{Name: fileName, Size: le.Uint64(record[0x08:]), ExtentOffset: le.Uint64(record[0x10:]),
 			ExtentSize: le.Uint64(record[0x18:]), Codec: record[0x40]}
 		copy(file.Hash[:], record[0x20:0x40])
-		if file.Codec > nupCodecZstd {
+		if file.Codec > nupCodecLz4b {
 			return nil, nupRefused(fmt.Errorf("NUP file %q is stored with codec %d, which NUP version 1 does not have", fileName, file.Codec))
+		}
+		if file.Codec == nupCodecLz4b {
+			lz4b++
 		}
 		// a file of 0 bytes has no data; any other has its data in the data region, aligned
 		if file.Size > 0 {
@@ -352,7 +359,13 @@ func readNup(r io.ReaderAt, size int64) (*NupContainer, error) {
 				return nil, fmt.Errorf("NUP file %q is stored raw with %d bytes instead of %d", fileName, file.ExtentSize, file.Size)
 			case file.Codec == nupCodecZstd && file.ExtentSize == 0:
 				return nil, fmt.Errorf("NUP file %q has no data", fileName)
+			// its header and a table of two offsets at the least
+			case file.Codec == nupCodecLz4b && file.ExtentSize < lz4bHeaderSize+2*8:
+				return nil, fmt.Errorf("NUP file %q has no room for its LZ4B blocks", fileName)
 			}
+		} else if file.Codec == nupCodecLz4b {
+			// a file of 0 bytes is stored raw, as the format of LZ4B asks
+			return nil, fmt.Errorf("NUP file %q of 0 bytes is stored with LZ4B", fileName)
 		}
 		result.Files[i] = file
 		if record[0x41] != 0 {
@@ -391,6 +404,12 @@ func readNup(r io.ReaderAt, size int64) (*NupContainer, error) {
 	}
 	if tagged > 0 {
 		result.strict = append(result.strict, nupIssue(nupIssueTagged))
+	}
+	switch {
+	case lz4b == 1:
+		result.strict = append(result.strict, nupIssue(nupIssueLz4b))
+	case lz4b > 1:
+		result.strict = append(result.strict, nupIssue(nupIssueLz4bs, lz4b))
 	}
 	return result, nil
 }

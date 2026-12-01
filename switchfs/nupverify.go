@@ -351,7 +351,7 @@ func readNupStretch(ctx context.Context, file io.ReaderAt, jobs []*nupExtent, fr
 	return nil
 }
 
-// nupHasher is a worker: it hashes the data of a piece as it comes, decompressed for zstd.
+// nupHasher is a worker: it hashes the data of a piece as it comes, decompressed for zstd and LZ4B.
 type nupHasher struct {
 	free    chan []byte
 	decoder *zstd.Decoder
@@ -395,11 +395,21 @@ func (h *nupHasher) check(f *nupFeed) {
 			// one byte more than the file has tells data that goes on past it
 			n, err = io.CopyBuffer(into, io.LimitReader(h.decoder, int64(job.size)+1), h.out)
 		}
+	} else if job.codec == nupCodecLz4b {
+		var blocks *lz4bReader
+		if blocks, err = newLz4bReader(source, job.stored, job.size); err == nil {
+			if h.out == nil {
+				h.out = make([]byte, nupChunkSize)
+			}
+			n, err = io.CopyBuffer(into, blocks, h.out)
+		}
 	} else {
 		n, err = source.hashAll(into)
 	}
 	source.drain()
 	switch {
+	case err != nil && job.codec == nupCodecLz4b:
+		job.reason = fmt.Sprintf("its LZ4B data cannot be decompressed (%v)", err)
 	case err != nil:
 		job.reason = fmt.Sprintf("its zstd data cannot be decompressed (%v)", err)
 	case n > int64(job.size):
