@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.34
+
+### Fixes
+
+- Send to nx2-flow sends a NUP kept in parts as its folder of parts, each one checked; before, only the first part arrived
+
+### Improvements
+
+- NUP files stored with LZ4B compression (codec 2) are read and verified
+
 ## 2.0.33
 
 ### Improvements
