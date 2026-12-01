@@ -117,7 +117,10 @@ type nx2flowFile struct {
 	Size int64  `json:"size"`
 	// an update or a DLC in a NUP of its own: nx2-flow only uses the ones inside the NUP of the game
 	Loose bool `json:"loose,omitempty"`
+	// path is the file, or the folder of a NUP split in parts ("00", "01"…), which is sent as a
+	// folder of the same parts: nx2-flow and NX2 BreRun read one
 	path  string
+	split bool
 	// the title ID the cover is named by, lower case
 	titleId string
 }
@@ -250,15 +253,24 @@ func (web *Web) nx2flowFiles(titleId string) []nx2flowFile {
 	add := func(info db.ExtendedFileInfo, loose bool) {
 		info = compressedSinceScan(info)
 		full := web.moves.resolve(filepath.Join(info.BaseFolder, info.FileName))
-		if !switchfs.IsNupFile(full) || seen[full] || web.linksIntoData(full) {
+		// a NUP split in parts is kept by its first part: it is sent as its folder, with every part
+		whole := switchfs.WholeFile(full)
+		if !switchfs.IsNupFile(whole) || seen[whole] || web.linksIntoData(full) || web.linksIntoData(whole) {
 			return
 		}
-		stat, err := os.Stat(full)
-		if err != nil || stat.IsDir() {
+		stat, err := os.Stat(whole)
+		if err != nil {
 			return
 		}
-		seen[full] = true
-		files = append(files, nx2flowFile{Id: netFileId(full), Name: filepath.Base(full), Size: stat.Size(), Loose: loose, path: full, titleId: application})
+		size, split := stat.Size(), stat.IsDir()
+		if split {
+			if size, err = switchfs.WholeSize(whole); err != nil {
+				return
+			}
+		}
+		seen[whole] = true
+		files = append(files, nx2flowFile{Id: netFileId(whole), Name: filepath.Base(whole), Size: size, Loose: loose, path: whole, split: split,
+			titleId: application})
 	}
 	kept := map[string]bool{}
 	if game.BaseExist {
@@ -644,54 +656,55 @@ func (web *Web) runNx2flowSend(ctx context.Context, client *ttx.Client, taskId i
 	}
 	target := path.Join(folder, nx2flowCardName(file.Name))
 
-	source, err := os.Open(file.path)
-	if err != nil {
-		return failed(err)
+	// what goes where: the file, or each part of a NUP split in parts into a folder of its name
+	sources, targets := []string{file.path}, []string{target}
+	if file.split {
+		parts, err := switchfs.SplitParts(file.path)
+		if err != nil {
+			return failed(err)
+		}
+		sources, targets = parts, make([]string, len(parts))
+		for i, part := range parts {
+			targets[i] = path.Join(target, filepath.Base(part))
+		}
+		if err := nx2flowPartsFolder(ctx, client, target, targets); err != nil {
+			return failed(err)
+		}
 	}
-	defer source.Close()
-	stat, err := source.Stat()
-	if err != nil {
-		return failed(err)
+	sizes := make([]int64, len(sources))
+	whole := int64(0)
+	for i, source := range sources {
+		stat, err := os.Stat(source)
+		if err != nil {
+			return failed(err)
+		}
+		sizes[i] = stat.Size()
+		whole += sizes[i]
 	}
-	total := int(max(stat.Size()>>20, 1))
+	total := int(max(whole>>20, 1))
 	shown := time.Time{}
-	sum, err := client.Put(ctx, target, source, stat.Size(), func(sent int64) {
-		if now := time.Now(); now.Sub(shown) >= 500*time.Millisecond || sent == stat.Size() {
-			shown = now
-			web.taskLog().ProgressArg(taskId, int(sent>>20), total, nx2flowSending, file.Name)
-		}
-	})
-	if err != nil {
-		if errors.Is(err, ttx.ErrMismatch) {
-			return &tasklog.Note{Text: NOTE_NX2FLOW_CHECK, Detail: file.Name}
-		}
-		return failed(err)
-	}
-	// read back from the card, which may take a while for a large file
-	web.taskLog().ProgressArg(taskId, total, total, nx2flowChecking, file.Name)
-	size, hash, err := client.Hash(ctx, target)
-	var remote *ttx.RemoteError
-	if err != nil && errors.As(err, &remote) && ctx.Err() == nil {
-		// nx2-flow keeps a file the card cannot hold whole (4 GB or more in FAT32, or bigger than
-		// split= of its menu.cfg) in parts "<name>.001", "<name>.002"…: each one is checked
-		if parts, found, perr := nx2flowCheckParts(ctx, client, target, source, stat.Size()); found {
-			if perr != nil {
-				if errors.Is(perr, ttx.ErrMismatch) {
-					web.sugarLogger.Warnf("Send to nx2-flow: %s on the card in parts: %v", file.Name, perr)
-					return &tasklog.Note{Text: NOTE_NX2FLOW_CHECK, Detail: file.Name}
-				}
-				return failed(perr)
+	done := int64(0)
+	for i, source := range sources {
+		err := web.nx2flowPut(ctx, client, targets[i], source, sizes[i], func(sent int64) {
+			if now := time.Now(); now.Sub(shown) >= 500*time.Millisecond || done+sent == whole {
+				shown = now
+				web.taskLog().ProgressArg(taskId, int((done+sent)>>20), total, nx2flowSending, file.Name)
 			}
-			web.sugarLogger.Infof("Send to nx2-flow: %s is on the card in %d parts", file.Name, parts)
-			size, hash, err = uint64(stat.Size()), sum, nil
+		}, func() {
+			// read back from the card, which may take a while for a large file
+			web.taskLog().ProgressArg(taskId, int((done+sizes[i])>>20), total, nx2flowChecking, file.Name)
+		})
+		if err != nil {
+			if errors.Is(err, ttx.ErrMismatch) {
+				web.sugarLogger.Warnf("Send to nx2-flow: %s: %v", file.Name, err)
+				return &tasklog.Note{Text: NOTE_NX2FLOW_CHECK, Detail: file.Name}
+			}
+			return failed(err)
 		}
+		done += sizes[i]
 	}
-	if err != nil {
-		return failed(err)
-	}
-	if size != uint64(stat.Size()) || hash != sum {
-		web.sugarLogger.Warnf("Send to nx2-flow: %s on the card is %d bytes %08x, sent %d bytes %08x", file.Name, size, hash, stat.Size(), sum)
-		return &tasklog.Note{Text: NOTE_NX2FLOW_CHECK, Detail: file.Name}
+	if file.split {
+		web.sugarLogger.Infof("Send to nx2-flow: %s was sent as a folder of %d parts", file.Name, len(sources))
 	}
 	web.taskLog().SetResult(taskId, 0, 1)
 
@@ -832,6 +845,70 @@ func (web *Web) HandleNx2flow() {
 // check that they may download.
 func nx2flowAllowed(urlPath string) bool {
 	return urlPath == nx2flowSendPath || strings.HasPrefix(urlPath, nx2flowCancelPath)
+}
+
+// nx2flowPut sends the file at local, of size bytes, to target on the card, telling progress the
+// bytes sent, then reads it back from the card (checking is called first) and checks its size
+// and sum against the ones sent. A file that did not arrive as it was sent gives an error that is
+// ttx.ErrMismatch.
+func (web *Web) nx2flowPut(ctx context.Context, client *ttx.Client, target string, local string, size int64, progress func(sent int64),
+	checking func()) error {
+	source, err := os.Open(local)
+	if err != nil {
+		return err
+	}
+	defer source.Close()
+	sum, err := client.Put(ctx, target, source, size, progress)
+	if err != nil {
+		return err
+	}
+	checking()
+	got, hash, err := client.Hash(ctx, target)
+	var remote *ttx.RemoteError
+	if err != nil && errors.As(err, &remote) && ctx.Err() == nil {
+		// nx2-flow keeps a file the card cannot hold whole (4 GB or more in FAT32, or bigger than
+		// split= of its menu.cfg) in parts "<name>.001", "<name>.002"…: each one is checked
+		if parts, found, perr := nx2flowCheckParts(ctx, client, target, source, size); found {
+			if perr != nil {
+				return fmt.Errorf("%s on the card in parts: %w", target, perr)
+			}
+			web.sugarLogger.Infof("Send to nx2-flow: %s is on the card in %d parts", target, parts)
+			got, hash, err = uint64(size), sum, nil
+		}
+	}
+	if err != nil {
+		return err
+	}
+	if got != uint64(size) || hash != sum {
+		return fmt.Errorf("%w: %s on the card is %d bytes %08x, sent %d bytes %08x", ttx.ErrMismatch, target, got, hash, size, sum)
+	}
+	return nil
+}
+
+// nx2flowPartsFolder makes on the card the folder a NUP split in parts goes to, and deletes from
+// it the parts of an earlier send that are not among targets (a game sent before in more parts),
+// which nx2-flow would read as the end of the game.
+func nx2flowPartsFolder(ctx context.Context, client *ttx.Client, folder string, targets []string) error {
+	if err := client.Mkdir(ctx, folder); err != nil {
+		return err
+	}
+	entries, err := client.List(ctx, folder)
+	if err != nil {
+		return err
+	}
+	wanted := map[string]bool{}
+	for _, target := range targets {
+		wanted[path.Base(target)] = true
+	}
+	for _, entry := range entries {
+		if entry.Dir || entry.Name == "" || wanted[entry.Name] || strings.Trim(entry.Name, "0123456789") != "" {
+			continue
+		}
+		if err := client.Delete(ctx, path.Join(folder, entry.Name)); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // nx2flowCheckParts checks a file nx2-flow keeps in parts "<name>.001", "<name>.002"… beside
