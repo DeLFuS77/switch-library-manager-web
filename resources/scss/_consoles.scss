@@ -479,3 +479,31 @@
 		color: var(--bs-info);
 	}
 }
+
+// Check all games and Pass to another console, at the foot of a card; the check in the blue of work
+// while it runs, what it found after, the damaged games in the orange of what waits for you
+.console-tools {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem;
+}
+
+.console-verify {
+	display: grid;
+	gap: .5rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--slm-border);
+}
+
+.console-verify-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .25rem .5rem;
+}
+
+.console-verify-list {
+	display: grid;
+	gap: .25rem;
+	font-size: var(--slm-text-sm);
+}

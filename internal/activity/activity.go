@@ -74,13 +74,22 @@ const (
 	ACTION_SAVES_CHOICE   = "Chose the save an emulator keeps"
 	// a NUP file sent to nx2-flow on a Switch 2 (see web/nx2flow.go)
 	ACTION_NX2FLOW = "Sent a game to nx2-flow"
+	// a console asked to check all its games, to repair the damaged ones, or to get ready as
+	// another console (see web/netverify.go and web/netprepare.go)
+	ACTION_NET_VERIFY  = "Asked a console to check all its games"
+	ACTION_NET_REPAIR  = "Asked a console to repair its damaged games"
+	ACTION_NET_PREPARE = "Asked a console to get ready as another one"
+	// the mods of a game kept in the library (see web/netmods.go)
+	ACTION_MOD_UPLOAD = "Uploaded a mod"
+	ACTION_MOD_DELETE = "Deleted a mod"
 )
 
 var Actions = []string{ACTION_SETTINGS, ACTION_ORGANIZE, ACTION_SPACE, ACTION_COMPRESS, ACTION_DECOMPRESS, ACTION_RESTORE, ACTION_USER_NEW, ACTION_USER_ROLE, ACTION_USER_PASS, ACTION_USER_DEL, ACTION_LEFTOVERS, ACTION_UPLOAD, ACTION_SYNC, ACTION_VERIFY, ACTION_LOGIN_OK, ACTION_LOGIN_FAIL, ACTION_LOGIN_LOCK,
 	ACTION_KEY_NEW, ACTION_KEY_USE, ACTION_KEY_DEL, ACTION_PORTAL_PROXY, ACTION_PORTAL_CF, ACTION_USER_EMAIL, ACTION_PORTAL_SETTINGS,
 	ACTION_PORTAL_OIDC, ACTION_OIDC_UNLINK, ACTION_NET_INSTALL, ACTION_NET_PUSH, ACTION_NET_PUSH_YES, ACTION_NET_PUSH_NO, ACTION_UNDO_ORGANIZE,
 	ACTION_NET_REPORT, ACTION_NET_REMOVE, ACTION_NET_REMOVE_YES, ACTION_NET_REMOVE_NO, ACTION_NET_REMOVE_FAIL,
-	ACTION_SAVES_CONFLICT, ACTION_SAVES_CHOICE, ACTION_NX2FLOW}
+	ACTION_SAVES_CONFLICT, ACTION_SAVES_CHOICE, ACTION_NX2FLOW, ACTION_NET_VERIFY, ACTION_NET_REPAIR, ACTION_NET_PREPARE,
+	ACTION_MOD_UPLOAD, ACTION_MOD_DELETE}
 
 // Entry is an action of a user.
 type Entry struct {

@@ -17,13 +17,39 @@
 			{{- if not .Consoles}}
 			{{- template "emptyState" (dict "Icon" "bi-nintendo-switch" "Tone" "" "Title" (t "No console yet") "Text" (t "Pair a console with NXDock: it shows here, with what is installed on it.") "ActionHref" "" "ActionLabel" "" "ActionIcon" "")}}
 			{{- else}}
-			<div class="console-cards" data-hover-help{{if .Counting}} data-consoles-counting{{end}}>
+			<div class="console-cards" data-hover-help{{if or .Counting .Checking}} data-consoles-counting{{end}}>
 				{{- range .Consoles}}
-				{{- template "consoleCard" (dict "Card" . "Enabled" $.Enabled "Listed" $.Installed)}}
+				{{- template "consoleCard" (dict "Card" . "Enabled" $.Enabled "Listed" $.Installed "Others" (gt (len $.All) 1))}}
 				{{- end}}
 			</div>
 			{{- end}}
 			{{- with .Installed}}{{template "consoleInstalled" (dict "List" . "Enabled" $.Enabled)}}{{end}}
+			{{- if and .Enabled (gt (len .All) 1)}}
+			<div class="modal fade" id="consolePrepare" tabindex="-1" aria-labelledby="consolePrepareTitle" aria-hidden="true">
+				<div class="modal-dialog modal-dialog-centered">
+					<form class="modal-content" data-console-prepare-form>
+						<div class="modal-header">
+							<h2 class="modal-title fs-5" id="consolePrepareTitle"><span class="bi bi-arrow-left-right me-2" aria-hidden="true"></span>{{t "Get another console ready"}}</h2>
+							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{t "Close"}}"></button>
+						</div>
+						<div class="modal-body">
+							<label class="form-label fw-semibold" for="console_prepare_to" data-console-prepare-what data-text="{{t "The games, updates and DLC of %v go to:"}}"></label>
+							<select class="form-select mb-3" id="console_prepare_to" data-console-prepare-to>
+								{{- range .All}}
+								<option value="{{.Id}}">{{.Name}}</option>
+								{{- end}}
+							</select>
+							<p class="text-body-secondary mb-0">{{t "NXDock opens Get this console ready on it, shows what is missing and asks before installing. The saves come from the library."}}</p>
+							<div class="net-error small mt-3" role="alert" data-console-prepare-error hidden></div>
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-link" data-bs-dismiss="modal">{{t "Cancel"}}</button>
+							<button type="submit" class="btn btn-work rounded-pill px-4" data-console-prepare-go><span class="bi bi-send me-2" aria-hidden="true"></span>{{t "Send"}}</button>
+						</div>
+					</form>
+				</div>
+			</div>
+			{{- end}}
 			{{- if .Enabled}}
 			<div class="modal fade" id="consoleRemove" tabindex="-1" aria-labelledby="consoleRemoveTitle" aria-hidden="true">
 				<div class="modal-dialog modal-dialog-centered">
@@ -129,6 +155,15 @@
 					</div>
 					{{- end}}
 					{{- end}}
+					{{- with $c.Verify}}{{template "consoleVerify" (dict "Verify" . "Id" $c.Id "Enabled" $.Enabled)}}{{end}}
+					{{- if $.Enabled}}
+					<div class="console-tools">
+						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-console-verify="{{$c.Id}}"{{with $c.Verify}}{{if or .Asked .Running}} disabled{{end}}{{end}}><span class="bi bi-shield-check me-1" aria-hidden="true"></span>{{t "Check all games"}}</button>
+						{{- if $.Others}}
+						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-console-prepare="{{$c.Id}}" data-console-prepare-name="{{$c.Name}}"><span class="bi bi-arrow-left-right me-1" aria-hidden="true"></span>{{t "Pass to another console"}}…</button>
+						{{- end}}
+					</div>
+					{{- end}}
 					{{- with $c.LastReport}}
 					{{- /* the reports NXDock sent from this console (#205), for an administrator */}}
 					<div class="console-reports-line">
@@ -138,6 +173,41 @@
 					</div>
 					{{- end}}
 				</article>
+{{- end}}
+
+{{- /* the check of all the games of a console: asked, running with its bar, or what it found */}}
+{{- define "consoleVerify"}}
+					{{- $v := .Verify}}
+					<div class="console-verify" data-console-verify-box>
+						{{- if $v.Running}}
+						<div class="console-verify-head" role="status"><span class="spinner-border spinner-border-sm text-work flex-shrink-0" aria-hidden="true"></span><span class="fw-semibold">{{t "Checking all games"}}</span></div>
+						<div class="progress console-bar" role="progressbar" aria-label="{{t "Checking all games"}}" aria-valuenow="{{$v.Percent}}" aria-valuemin="0" aria-valuemax="100">
+							<div class="progress-bar progress-bar-striped progress-bar-animated is-work" style="width: {{$v.Percent}}%"></div>
+						</div>
+						<span class="console-outdated-sub">{{t "%v of %v games" (num $v.Done) (num $v.Total)}} &middot; {{if eq (len $v.Bad) 1}}{{t "1 damaged"}}{{else}}{{t "%v damaged" (len $v.Bad)}}{{end}}</span>
+						{{- else if and $v.Asked (not $v.When)}}
+						<div class="console-verify-head" role="status"><span class="bi bi-hourglass-split text-work" aria-hidden="true"></span><span>{{t "Asked: the console asks before checking its games."}}</span></div>
+						{{- else}}
+						<div class="console-verify-head">
+							{{- if $v.Bad}}<span class="bi bi-exclamation-triangle text-warning-emphasis" aria-hidden="true"></span>{{else}}<span class="bi bi-check-circle text-success-emphasis" aria-hidden="true"></span>{{end}}
+							<span class="fw-semibold">{{t "%v of %v games" (num $v.Done) (num $v.Total)}} &middot; {{if eq (len $v.Bad) 1}}{{t "1 damaged"}}{{else}}{{t "%v damaged" (len $v.Bad)}}{{end}}</span>
+							{{- with $v.When}}<span class="console-outdated-sub">{{t "checked %v" .}}</span>{{end}}
+						</div>
+						{{- if $v.Asked}}<span class="console-outdated-sub"><span class="bi bi-hourglass-split text-work me-1" aria-hidden="true"></span>{{t "Asked: the console asks before checking its games."}}</span>{{end}}
+						{{- end}}
+						{{- if $v.Bad}}
+						<ul class="console-verify-list list-unstyled mb-0">
+							{{- range $v.Bad}}
+							<li><span class="bi bi-exclamation-triangle text-warning-emphasis me-1" aria-hidden="true"></span><span class="fw-semibold">{{.Name}}</span>{{with .Parts}} <span class="console-outdated-sub">&middot; {{.}}</span>{{end}}</li>
+							{{- end}}
+						</ul>
+						{{- if and $.Enabled (not $v.Running)}}
+						<div>
+							<button type="button" class="btn btn-sm btn-work rounded-pill" data-console-repair="{{$.Id}}"{{if $v.Repairing}} disabled{{end}}><span class="bi bi-wrench-adjustable me-1" aria-hidden="true"></span>{{if $v.Repairing}}{{t "Asked to repair"}}{{else}}{{t "Repair the damaged ones"}}{{end}}</button>
+						</div>
+						{{- end}}
+						{{- end}}
+					</div>
 {{- end}}
 
 {{- define "consoleSpace"}}

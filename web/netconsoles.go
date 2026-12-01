@@ -46,8 +46,9 @@ const (
 var (
 	// the texts of the system of a console: a version, a name
 	netConsoleTextPattern = regexp.MustCompile(`^[0-9A-Za-z .+_()-]*$`)
-	// what a user asks of a console of theirs: to bring it up to date, to remove a game
-	netConsoleAskPattern = regexp.MustCompile(`^` + netInstallConsoles + `/[0-9a-f]{16}/(update|remove)$`)
+	// what a user asks of a console of theirs: to bring it up to date, to remove a game, to check
+	// all its games and repair the damaged ones, to get another console ready as it is
+	netConsoleAskPattern = regexp.MustCompile(`^` + netInstallConsoles + `/[0-9a-f]{16}/(update|remove|verify|repair|prepare)$`)
 	errNetConsoleUnknown = errors.New("the console has not told what is installed on it")
 )
 

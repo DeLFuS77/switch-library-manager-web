@@ -2,6 +2,8 @@
 // asks before installing them), Remove from console (asked in a dialog; the console asks too, and
 // copies the saves of the game to the library first), and the page asked again while the library
 // is still counting what it has newer. And in Diagnostics, Delete of the reports of the consoles.
+// Check all games (the console checks every game installed on it and tells the damaged ones, which
+// Repair the damaged ones asks it to repair from the library) and Pass to another console.
 // One of the files joined into resources/static/web.js by scripts/build-js.mjs, in the order of their names.
 
 function consoleUpdateMessage(json) {
@@ -109,6 +111,88 @@ function initConsoleRemove() {
 	});
 }
 
+// Check all games and Repair the damaged ones: the console asks first, and the page shows how far
+// it is once it answers (the page asks again in a moment while it checks)
+function initConsoleVerify() {
+	const ask = (button, action, done) => {
+		button.disabled = true;
+		apiFetch('/api/install/consoles/' + encodeURIComponent(button.dataset[action === 'verify' ? 'consoleVerify' : 'consoleRepair']) + '/' + action, { method: 'POST' })
+			.then(response => readJSON(response).then(json => {
+				if (!response.ok) {
+					throw new Error(netErrorMessage(response, json));
+				}
+				showToast('alert-success', 'bi-check-circle-fill', '', done);
+				setTimeout(() => window.location.reload(), 1500);
+			}))
+			.catch(e => {
+				button.disabled = false;
+				showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), e.message || t('Could not reach the server.'));
+			});
+	};
+	document.querySelectorAll('[data-console-verify]').forEach(button => {
+		button.addEventListener('click', () => ask(button, 'verify', t('Asked: the console asks before checking its games.')));
+	});
+	document.querySelectorAll('[data-console-repair]').forEach(button => {
+		button.addEventListener('click', () => ask(button, 'repair', t('Asked: the console asks before repairing each game.')));
+	});
+}
+
+// Pass to another console: the console chosen gets ready as the one of the card
+function initConsolePrepare() {
+	const modalElement = document.getElementById('consolePrepare');
+	if (!modalElement) {
+		return;
+	}
+	const form = modalElement.querySelector('[data-console-prepare-form]');
+	const what = form.querySelector('[data-console-prepare-what]');
+	const select = form.querySelector('[data-console-prepare-to]');
+	const error = form.querySelector('[data-console-prepare-error]');
+	const go = form.querySelector('[data-console-prepare-go]');
+	let from = '';
+	document.querySelectorAll('[data-console-prepare]').forEach(button => {
+		button.addEventListener('click', () => {
+			from = button.dataset.consolePrepare;
+			what.textContent = what.dataset.text.replace('%v', button.dataset.consolePrepareName);
+			// every console but the one of the card
+			let first = null;
+			[...select.options].forEach(option => {
+				option.hidden = option.disabled = option.value === from;
+				if (!option.disabled && !first) {
+					first = option;
+				}
+			});
+			select.value = first ? first.value : '';
+			error.hidden = true;
+			go.disabled = false;
+			Modal.getOrCreateInstance(modalElement).show();
+		});
+	});
+	form.addEventListener('submit', e => {
+		e.preventDefault();
+		if (!from || !select.value) {
+			return;
+		}
+		go.disabled = true;
+		apiFetch('/api/install/consoles/' + encodeURIComponent(from) + '/prepare', {
+			method: 'POST',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ to: select.value }),
+		})
+			.then(response => readJSON(response).then(json => {
+				if (!response.ok) {
+					throw new Error(netErrorMessage(response, json));
+				}
+				Modal.getOrCreateInstance(modalElement).hide();
+				showToast('alert-success', 'bi-check-circle-fill', '', t('Sent: open NXDock on %v to get it ready.', json.console));
+			}))
+			.catch(e => {
+				error.textContent = e.message || t('Could not reach the server.');
+				error.hidden = false;
+				go.disabled = false;
+			});
+	});
+}
+
 // Diagnostics › Reports from the consoles: Delete, asked first; with the last one gone, the note
 // that there are none
 function initConsoleReports() {
@@ -160,4 +244,6 @@ document.addEventListener('DOMContentLoaded', () => {
 	initConsoleRemove();
 	initConsolesCounting();
 	initConsoleReports();
+	initConsoleVerify();
+	initConsolePrepare();
 });
