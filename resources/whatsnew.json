@@ -1,4 +1,50 @@
 {
+  "2.0.34": {
+    "en": [
+      "Send to nx2-flow sends a NUP kept in parts as its whole folder of parts, each one checked.",
+      "NUP files stored with LZ4B compression (codec 2) are read and verified."
+    ],
+    "es": [
+      "Enviar a nx2-flow manda un NUP guardado en partes con toda su carpeta de partes, comprobando cada una.",
+      "Los NUP guardados con compresión LZ4B (códec 2) se leen y se verifican."
+    ],
+    "de": [
+      "An nx2-flow senden schickt ein in Teilen gespeichertes NUP mit seinem ganzen Ordner von Teilen und prüft jeden Teil.",
+      "NUP-Dateien mit LZ4B-Komprimierung (Codec 2) werden gelesen und geprüft."
+    ],
+    "fr": [
+      "Envoyer vers nx2-flow envoie un NUP gardé en parties avec tout son dossier de parties, chacune vérifiée.",
+      "Les NUP stockés avec la compression LZ4B (codec 2) sont lus et vérifiés."
+    ],
+    "it": [
+      "Invia a nx2-flow manda un NUP diviso in parti con tutta la sua cartella di parti, controllandole una per una.",
+      "I NUP salvati con compressione LZ4B (codec 2) vengono letti e verificati."
+    ],
+    "pt": [
+      "Enviar para o nx2-flow envia um NUP guardado em partes com toda a sua pasta de partes, verificando cada uma.",
+      "Os NUP guardados com compressão LZ4B (codec 2) são lidos e verificados."
+    ],
+    "nl": [
+      "Naar nx2-flow sturen stuurt een NUP in delen met zijn hele map met delen, en controleert elk deel.",
+      "NUP-bestanden met LZ4B-compressie (codec 2) worden gelezen en gecontroleerd."
+    ],
+    "ru": [
+      "«Отправить в nx2-flow» отправляет NUP, разбитый на части, всей папкой частей и проверяет каждую.",
+      "Файлы NUP со сжатием LZ4B (кодек 2) читаются и проверяются."
+    ],
+    "ja": [
+      "「nx2-flow に送る」は、分割された NUP をパーツのフォルダーごと送り、各パーツを確認します。",
+      "LZ4B 圧縮(コーデック 2)の NUP ファイルを読み込み、検証できます。"
+    ],
+    "ko": [
+      "nx2-flow로 보내기가 여러 부분으로 나뉜 NUP를 부분 폴더 전체로 보내고 각 부분을 확인합니다.",
+      "LZ4B 압축(코덱 2)으로 저장된 NUP 파일을 읽고 검증합니다."
+    ],
+    "zh": [
+      "“发送到 nx2-flow”会把分段保存的 NUP 连同整个分段文件夹一起发送，并逐个检查。",
+      "可以读取并校验使用 LZ4B 压缩（编解码器 2）的 NUP 文件。"
+    ]
+  },
   "2.0.33": {
     "en": [
       "Send to nx2-flow also works with a newer nx2-flow that keeps its files in /config/nx2-flow and /switch/nx2-flow.",

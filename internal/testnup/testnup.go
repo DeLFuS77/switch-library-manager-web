@@ -54,6 +54,10 @@ type File struct {
 	Path string
 	Data []byte
 	Zstd bool
+	// when set, the data kept for the file as it is, told to be of codec Codec: one the builder
+	// does not make (LZ4B), or a damaged one
+	Stored []byte
+	Codec  byte
 }
 
 // Package is one package of a NUP.
@@ -116,6 +120,9 @@ func BuildWith(packages []Package, o Options) []byte {
 		data  []byte
 		zstd  bool
 		index int
+		// kept as it is, with its codec
+		stored []byte
+		codec  byte
 	}
 	var files []fileRecord
 	roots := make([]*node, n)
@@ -136,7 +143,8 @@ func BuildWith(packages []Package, o Options) []byte {
 				at = next
 			}
 			at.children[parts[len(parts)-1]] = &node{name: parts[len(parts)-1], file: len(files)}
-			files = append(files, fileRecord{name: parts[len(parts)-1], data: file.Data, zstd: file.Zstd, index: len(files)})
+			files = append(files, fileRecord{name: parts[len(parts)-1], data: file.Data, zstd: file.Zstd, index: len(files),
+				stored: file.Stored, codec: file.Codec})
 		}
 	}
 	// folders numbered in the order of the tree, each package after the one before
@@ -213,12 +221,18 @@ func BuildWith(packages []Package, o Options) []byte {
 			continue
 		}
 		hash := sha256.Sum256(append([]byte{boolByte(file.zstd)}, file.data...))
+		if file.stored != nil {
+			hash = sha256.Sum256(append([]byte{2, file.codec}, append(append([]byte{}, file.stored...), file.data...)...))
+		}
 		if known, ok := seen[hash]; ok && o.Dedup {
 			extents[i] = known
 			continue
 		}
 		stored, codec := file.data, byte(0)
-		if file.zstd {
+		switch {
+		case file.stored != nil:
+			stored, codec = file.stored, file.codec
+		case file.zstd:
 			stored, codec = encoder.EncodeAll(file.data, nil), 1
 		}
 		for (blobOffset+blob.Len())%16 != 0 {

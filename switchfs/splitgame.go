@@ -79,6 +79,28 @@ func WholeSize(path string) (int64, error) {
 	return size, nil
 }
 
+// SplitParts are the paths of the parts of a split file in their order ("…/Game.nup/00",
+// "…/Game.nup/01"…), given its first part or its folder, checked as they are read: none missing,
+// none empty, each but the last of the same size.
+func SplitParts(path string) ([]string, error) {
+	part := path
+	if info, err := os.Stat(path); err == nil && info.IsDir() {
+		part = filepath.Join(path, "00")
+	}
+	if !isPartName(filepath.Base(part)) {
+		return nil, errors.New("the file is not split in parts")
+	}
+	split, err := NewSplitFileReader(part)
+	if err != nil {
+		return nil, err
+	}
+	parts := make([]string, len(split.info))
+	for i, info := range split.info {
+		parts[i] = filepath.Join(split.path, info.Name())
+	}
+	return parts, nil
+}
+
 // errSplitWrite refuses to write a file split in parts in place: its parts would no longer be of
 // the sizes the readers ask.
 var errSplitWrite = errors.New("the file is split in parts: join it first")
