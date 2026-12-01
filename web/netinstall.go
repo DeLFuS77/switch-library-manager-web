@@ -78,6 +78,9 @@ type netFile struct {
 	version, requiredSystem          int
 	// the version the file shows (1.2.0), for the shop of Sphaira
 	displayVersion string
+	// how the file keeps its NCA files, as the library noted it (see switchfs.FileFacts.Storage):
+	// "" when it is not known
+	storage string
 }
 
 // netInstallEnabled tells whether the network install answers. The demo shows it on, with its
@@ -89,7 +92,7 @@ func netInstallEnabled(s *settings.AppSettings) bool {
 // consoleAllowed is what a key of the role Console may ask: reading the paths of /install/,
 // telling the answer to an install sent from the web and what is installed on the console,
 // uploading a save of a game, a game it dumped and a report of what went wrong, and what its
-// queue does.
+// queue does; the choices it makes for each game, and how far the check of all its games is.
 func consoleAllowed(r *http.Request) bool {
 	// and the shop of the kind of Ownfoil that Sphaira reads: its hello and its queries
 	if netOwnfoilPath(r) {
@@ -97,7 +100,9 @@ func consoleAllowed(r *http.Request) bool {
 	}
 	if r.Method == http.MethodPost {
 		return r.URL.Path == netInstallPushAnswer || r.URL.Path == netInstallInventory || netSaveUploadPath(r.URL.Path) ||
-			r.URL.Path == netInstallQueue || r.URL.Path == netInstallQueueDone || r.URL.Path == netInstallReport
+			r.URL.Path == netInstallQueue || r.URL.Path == netInstallQueueDone || r.URL.Path == netInstallReport ||
+			// and the choices it makes for a game, and how far the check of all its games is
+			r.URL.Path == netInstallPrefs || r.URL.Path == netInstallVerifyResult
 	}
 	if r.Method == http.MethodPut {
 		return netDumpUploadPath(r.URL.Path)
@@ -200,6 +205,7 @@ func (web *Web) netFilesOf(localDB *db.LocalSwitchFilesDB, options settings.NetI
 		if file.Metadata != nil {
 			entry.titleId, entry.version = strings.ToUpper(file.Metadata.TitleId), file.Metadata.Version
 			entry.requiredSystem = int(file.Metadata.RequiredTitleVersion)
+			entry.storage = file.Metadata.Storage
 			if file.Metadata.Ncap != nil {
 				entry.displayVersion = file.Metadata.Ncap.DisplayVersion
 			}
@@ -586,6 +592,7 @@ func (web *Web) HandleNetInstall() {
 	web.handleNetQueuePaths()
 	web.handleNetOwnfoilPaths()
 	web.handleNetReportsPaths()
+	web.handleNetModsPaths()
 }
 
 // netDbiFolders are the folders of the DBI listing and their files.

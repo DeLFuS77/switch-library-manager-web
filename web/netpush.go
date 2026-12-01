@@ -92,7 +92,9 @@ type netPushItem struct {
 	Name    string `json:"name"`
 	From    string `json:"from"`
 	// what the console is asked: nothing to install a file, netPushRemove to remove the game of
-	// TitleId (the ID of the application), named Game, from the console
+	// TitleId (the ID of the application), named Game, from the console; netPushVerifyAll to check
+	// all its games, netPushRepair to repair the game of TitleId (see netverify.go), and
+	// netPushPrepare to get ready as the console of the id From, named Name (see netprepare.go)
 	Action string `json:"action,omitempty"`
 }
 
@@ -248,6 +250,26 @@ func (q *netPushQueue) removals(key string) map[string]bool {
 	for _, push := range q.delivered {
 		if push.keyId == key && push.item.Action == netPushRemove {
 			asked[push.item.TitleId] = true
+		}
+	}
+	return asked
+}
+
+// asked are what a console was asked to do of an action, while it has not answered: waiting for
+// it, or given to it.
+func (q *netPushQueue) asked(key string, action string) []*netPush {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+	q.forgetOld(time.Now())
+	asked := []*netPush{}
+	for _, push := range q.pending[key] {
+		if push.item.Action == action {
+			asked = append(asked, push)
+		}
+	}
+	for _, push := range q.delivered {
+		if push.keyId == key && push.item.Action == action {
+			asked = append(asked, push)
 		}
 	}
 	return asked
@@ -454,7 +476,11 @@ func (web *Web) handleNetPushWait(w http.ResponseWriter, r *http.Request) {
 			for _, push := range pushes {
 				// a game to remove has no file
 				if push.item.Action != "" {
-					push.item.Id, push.item.From = push.id, push.owner
+					push.item.Id = push.id
+					// getting ready as another console tells which one in From
+					if push.item.Action != netPushPrepare {
+						push.item.From = push.owner
+					}
 					web.netPushes.given(push)
 					items = append(items, push.item)
 					continue
@@ -518,6 +544,12 @@ func (web *Web) handleNetPushAnswer(w http.ResponseWriter, r *http.Request) {
 	}
 	if push.item.Action == netPushRemove {
 		web.netRemoveAnswered(r, key, push, body.Accepted, body.Result)
+		writeJSON(w, http.StatusOK, map[string]string{"state": "noted"})
+		return
+	}
+	switch push.item.Action {
+	case netPushVerifyAll, netPushRepair, netPushPrepare:
+		web.netAskAnswered(key, push, body.Accepted, body.Result)
 		writeJSON(w, http.StatusOK, map[string]string{"state": "noted"})
 		return
 	}
@@ -715,6 +747,8 @@ type netConsoleRow struct {
 	System *netConsoleFacts `json:"system,omitempty"`
 	// for the page of a game: what of it is installed on the console
 	Installed *netGameOnConsole `json:"installed,omitempty"`
+	// and what NXDock chose for it on the console: its language and the cheats turned on
+	Prefs *netGamePrefs `json:"prefs,omitempty"`
 }
 
 // netGameOnConsole is a game installed on a console: its newest version, where, and its DLC.
@@ -828,6 +862,8 @@ type netGameFile struct {
 	CompressedSize int64 `json:"compressedSize"`
 	CompressFirst  bool  `json:"compressFirst"`
 	AsIs           bool  `json:"asIs"`
+	// the firmware it needs (18.1.0), so the dialog warns of a console with an older one
+	RequiredFirmware string `json:"requiredFirmware,omitempty"`
 }
 
 // handleNetGame gives, for the page of a game, the consoles of the user with what of the game is
@@ -843,6 +879,10 @@ func (web *Web) handleNetGame(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	consoles := web.netConsoleRows(principal.Name, prefix, false)
+	prefs := web.netUserGamePrefs(principal.Name, mux.Vars(r)["titleId"])
+	for i := range consoles {
+		consoles[i].Prefs = prefs[consoles[i].Id]
+	}
 	answer["consoles"] = consoles
 	if len(consoles) == 0 {
 		writeJSON(w, http.StatusOK, answer)
@@ -862,7 +902,7 @@ func (web *Web) handleNetGame(w http.ResponseWriter, r *http.Request) {
 		}
 		kind := netCatalogKinds[file.kind]
 		entry := netGameFile{Id: file.id, Kind: kind, Version: file.version, Name: netPushName(file), Size: file.size,
-			Checked: kind == "game" || (kind == "update" && file.version == newest)}
+			Checked: kind == "game" || (kind == "update" && file.version == newest), RequiredFirmware: firmwareVersion(file.requiredSystem)}
 		switch netSendModeOf(file) {
 		case netSendNative:
 			entry.CompressedSize, _, _ = netNativeOf(file)
@@ -921,6 +961,13 @@ func (web *Web) handleNetPush() {
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}", web.handleNetConsoleDetail).Methods(http.MethodGet)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/update", web.handleNetConsoleUpdate).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/remove", web.handleNetConsoleRemove).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/verify", web.handleNetConsoleVerify).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/repair", web.handleNetConsoleRepair).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/prepare", web.handleNetConsolePrepare).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallVerifyResult, web.handleNetVerifyResult).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallOthers, web.handleNetOthers).Methods(http.MethodGet)
+	web.router.HandleFunc(netInstallPrefs, web.handleNetPrefsSet).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallPrefs+"/{titleId:[0-9A-Fa-f]{16}}", web.handleNetPrefsGet).Methods(http.MethodGet)
 	web.router.HandleFunc(netInstallGame+"{titleId:[0-9A-Fa-f]{16}}", web.handleNetGame).Methods(http.MethodGet)
 	web.router.HandleFunc(netInventoryForgetPrefix+"{id:[0-9a-f]{16}}", web.handleNetInventoryForget).Methods(http.MethodDelete)
 	web.router.PathPrefix(netInstallCompressed).HandlerFunc(web.handleNetCompressed).Methods(http.MethodGet, http.MethodHead)

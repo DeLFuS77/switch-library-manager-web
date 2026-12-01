@@ -128,6 +128,9 @@ func withBodyLimit(next http.Handler) http.Handler {
 			case netSaveUploadPath(r.URL.Path):
 				// a save a console uploads as a ZIP
 				limit = netSaveMaxSize
+			case netModUploadPath(r.URL.Path):
+				// a mod of a game, as a ZIP, with the form around it
+				limit = netModMaxSize + 1<<20
 			}
 			switch r.URL.Path {
 			case "/backup/restore":

@@ -1,7 +1,9 @@
 // Install over the network, from the web: on the page of a game, Send to console (the files go to
 // a console of the user, which asks before installing them, or a NUP to nx2-flow on a Switch 2,
 // at the address the user types) and what of the game the consoles have; with the console keys (Settings and My account), what is known to be installed on each
-// console, and Forget; under each console, what it is sent now or got lately.
+// console, and Forget; under each console, what it is sent now or got lately. On the page of a game
+// too: what NXDock chose for it on each console (On your consoles), the warnings of Send to console
+// (an older firmware, no sigpatches, no room on the SD card) and its Mods.
 // One of the files joined into resources/static/web.js by scripts/build-js.mjs, in the order of their names.
 
 function netStorageName(storage) {
@@ -9,6 +11,31 @@ function netStorageName(storage) {
 		return t('Internal memory');
 	}
 	return storage === 'sd' ? t('SD card') : '';
+}
+
+// netLanguageName names a language as Atmosphère writes it (en-US, ja, zh-Hans) in the language of
+// the page; "" is the one of the console
+function netLanguageName(code) {
+	if (!code) {
+		return t('as the console');
+	}
+	try {
+		return new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'language' }).of(code) || code;
+	} catch (e) {
+		return code;
+	}
+}
+
+// netFirmwareOlder tells whether a firmware (19.0.1) is older than another
+function netFirmwareOlder(have, need) {
+	const a = String(have).split('.').map(Number);
+	const b = String(need).split('.').map(Number);
+	for (let i = 0; i < 3; i++) {
+		if ((a[i] || 0) !== (b[i] || 0)) {
+			return (a[i] || 0) < (b[i] || 0);
+		}
+	}
+	return false;
 }
 
 function netWhen(value) {
@@ -367,6 +394,41 @@ function initNetSend() {
 			on.append(chip);
 		});
 		on.hidden = !on.children.length;
+		showPrefs();
+	};
+
+	// what NXDock chose for the game on each console: its language and the cheats turned on
+	const prefsBox = document.querySelector('[data-net-prefs]');
+	const showPrefs = () => {
+		if (!prefsBox) {
+			return;
+		}
+		const list = prefsBox.querySelector('[data-net-prefs-list]');
+		list.replaceChildren();
+		game.consoles.forEach(console => {
+			const prefs = console.prefs;
+			if (!prefs || (prefs.language === undefined && !prefs.cheatsSet)) {
+				return;
+			}
+			const parts = [];
+			if (prefs.language !== undefined) {
+				parts.push(t('Language: %v', netLanguageName(prefs.language)));
+			}
+			if (prefs.cheatsSet) {
+				const cheats = prefs.cheats || [];
+				parts.push(cheats.length ? t('Cheats on: %v', cheats.join(', ')) : t('No cheats on'));
+			}
+			const item = document.createElement('li');
+			const icon = document.createElement('span');
+			icon.className = 'bi bi-nintendo-switch me-1';
+			icon.setAttribute('aria-hidden', 'true');
+			const name = document.createElement('span');
+			name.className = 'fw-semibold';
+			name.textContent = console.name;
+			item.append(icon, name, document.createTextNode(': ' + parts.join(' · ')));
+			list.append(item);
+		});
+		prefsBox.hidden = !list.children.length;
 	};
 
 	// the files ticked at first: the game and its newest update, unless the console has them
@@ -429,6 +491,46 @@ function initNetSend() {
 		if (!saving.hidden) {
 			saving.textContent = t('%v less over the network (−%v %)', formatSize(normal - less), Math.round((1 - less / normal) * 100));
 		}
+		showWarnings();
+	};
+
+	// what the console told of itself that keeps the game from working there: an older firmware
+	// than the files ticked need, no sigpatches, no room on the SD card; it may be sent anyway
+	const showWarnings = () => {
+		const box = form.querySelector('[data-net-send-warnings]');
+		const select = form.querySelector('[data-net-send-console]');
+		const console = game.consoles.find(each => each.id === select.value);
+		const system = console && console.system;
+		const warnings = [];
+		if (system && target() === 'nxdock') {
+			let need = 0, firmware = '';
+			form.querySelectorAll('[data-net-send-files] input:checked').forEach(ticked => {
+				const file = game.files.find(item => item.id === ticked.value);
+				need += file.size;
+				if (file.requiredFirmware && (!firmware || netFirmwareOlder(firmware, file.requiredFirmware))) {
+					firmware = file.requiredFirmware;
+				}
+			});
+			if (firmware && system.firmware && netFirmwareOlder(system.firmware, firmware)) {
+				warnings.push(t('The game needs firmware %v or newer: this console has %v.', firmware, system.firmware));
+			}
+			if (!system.sigpatches || system.sigpatches.toLowerCase() === 'none') {
+				warnings.push(t('This console has no sigpatches: the game installs, but without them it does not start.'));
+			}
+			if (system.sdTotal > 0 && need > system.sdFree) {
+				warnings.push(t('Not enough room on the SD card: %v to install, %v free.', formatSize(need), formatSize(system.sdFree)));
+			}
+		}
+		box.replaceChildren(...warnings.map(text => {
+			const item = document.createElement('li');
+			const icon = document.createElement('span');
+			icon.className = 'bi bi-exclamation-triangle me-2';
+			icon.setAttribute('aria-hidden', 'true');
+			item.append(icon, document.createTextNode(text));
+			return item;
+		}));
+		box.hidden = !warnings.length;
+		form.querySelector('[data-net-send-label]').textContent = warnings.length ? t('Send anyway') : t('Send');
 	};
 
 	const fillDialog = () => {
@@ -540,6 +642,9 @@ function initNetSend() {
 		const title = document.getElementById('netSendTitle');
 		if (title) {
 			title.querySelector('.bi').className = 'bi ' + (chosen === 'nx2flow' ? 'bi-router' : 'bi-nintendo-switch') + ' me-2';
+		}
+		if (canNxdock) {
+			showWarnings();
 		}
 	};
 	// an update or a DLC chosen on its own: nx2-flow only uses the ones inside the NUP of the game
@@ -687,8 +792,118 @@ document.addEventListener('click', e => {
 		});
 });
 
+// Mods on the page of a game: the ZIP files kept in the library for NXDock, uploaded and deleted
+// by a user who may upload files
+function initMods() {
+	const section = document.querySelector('[data-mods]');
+	if (!section) {
+		return;
+	}
+	const titleId = section.dataset.mods;
+	const list = section.querySelector('[data-mods-list]');
+	const count = section.querySelector('[data-mods-count]');
+	const upload = section.querySelector('[data-mods-upload]');
+	const input = section.querySelector('[data-mods-file]');
+	const progress = section.querySelector('[data-mods-progress]');
+	const error = section.querySelector('[data-mods-error]');
+	const showError = message => {
+		error.textContent = message;
+		error.hidden = !message;
+	};
+	let canUpload = false;
+	const show = mods => {
+		list.replaceChildren(...mods.map(mod => {
+			const item = document.createElement('li');
+			item.className = 'mods-item';
+			const icon = document.createElement('span');
+			icon.className = 'bi bi-file-earmark-zip';
+			icon.setAttribute('aria-hidden', 'true');
+			const link = document.createElement('a');
+			link.className = 'mods-name text-break';
+			link.href = mod.url;
+			link.textContent = mod.name;
+			link.setAttribute('download', '');
+			const size = document.createElement('span');
+			size.className = 'text-body-secondary small';
+			size.textContent = formatSize(mod.size);
+			item.append(icon, link, size);
+			if (canUpload) {
+				const remove = document.createElement('button');
+				remove.type = 'button';
+				remove.className = 'btn btn-sm btn-link text-body-secondary ms-auto';
+				remove.title = t('Delete');
+				remove.setAttribute('aria-label', t('Delete') + ': ' + mod.name);
+				const trash = document.createElement('span');
+				trash.className = 'bi bi-trash3';
+				trash.setAttribute('aria-hidden', 'true');
+				remove.append(trash);
+				remove.addEventListener('click', () => {
+					if (!window.confirm(t('Delete the mod %v? It cannot be undone.', mod.name))) {
+						return;
+					}
+					remove.disabled = true;
+					apiFetch(mod.url, { method: 'DELETE' })
+						.then(response => readJSON(response).then(json => {
+							if (!response.ok) {
+								throw new Error(netErrorMessage(response, json));
+							}
+							load();
+						}))
+						.catch(e => {
+							remove.disabled = false;
+							showError(e.message || t('Could not reach the server.'));
+						});
+				});
+				item.append(remove);
+			}
+			return item;
+		}));
+		count.textContent = String(mods.length);
+		count.hidden = !mods.length;
+		section.querySelector('[data-mods-empty]').hidden = mods.length > 0;
+		upload.hidden = !canUpload;
+		section.hidden = !mods.length && !canUpload;
+	};
+	const load = () => fetch('/api/mods/' + encodeURIComponent(titleId), { headers: { Accept: 'application/json' } })
+		.then(response => (response.ok ? response.json() : null))
+		.then(answer => {
+			if (answer) {
+				canUpload = !!answer.canUpload;
+				show(answer.mods || []);
+			}
+		})
+		.catch(() => {});
+	input.addEventListener('change', () => {
+		const file = input.files && input.files[0];
+		if (!file) {
+			return;
+		}
+		showError('');
+		const body = new FormData();
+		body.append('file', file);
+		progress.hidden = false;
+		input.disabled = true;
+		apiFetch('/api/mods/' + encodeURIComponent(titleId), { method: 'POST', body })
+			.then(response => readJSON(response).then(json => {
+				if (!response.ok) {
+					throw new Error(netErrorMessage(response, json));
+				}
+				showToast('alert-success', 'bi-check-circle-fill', '', t('The mod %v is in the library.', json.name));
+				load();
+			}))
+			.catch(e => showError(e.message || t('Could not reach the server.')))
+			.finally(() => {
+				progress.hidden = true;
+				input.disabled = false;
+				input.value = '';
+			});
+	});
+	load();
+}
+
 document.addEventListener('DOMContentLoaded', () => {
 	initNetSend();
+	initMods();
 	fillConsoleInventories(document);
 	fillConsoleQueues(document);
 });

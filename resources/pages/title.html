@@ -97,6 +97,11 @@
 						{{- if or .Auth.Enabled .Demo}}
 						{{- /* what of the game is installed on the consoles of the user (see 24-net-push.js) */}}
 						<div class="net-on" data-net-on="{{$t.Id}}" hidden></div>
+						{{- /* what NXDock chose for the game on each console: its language and the cheats on */}}
+						<div class="net-prefs" data-net-prefs hidden>
+							<span class="net-prefs-title">{{t "On your consoles"}}</span>
+							<ul class="list-unstyled mb-0" data-net-prefs-list></ul>
+						</div>
 						{{- end}}
 					</div>
 				</div>
@@ -332,6 +337,20 @@
 			</section>
 			{{- end}}
 			{{- end}}
+			{{- if and $t.Owned .Auth.Enabled}}
+			{{- /* the mods of the game kept in the library, which NXDock installs (see 24-net-push.js) */}}
+			<section class="mb-4 mods" data-mods="{{$t.Id}}" hidden>
+				<div class="section-head">
+					<h2 class="section-title mb-0"><span class="bi bi-boxes" aria-hidden="true"></span>{{t "Mods"}} <span class="badge rounded-pill text-bg-secondary" data-mods-count hidden></span></h2>
+					<label class="btn btn-sm btn-outline-primary rounded-pill mb-0" data-mods-upload hidden><span class="bi bi-upload me-1" aria-hidden="true"></span>{{t "Upload a mod"}}<input type="file" class="visually-hidden" accept=".zip,application/zip" data-mods-file></label>
+				</div>
+				<p class="form-text">{{t "A ZIP file with the folders of the mod as they go on the SD card (atmosphere/contents/…). NXDock installs it from the library."}}</p>
+				<div class="progress console-bar mb-2" role="progressbar" aria-label="{{t "Uploading the mod"}}" data-mods-progress hidden><div class="progress-bar progress-bar-striped progress-bar-animated is-work" style="width: 100%"></div></div>
+				<div class="net-error small mb-2" role="alert" data-mods-error hidden></div>
+				<ul class="mods-list list-unstyled mb-0" data-mods-list></ul>
+				<p class="text-body-secondary mb-0" data-mods-empty hidden>{{t "No mods yet."}}</p>
+			</section>
+			{{- end}}
 			{{- if $t.Versions}}
 			<section class="mb-4" data-hover-help>
 				<h2 class="section-title help-name"><span class="bi bi-clock-history" aria-hidden="true"></span>{{t "Version history"}} <span class="badge rounded-pill text-bg-secondary">{{len $t.Versions}}</span></h2>
@@ -504,13 +523,15 @@
 								<div class="net-send-files" data-net-send-files></div>
 								<p class="net-send-saving small mt-2 mb-0" data-net-send-saving hidden></p>
 							</fieldset>
+							{{- /* what the console told of itself that keeps the game from working there, in orange (see 24-net-push.js) */}}
+							<ul class="net-send-warnings list-unstyled mt-3 mb-0" role="status" data-net-send-warnings hidden></ul>
 							<p class="small text-body-secondary mt-3 mb-0"><span class="bi bi-info-circle me-1" aria-hidden="true"></span>{{t "The console asks before installing: open NXDock on it."}}</p>
 							</div>
 							<div class="net-error small mt-2" role="alert" data-net-send-error hidden></div>
 						</div>
 						<div class="modal-footer">
 							<button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">{{t "Cancel"}}</button>
-							<button type="submit" class="btn btn-work rounded-pill" data-net-send-go><span class="bi bi-send me-2" aria-hidden="true"></span>{{t "Send"}}</button>
+							<button type="submit" class="btn btn-work rounded-pill" data-net-send-go><span class="bi bi-send me-2" aria-hidden="true"></span><span data-net-send-label>{{t "Send"}}</span></button>
 						</div>
 					</form>
 				</div>
