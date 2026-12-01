@@ -74,8 +74,17 @@ func lz4Literals(out []byte, literals []byte) ([]byte, int) {
 
 // lz4Decompress decompresses an LZ4 block into exactly size bytes.
 func lz4Decompress(block []byte, size int) ([]byte, error) {
+	return lz4DecompressInto(make([]byte, 0, size), block, size)
+}
+
+// lz4DecompressInto is lz4Decompress into out, whose bytes it replaces: a buffer kept from block
+// to block, grown when it holds less than size.
+func lz4DecompressInto(out []byte, block []byte, size int) ([]byte, error) {
 	bad := errors.New("damaged LZ4 block")
-	out := make([]byte, 0, size)
+	if cap(out) < size {
+		out = make([]byte, 0, size)
+	}
+	out = out[:0]
 	i := 0
 	for i < len(block) {
 		token := block[i]

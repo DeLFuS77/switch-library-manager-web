@@ -10,9 +10,10 @@ import (
 
 // Eglantine and Lichii, the emulators that read NUP files (Lichii is a fork of Eglantine, with the
 // same reader), are stricter than the format in a few things, and refuse a whole NUP that does
-// not meet them: packages of kind 3 or 4 and flags other than the first, files with codec flags,
-// files of 0 bytes that point at data, children of folders marked with the high bit, folders
-// inside themselves or more than 128 deep, records of languages that run past their record. To
+// not meet them: packages of kind 3 or 4 and flags other than the first, files with codec flags
+// or compressed with LZ4B (codec 2, which only nx2-flow reads), files of 0 bytes that point at
+// data, children of folders marked with the high bit, folders inside themselves or more than 128
+// deep, records of languages that run past their record. To
 // start its game they take the ExeFS of the newest update, else the one of the game, and need
 // main and main.npdm in it. NXPress tells the same (its internal/nup/emulators.go).
 
@@ -64,10 +65,12 @@ const (
 	nupIssueGameLacks     = "the ExeFS of the game lacks: %v"
 	nupIssueUpdateLacks   = "the ExeFS of update v%v lacks: %v"
 	nupIssueForeign       = "its update is for the program %v, not for its game %v"
+	nupIssueLz4b          = "a file is compressed with LZ4B (codec 2), which only nx2-flow reads"
+	nupIssueLz4bs         = "%v files are compressed with LZ4B (codec 2), which only nx2-flow reads"
 )
 
 // NupEmulatorTexts are the texts of NupEmulatorIssue, for their translations.
-var NupEmulatorTexts = []string{nupIssueKind, nupIssueFlags, nupIssueLocalized, nupIssueCodecFlag, nupIssueCodecFlags, nupIssuePlacedEmpty, nupIssuePlacedEmpties, nupIssueTagged, nupIssueLoop, nupIssueDeep, nupIssueDlcOnly, nupIssueNoExefs, nupIssueGameLacks, nupIssueUpdateLacks, nupIssueForeign}
+var NupEmulatorTexts = []string{nupIssueKind, nupIssueFlags, nupIssueLocalized, nupIssueCodecFlag, nupIssueCodecFlags, nupIssuePlacedEmpty, nupIssuePlacedEmpties, nupIssueTagged, nupIssueLoop, nupIssueDeep, nupIssueDlcOnly, nupIssueNoExefs, nupIssueGameLacks, nupIssueUpdateLacks, nupIssueForeign, nupIssueLz4b, nupIssueLz4bs}
 
 func nupIssue(text string, args ...any) NupEmulatorIssue {
 	issue := NupEmulatorIssue{Text: text}
