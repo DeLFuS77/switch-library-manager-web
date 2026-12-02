@@ -1,0 +1,60 @@
+{{define "title"}}{{t "Jukebox"}}{{end}}
+{{define "main"}}
+			{{- /* the music of the games of a list of the Library, one after another, with their covers (jukebox.go, 33-jukebox.js) */}}
+			<div class="jukebox" data-jukebox data-back="{{.BackUrl}}" role="region" aria-label="{{t "Jukebox"}}">
+				<div class="jukebox-bg" data-jukebox-bg aria-hidden="true"></div>
+				<div class="jukebox-veil" aria-hidden="true"></div>
+				<div class="jukebox-top">
+					<div class="jukebox-pick">
+						<div class="jukebox-seg" role="group" aria-label="{{t "What plays"}}" data-jukebox-mode>
+							<button type="button" data-value="all" aria-pressed="true"><span class="bi bi-music-note-beamed me-1" aria-hidden="true"></span>{{t "All music"}}</button>
+							<button type="button" data-value="fav" aria-pressed="false"><span class="bi bi-heart-fill me-1" aria-hidden="true"></span>{{t "Favorites"}} · <span data-jukebox-fav-count>{{len .Songs}}</span></button>
+						</div>
+						<div class="jukebox-seg" role="group" aria-label="{{t "Songs of each game"}}" data-jukebox-per>
+							<button type="button" data-value="1" aria-pressed="false">{{t "1 song"}}</button>
+							<button type="button" data-value="3" aria-pressed="true">{{t "3 songs"}}</button>
+							<button type="button" data-value="0" aria-pressed="false">{{t "All"}}</button>
+						</div>
+					</div>
+					<div class="jukebox-source" data-hover-help>
+						<span class="help-name"><span class="bi bi-music-note-beamed me-1" aria-hidden="true"></span>{{t "Jukebox"}}{{range .Parts}} · {{.}}{{end}} · <b>{{t "%v games" (len .Games)}}</b></span>
+						<div class="form-text">{{t "The music is taken from your own games when it plays and kept in a small cache of 500 MB in the data folder. Nothing is uploaded anywhere."}}</div>
+					</div>
+					<a class="btn btn-sm jukebox-exit rounded-pill" href="{{.BackUrl}}" data-jukebox-exit><span class="bi bi-x-lg me-1" aria-hidden="true"></span>{{t "Exit"}}</a>
+				</div>
+				<div class="jukebox-toast" role="status" aria-live="polite" data-jukebox-toast></div>
+				<div class="jukebox-viz" data-jukebox-viz aria-hidden="true"></div>
+				{{- if .Games}}
+				<div class="jukebox-center">
+					<div class="jukebox-cover" data-jukebox-cover><img alt="" data-jukebox-img></div>
+					<h1 class="jukebox-game" data-jukebox-name>—</h1>
+					<div class="jukebox-track"><span data-jukebox-track>—</span><span class="jukebox-chip jukebox-chip-loop" data-jukebox-loop hidden><span class="bi bi-repeat" aria-hidden="true"></span> {{t "loop"}}</span><span class="jukebox-song-of" data-jukebox-song-of></span></div>
+					<div class="jukebox-progress">
+						<div class="jukebox-bar" data-jukebox-bar><div class="jukebox-bar-loop" data-jukebox-loopbar hidden></div><div class="jukebox-bar-fill" data-jukebox-fill></div></div>
+						<div class="jukebox-times"><span data-jukebox-time>0:00</span><span data-jukebox-duration>0:00</span></div>
+					</div>
+					<div class="jukebox-controls">
+						<button type="button" class="jukebox-btn is-on" data-jukebox-shuffle aria-pressed="true" title="{{t "Shuffle"}}"><span class="bi bi-shuffle" aria-hidden="true"></span><span class="visually-hidden">{{t "Shuffle"}}</span></button>
+						<button type="button" class="jukebox-btn" data-jukebox-prev title="{{t "Previous song"}}"><span class="bi bi-skip-start-fill" aria-hidden="true"></span><span class="visually-hidden">{{t "Previous song"}}</span></button>
+						<button type="button" class="jukebox-btn jukebox-btn-main" data-jukebox-play title="{{t "Play or pause"}}"><span class="bi bi-play-fill" aria-hidden="true" data-jukebox-play-icon></span><span class="visually-hidden">{{t "Play or pause"}}</span></button>
+						<button type="button" class="jukebox-btn" data-jukebox-next title="{{t "Next song"}}"><span class="bi bi-skip-end-fill" aria-hidden="true"></span><span class="visually-hidden">{{t "Next song"}}</span></button>
+						<button type="button" class="jukebox-btn jukebox-heart" data-jukebox-heart aria-pressed="false" title="{{t "Favorite song (F)"}}"><span class="bi bi-heart" aria-hidden="true"></span><span class="visually-hidden">{{t "Favorite song (F)"}}</span></button>
+					</div>
+					<div class="jukebox-dots" data-jukebox-dots aria-hidden="true"></div>
+					<p class="jukebox-keys" aria-hidden="true">{{t "Keys: Space to pause, ← → to change the song, F for favorite, Esc to exit"}}</p>
+				</div>
+				<div class="jukebox-queue">
+					<div class="jukebox-queue-label">{{t "Up next"}} <span>· {{t "the striped one is being prepared"}}</span></div>
+					<div class="jukebox-queue-row" data-jukebox-queue></div>
+				</div>
+				{{- else}}
+				<div class="jukebox-center">
+					<p class="jukebox-empty">{{t "None of these games is in your folders: the jukebox plays the music of the games you have."}}</p>
+					<a class="btn btn-glass rounded-pill" href="{{.BackUrl}}">{{t "Back"}}</a>
+				</div>
+				{{- end}}
+				<audio data-jukebox-audio preload="auto"></audio>
+				<script type="application/json" id="jukeboxGames">{{.Games}}</script>
+				<script type="application/json" id="jukeboxSongs">{{.Songs}}</script>
+			</div>
+{{- end}}

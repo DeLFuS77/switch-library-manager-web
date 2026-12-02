@@ -7,6 +7,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
+	"github.com/dtrunk90/switch-library-manager-web/internal/jukebox"
 	"github.com/dtrunk90/switch-library-manager-web/internal/launch"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
 	"github.com/dtrunk90/switch-library-manager-web/internal/userdata"
@@ -299,7 +300,13 @@ type Web struct {
 	appSettings    *settings.AppSettings
 	dataFolder     string
 	localDbManager *db.LocalSwitchDBManager
-	sugarLogger    *zap.SugaredLogger
+	// the jukebox of the library (see jukebox.go)
+	jukeboxManager *jukebox.Manager
+	jukeboxOnce    sync.Once
+	// the songs each user likes in the jukebox
+	songStore   *userdata.SongStore
+	songOnce    sync.Once
+	sugarLogger *zap.SugaredLogger
 }
 
 type TitleItem struct {
@@ -1004,6 +1011,7 @@ func (web *Web) Start() {
 	web.HandleNx2flow()
 	web.HandleNetSavesPage()
 	web.HandleConsoles()
+	web.HandleJukebox()
 	if !isDemoMode() {
 		web.StartScheduler()
 		web.startTelegramBot()

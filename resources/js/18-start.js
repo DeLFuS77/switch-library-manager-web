@@ -322,6 +322,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	initQueue();
 	initYearReview();
 	initCatalogue();
+	initJukebox();
 	initAutomationSettings();
 	initWizard();
 	initRegionRemove();

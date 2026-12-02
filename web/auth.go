@@ -509,7 +509,7 @@ func viewerAllowed(r *http.Request) bool {
 	case http.MethodPost:
 		// the list of files of the SD card planner is a download, as the pages are; every user
 		// makes their own API keys
-		return r.URL.Path == "/account/password" || r.URL.Path == "/account/language" || r.URL.Path == "/account/color" || r.URL.Path == "/logout" || r.URL.Path == "/sd/list.txt" || r.URL.Path == "/play" ||
+		return r.URL.Path == "/account/password" || r.URL.Path == "/account/language" || r.URL.Path == "/account/color" || r.URL.Path == "/logout" || r.URL.Path == "/sd/list.txt" || r.URL.Path == "/play" || r.URL.Path == jukeboxFavoritePath ||
 			r.URL.Path == "/api/keys" || strings.HasPrefix(r.URL.Path, "/api/install/pairs/") || r.URL.Path == netInstallPushSend ||
 			// and send a NUP to nx2-flow, or cancel it
 			nx2flowAllowed(r.URL.Path) ||

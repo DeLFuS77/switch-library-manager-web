@@ -1,0 +1,40 @@
+{{define "title"}}{{t "Jukebox"}}{{end}}
+{{define "main"}}
+			{{- /* what to listen to in the jukebox: all the games, the songs the user likes, a collection or the list of the Library (jukebox.go, 33-jukebox.js) */}}
+			{{- template "pageHeader" (dict "Title" (t "Jukebox") "Count" -1 "Subtitle" (t "The music of your games, with their covers. Choose what to listen to."))}}
+			<div class="jukebox-start">
+				<a class="surface jukebox-card" href="/jukebox.html?all=1">
+					<span class="jukebox-card-icon bi bi-music-note-beamed" aria-hidden="true"></span>
+					<span class="jukebox-card-name">{{t "All my games"}}</span>
+					<span class="jukebox-card-sub">{{if .WithMusic}}{{t "%v games · %v with music" (num .Games) (num .WithMusic)}}{{else}}{{t "%v games" (num .Games)}}{{end}}</span>
+				</a>
+				<a class="surface jukebox-card is-heart{{if not .Songs}} is-empty{{end}}" href="/jukebox.html?all=1&amp;songs=fav">
+					<span class="jukebox-card-icon bi bi-heart-fill" aria-hidden="true"></span>
+					<span class="jukebox-card-name">{{t "Favorites"}}</span>
+					<span class="jukebox-card-sub">{{if .Songs}}{{t "%v songs" (num .Songs)}}{{else}}{{t "Mark songs with ♥ while they play"}}{{end}}</span>
+				</a>
+				<form class="surface jukebox-card" method="get" action="/jukebox.html">
+					<span class="jukebox-card-icon bi bi-collection-play" aria-hidden="true"></span>
+					<span class="jukebox-card-name">{{t "A collection"}}</span>
+					{{- if .Collections}}
+					<span class="d-flex gap-2 mt-1">
+						<select class="form-select form-select-sm" name="collection" aria-label="{{t "A collection"}}">
+							{{- range .Collections}}<option value="{{.Name}}">{{.Name}} ({{num .Games}})</option>{{end}}
+						</select>
+						<button type="submit" class="btn btn-sm btn-glass rounded-pill"><span class="bi bi-play-fill" aria-hidden="true"></span><span class="visually-hidden">{{t "Play"}}</span></button>
+					</span>
+					{{- else}}
+					<span class="jukebox-card-sub">{{t "You have no collections yet"}}</span>
+					{{- end}}
+				</form>
+				<a class="surface jukebox-card" href="/jukebox.html?all=1" data-jukebox-library>
+					<span class="jukebox-card-icon bi bi-funnel" aria-hidden="true"></span>
+					<span class="jukebox-card-name">{{t "What the Library shows"}}</span>
+					<span class="jukebox-card-sub">{{t "With the filters you have there"}}</span>
+				</a>
+			</div>
+			<div class="jukebox-start-help mt-3" data-hover-help>
+				<span class="help-name small text-body-secondary"><span class="bi bi-hdd me-1" aria-hidden="true"></span>{{t "Where the music comes from"}}</span>
+				<div class="form-text">{{t "The music is taken from your own games when it plays and kept in a small cache of 500 MB in the data folder. Nothing is uploaded anywhere."}}</div>
+			</div>
+{{- end}}

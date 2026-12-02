@@ -70,3 +70,21 @@ func TestStoresReadWhatTheySaved(t *testing.T) {
 		t.Fatal("an unknown state is refused")
 	}
 }
+
+func TestSongsAreKeptByUser(t *testing.T) {
+	path := filepath.Join(t.TempDir(), SONGS_FILENAME)
+	store := LoadSongs(path)
+	if err := store.Set("ana", "0100000000010000", "/bgm/a.bwav@0#1", "Title", true); err != nil {
+		t.Fatal(err)
+	}
+	store.Set("ana", "0100000000010000", "/bgm/b.bwav@0#1", "Field", true)
+	store.Set("bob", "0100000000010000", "/bgm/a.bwav@0#1", "Title", true)
+	store.Set("ana", "0100000000010000", "/bgm/b.bwav@0#1", "Field", false)
+	again := LoadSongs(path)
+	if got := again.All("ana"); len(got) != 1 || got[0].Key != "/bgm/a.bwav@0#1" || got[0].Name != "Title" {
+		t.Errorf("ana: %+v", got)
+	}
+	if !again.Of("bob", "0100000000010000")["/bgm/a.bwav@0#1"] || len(again.Of("", "0100000000010000")) != 0 {
+		t.Errorf("bob or nobody: %v %v", again.Of("bob", "0100000000010000"), again.Of("", "0100000000010000"))
+	}
+}

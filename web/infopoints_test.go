@@ -39,8 +39,8 @@ func TestInfoPoints(t *testing.T) {
 		t.Error("what each action of Organize does, in its ⓘ")
 	}
 	// each of these is in a part of the page whose help goes into the ⓘ (on the page of a game, also
-	// what installers and emulators take each file)
-	for name, want := range map[string]int{"organize.html": 3, "compress.html": 7, "title.html": 9} {
+	// what installers and emulators take each file, and the player of its music)
+	for name, want := range map[string]int{"organize.html": 3, "compress.html": 7, "title.html": 11} {
 		if got := strings.Count(read(name), "data-hover-help"); got != want {
 			t.Errorf("%s: %d parts with the help in the ⓘ, not %d", name, got, want)
 		}

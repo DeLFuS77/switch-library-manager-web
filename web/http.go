@@ -65,9 +65,14 @@ func (web *Web) render(w http.ResponseWriter, r *http.Request, templates templat
 }
 
 func (web *Web) HandleFiltered(pattern string, filteredPageData FilteredPageData, fs fs.FS, fsPatterns ...string) {
+	web.router.Handle(pattern, web.filteredHandler(pattern, filteredPageData, fs, fsPatterns...))
+}
+
+// filteredHandler renders a page of a list of games, with the filters of its request.
+func (web *Web) filteredHandler(pattern string, filteredPageData FilteredPageData, fs fs.FS, fsPatterns ...string) http.Handler {
 	templates := web.mustParseTemplates(fs, fsPatterns...)
 
-	web.router.Handle(pattern, alice.New(httpin.NewInput(TitleItemFilter{})).ThenFunc(func(w http.ResponseWriter, r *http.Request) {
+	return alice.New(httpin.NewInput(TitleItemFilter{})).ThenFunc(func(w http.ResponseWriter, r *http.Request) {
 		filter := r.Context().Value(httpin.Input).(*TitleItemFilter)
 		filter.Normalize()
 		// the Library and the Missing games keep the console chosen from one view to the other
@@ -87,7 +92,7 @@ func (web *Web) HandleFiltered(pattern string, filteredPageData FilteredPageData
 			}
 		}
 		web.render(w, r, templates, filteredPageData(filter, web.requestLanguage(r)))
-	}))
+	})
 }
 
 func (web *Web) HandleValidated(pattern string, inputStruct interface{}, pageData RequestPageData, validate Validate, onSuccess OnSuccess, fs fs.FS, fsPatterns ...string) {

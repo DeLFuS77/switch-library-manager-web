@@ -27,14 +27,16 @@ import (
 
 // BaseRomfs is the RomFS section of the program NCA of a base game, opened.
 type BaseRomfs struct {
-	file    ReadAtCloser
-	nca     io.ReaderAt
-	temp    *os.File
-	start   uint64 // where the section starts in the NCA
-	size    uint64 // its size, as the update sees it
-	enc     byte
-	block   cipher.Block
-	counter []byte // the upper half of the counter of the section
+	file  ReadAtCloser
+	nca   io.ReaderAt
+	temp  *os.File
+	start uint64 // where the section starts in the NCA
+	// the data level of its IVFC (the RomFS itself), in the section
+	dataOffset, dataSize uint64
+	size                 uint64 // its size, as the update sees it
+	enc                  byte
+	block                cipher.Block
+	counter              []byte // the upper half of the counter of the section
 	// sparse: the pieces of the section the NCA stores, from physical on
 	sparse   []sparseEntry
 	physical uint64
@@ -125,6 +127,7 @@ func (b *BaseRomfs) openSection(header *ncaHeader, key []byte) error {
 			continue
 		}
 		b.start, b.size, b.enc = entry.StartOffset, entry.Size, fsh.encType
+		b.dataOffset, b.dataSize = ivfcDataLevel(fsh.fsHeaderBytes)
 		if b.enc == 5 {
 			b.enc = 3
 		}

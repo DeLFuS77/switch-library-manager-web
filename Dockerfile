@@ -1,7 +1,21 @@
+# vgmstream-cli reads the music of the games for the jukebox (NOTICE.md): the official static
+# build of its release, checked against its SHA-256. There is none for ARM: there the jukebox
+# tells it is not available.
+FROM alpine:3@sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395 AS vgmstream
+ARG TARGETARCH
+ARG VGMSTREAM_VERSION=r2168
+ARG VGMSTREAM_LINUX_SHA256=2dfdfddda68e0e36e62f20dc050a4e45f4bc3318c7efeadf8a063df646d57c84
+RUN mkdir /out && if [ "$TARGETARCH" = "amd64" ]; then \
+      wget -q -O /tmp/vgmstream.zip "https://github.com/vgmstream/vgmstream/releases/download/${VGMSTREAM_VERSION}/vgmstream-linux.zip" && \
+      echo "${VGMSTREAM_LINUX_SHA256}  /tmp/vgmstream.zip" | sha256sum -c - && \
+      unzip -q /tmp/vgmstream.zip vgmstream-cli -d /out && chmod 755 /out/vgmstream-cli; \
+    fi
+
 # pinned by digest: every build uses the same base image; Dependabot updates it
 FROM alpine:3@sha256:d56c381f961d307a21b3ca004cf1e3910f106644aefb1f43e654c8a56c4fd395
 
-RUN apk add --no-cache tzdata su-exec
+# opus-tools: opusenc makes the tracks of the jukebox small Opus files
+RUN apk add --no-cache tzdata su-exec opus-tools
 
 ENV SLM_DATA_DIR=/usr/local/share/switch-library-manager-web \
     PUID=1000 \
@@ -13,6 +27,7 @@ RUN mkdir -p $SLM_DATA_DIR /mnt/roms
 ARG TARGETARCH
 COPY build/switch-library-manager-web-linux-${TARGETARCH} /usr/local/bin/switch-library-manager-web
 COPY docker-entrypoint.sh docker-healthcheck.sh /usr/local/bin/
+COPY --from=vgmstream /out/ /usr/local/bin/
 # the license and where the source code is (GNU AGPL-3.0)
 COPY LICENSE NOTICE.md /usr/share/doc/switch-library-manager-web/
 LABEL org.opencontainers.image.licenses="AGPL-3.0-only" \
