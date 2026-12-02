@@ -86,7 +86,7 @@ func (n *Nacp) LanguageTags() []string {
 		return nil
 	}
 	var tags []string
-	for language := Language(0); language < 16; language++ {
+	for language := Language(0); language < knownLanguages; language++ {
 		if n.SupportedLanguageFlag&(1<<uint(language)) != 0 {
 			tags = append(tags, language.ToLanguageTag())
 		}

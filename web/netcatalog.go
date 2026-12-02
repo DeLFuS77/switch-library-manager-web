@@ -30,6 +30,9 @@ type netCatalogFile struct {
 	DlcName        string `json:"dlcName,omitempty"`
 	RequiredSystem int    `json:"requiredSystem,omitempty"`
 	Url            string `json:"url"`
+	// how the file keeps its NCA files: plain, blocks, solid, nczsect2 or nczsect3; left out when
+	// the library does not know it
+	Storage string `json:"storage,omitempty"`
 }
 
 type netCatalogGame struct {
@@ -87,7 +90,8 @@ func (web *Web) handleNetCatalog(w http.ResponseWriter, r *http.Request) {
 		}
 		entry := netCatalogFile{Id: file.id, Kind: kind, TitleId: file.titleId, Version: file.version,
 			Size: file.size, Format: strings.TrimPrefix(strings.ToLower(filepath.Ext(file.name)), "."), Name: file.name,
-			DlcName: file.dlcName, RequiredSystem: file.requiredSystem, Url: netInstallFiles + file.id + "/" + url.PathEscape(file.name)}
+			DlcName: file.dlcName, RequiredSystem: file.requiredSystem, Url: netInstallFiles + file.id + "/" + url.PathEscape(file.name),
+			Storage: file.storage}
 		if native {
 			if size, format, ok := netNativeOf(file); ok {
 				entry.Size, entry.Format, entry.Url = size, format, entry.Url+"?raw=1"

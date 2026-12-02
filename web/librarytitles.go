@@ -230,9 +230,11 @@ func nacpPublisher(local *db.SwitchGameFiles) string {
 // the list of switchbrew (see withSwitch2Details), a title for each game of the library it does
 // not list, made again on every scan (so a game removed takes its title away), and, last, what
 // the user changed of the games by hand, which wins over all of it (see withTitleOverrides); the
-// database itself is left as it is, as it is shared.
+// database itself is left as it is, as it is shared. The publishers and languages of the game files
+// or of every region take the place of the ones of the database when Settings asks for them (see
+// withNacpPublishers and withLanguageSources).
 func (web *Web) withLibraryTitles(switchDB *db.SwitchTitlesDB, localDB *db.LocalSwitchFilesDB) *db.SwitchTitlesDB {
-	return web.withTitleOverrides(web.withNacpPublishers(web.addLibraryTitles(web.withSwitch2Details(switchDB), localDB), localDB))
+	return web.withTitleOverrides(web.withNacpPublishers(web.withLanguageSources(web.addLibraryTitles(web.withSwitch2Details(switchDB), localDB), localDB), localDB))
 }
 
 // withNacpPublishers is the titles database with the publisher each game of the library gives in
@@ -335,6 +337,10 @@ func (web *Web) libraryTitle(prefix string, local *db.SwitchGameFiles, known *db
 		// a title made before is made again from the database alone
 		if !known.FromLibrary {
 			title.Attributes, title.Updates, title.Dlc = known.Attributes, known.Updates, known.Dlc
+			// the languages of the database, not the ones Settings put in their place
+			if known.DatabaseLanguages != nil {
+				title.Attributes.Languages = *known.DatabaseLanguages
+			}
 		} else {
 			title.Dlc = known.Dlc
 		}

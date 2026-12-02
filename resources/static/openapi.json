@@ -898,6 +898,195 @@
         }
       }
     },
+    "/api/install/consoles/{id}/verify": {
+      "post": {
+        "summary": "Check all the games of a console",
+        "description": "Asks a console of the user to check every game installed on it: it waits with what is sent to the console (GET /install/push/wait), as an item with action verify-all. NXDock asks on the console first and answers on POST /install/push/answer; while it checks it tells how far it is with POST /install/verify/result, which the card of the console shows. Asked again before the console answers, it is not asked twice. Noted in the activity.",
+        "tags": [
+          "Consoles"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the key of the console, from GET /api/install/consoles",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asked: the console asks before checking its games",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "asked"
+                      ]
+                    },
+                    "console": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The network install is off"
+          },
+          "429": {
+            "description": "50 installs already wait for the console"
+          },
+          "403": {
+            "description": "Not a user who may download"
+          },
+          "404": {
+            "description": "No such console of the user"
+          }
+        }
+      }
+    },
+    "/api/install/consoles/{id}/repair": {
+      "post": {
+        "summary": "Repair the damaged games of a console",
+        "description": "Asks a console of the user to repair each damaged game its last check found (POST /install/verify/result): one item with action repair, the title ID of the game and its name (game) for each, which NXDock repairs from the library. The games asked already and not answered are not asked again. Noted in the activity.",
+        "tags": [
+          "Consoles"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the key of the console, from GET /api/install/consoles",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Asked: the console asks before repairing each game",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "asked": {
+                      "type": "integer",
+                      "description": "The games asked now"
+                    },
+                    "console": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The network install is off, or the last check found no damaged game (or is still running)"
+          },
+          "429": {
+            "description": "Not enough room among the 50 installs that wait for the console"
+          },
+          "403": {
+            "description": "Not a user who may download"
+          },
+          "404": {
+            "description": "No such console of the user"
+          }
+        }
+      }
+    },
+    "/api/install/consoles/{id}/prepare": {
+      "post": {
+        "summary": "Get another console ready as this one",
+        "description": "Asks another console of the user to get ready as the console of the path: it waits with what is sent to that console (GET /install/push/wait), as an item with action prepare, from (the ID of the key of the console of the path) and name (its name). NXDock opens Get this console ready with it, reading what that console has with GET /install/consoles/others. Noted in the activity.",
+        "tags": [
+          "Consoles"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the key of the console, from GET /api/install/consoles",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "to"
+                ],
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{16}$",
+                    "description": "ID of the key of the console to get ready, another console of the user"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Asked: NXDock opens Get this console ready on the other console",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "asked"
+                      ]
+                    },
+                    "console": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Not another console of the user"
+          },
+          "409": {
+            "description": "The network install is off"
+          },
+          "429": {
+            "description": "50 installs already wait for the console"
+          },
+          "403": {
+            "description": "Not a user who may download"
+          },
+          "404": {
+            "description": "No such console of the user"
+          }
+        }
+      }
+    },
     "/api/install/reports": {
       "get": {
         "summary": "Reports of the consoles",

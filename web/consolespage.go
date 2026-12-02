@@ -40,6 +40,38 @@ type ConsolesPageData struct {
 	Consoles []ConsoleCard
 	// what is installed on the console chosen (?console=), or nil
 	Installed *ConsoleInstalled
+	// every console of the user, for Pass to another console
+	All []ConsoleRef
+	// the check of all the games of a console is running: the page asks again in a moment
+	Checking bool
+}
+
+// ConsoleRef is a console of the user, by the id of its key and its name.
+type ConsoleRef struct {
+	Id   string
+	Name string
+}
+
+// ConsoleVerify is the check of all the games of a console, as it told it last.
+type ConsoleVerify struct {
+	// asked, and the console has not answered yet
+	Asked   bool
+	Running bool
+	Done    int
+	Total   int
+	// the share checked, in percent
+	Percent int
+	Bad     []ConsoleBadGame
+	// asked to repair the damaged ones, and the console has not answered all of them yet
+	Repairing bool
+	When      string
+}
+
+// ConsoleBadGame is a damaged game a check found, with the parts of it that are damaged.
+type ConsoleBadGame struct {
+	Id    string
+	Name  string
+	Parts string
 }
 
 // ConsoleCard is a console on the page Consoles.
@@ -71,6 +103,8 @@ type ConsoleCard struct {
 	// the reports it sent (#205), for an administrator: how many, and the newest
 	Reports    int
 	LastReport *netReportRow
+	// the check of all its games, when it was asked or told one
+	Verify *ConsoleVerify
 }
 
 // ConsoleSpace is the free space of a storage of a console.
@@ -356,6 +390,9 @@ func (web *Web) consolesPage(r *http.Request, lang string, now time.Time) Consol
 	}
 	keys := web.netUserConsoles(principal.Name)
 	sort.SliceStable(keys, func(i, j int) bool { return strings.ToLower(keys[i].Name) < strings.ToLower(keys[j].Name) })
+	for _, key := range keys {
+		data.All = append(data.All, ConsoleRef{Id: key.ID, Name: key.Name})
+	}
 	chosen := r.URL.Query().Get("console")
 	if _, found := web.netUserConsole(principal.Name, chosen); !found {
 		chosen = ""
@@ -373,6 +410,10 @@ func (web *Web) consolesPage(r *http.Request, lang string, now time.Time) Consol
 			continue
 		}
 		card := ConsoleCard{Id: key.ID, Name: key.Name, Waiting: web.netPushes.waiting(key.ID)}
+		card.Verify = web.consoleVerify(key.ID, lang, now)
+		if card.Verify != nil && (card.Verify.Running || card.Verify.Asked) {
+			data.Checking = true
+		}
 		if principal.IsAdmin() && !isDemoMode() {
 			card.Reports, card.LastReport = web.netConsoleReports(key.ID)
 		}
@@ -408,6 +449,33 @@ func (web *Web) consolesPage(r *http.Request, lang string, now time.Time) Consol
 		data.Consoles = append(data.Consoles, card)
 	}
 	return data
+}
+
+// consoleVerify is the check of all the games of a console for its card: asked and not answered,
+// running, or the last one it told; nil when there is none.
+func (web *Web) consoleVerify(keyId string, lang string, now time.Time) *ConsoleVerify {
+	asked := len(web.netPushes.asked(keyId, netPushVerifyAll)) > 0
+	state, told := web.readNetVerify(keyId)
+	if !asked && !told {
+		return nil
+	}
+	verify := &ConsoleVerify{Asked: asked, Repairing: len(web.netPushes.asked(keyId, netPushRepair)) > 0, Bad: []ConsoleBadGame{}}
+	if !told {
+		return verify
+	}
+	verify.Running, verify.Done, verify.Total = state.Running, state.Done, state.Total
+	if state.Total > 0 {
+		verify.Percent = min(100, state.Done*100/state.Total)
+	}
+	var looks map[string]TitleItem
+	if len(state.Bad) > 0 {
+		looks = web.netGameLooks(lang)
+	}
+	for _, bad := range state.Bad {
+		verify.Bad = append(verify.Bad, ConsoleBadGame{Id: bad.TitleId, Name: netVerifyGameName(looks, bad), Parts: strings.Join(bad.Parts, ", ")})
+	}
+	verify.When = agoText(lang, state.Updated, now)
+	return verify
 }
 
 // HandleConsoles adds the page Consoles.

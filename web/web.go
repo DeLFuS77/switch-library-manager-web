@@ -185,6 +185,8 @@ type Web struct {
 	// the NUP files sent to nx2-flow on a Switch 2, and the address each user sends to
 	nx2flow        nx2flowSends
 	netInventories sync.Mutex
+	// the choices of the consoles for each game (see netprefs.go)
+	netPrefs sync.Mutex
 	// the reports the consoles send (see netreports.go)
 	netReports netReportStore
 	// the index of the saves NXDock uploads, one file per user, and eden.json of each
@@ -1135,6 +1137,7 @@ func (web *Web) loadSavedTitles() *db.SwitchTitlesDB {
 	}
 	web.applyCoverFallbacks(switchDB)
 	web.applySwitch2Titles(switchDB)
+	web.applyRegionalTitles(switchDB)
 	switchDB.Localized = web.loadLocalizedTitles(false)
 	return switchDB
 }
@@ -1356,12 +1359,14 @@ func (web *Web) buildSwitchDb(current *db.SwitchTitlesDB) (*db.SwitchTitlesDB, e
 		}
 		unchanged.Localized = web.loadLocalizedTitles(true)
 		web.downloadCoverFallbacks()
+		web.downloadRegionalTitles()
 		web.downloadSeries()
 		web.downloadSwitch2Titles()
 		// a few megabytes, not waited for: the library shows its cheats once they are here
 		go web.downloadCheats()
 		web.applyCoverFallbacks(&unchanged)
 		web.applySwitch2Titles(&unchanged)
+		web.applyRegionalTitles(&unchanged)
 		return &unchanged, notDownloaded
 	}
 
@@ -1377,6 +1382,7 @@ func (web *Web) buildSwitchDb(current *db.SwitchTitlesDB) (*db.SwitchTitlesDB, e
 		switchTitleDB.Localized = web.loadLocalizedTitles(!offline)
 		if !offline {
 			web.downloadCoverFallbacks()
+			web.downloadRegionalTitles()
 			web.downloadSeries()
 			web.downloadSwitch2Titles()
 			// a few megabytes, not waited for: the library shows its cheats once they are here
@@ -1384,6 +1390,7 @@ func (web *Web) buildSwitchDb(current *db.SwitchTitlesDB) (*db.SwitchTitlesDB, e
 		}
 		web.applyCoverFallbacks(switchTitleDB)
 		web.applySwitch2Titles(switchTitleDB)
+		web.applyRegionalTitles(switchTitleDB)
 	}
 
 	web.UpdateProgress(3, 4, "Scanning library...")

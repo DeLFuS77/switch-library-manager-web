@@ -447,7 +447,7 @@ var adminOnlyPages = map[string]struct{}{"/settings.html": {}, "/wizard": {}, "/
 
 // downloadPath matches what takes a file of the library out of it: games, updates, DLC, their
 // archives, cheats and the lists of the library
-var downloadPath = regexp.MustCompile(`^/api/titles/[^/]+(/updates/[^/]+|/dlc/[^/]+|/archive\.zip|/cheats\.(txt|zip))?$|^/api/cheats\.zip$|^/export/|^/sd/list\.txt$|^/install/`)
+var downloadPath = regexp.MustCompile(`^/api/titles/[^/]+(/updates/[^/]+|/dlc/[^/]+|/archive\.zip|/cheats\.(txt|zip))?$|^/api/cheats\.zip$|^/export/|^/sd/list\.txt$|^/install/|^/api/mods/[^/]+/[^/]+$`)
 
 // editorPages are the pages of the tools an editor uses besides the ones of everybody
 var editorPages = map[string]struct{}{"/compress.html": {}, "/compress/xci-list": {}, "/compress/nsz-list": {}, "/compress/recompress-list": {}}
@@ -485,7 +485,11 @@ func editorAllowed(r *http.Request) bool {
 		if _, ok := editorActions[r.URL.Path]; ok {
 			return true
 		}
-		return strings.HasPrefix(r.URL.Path, "/api/tasks/") && strings.HasSuffix(r.URL.Path, "/dismiss")
+		// and add a mod of a game, as they upload games
+		return (strings.HasPrefix(r.URL.Path, "/api/tasks/") && strings.HasSuffix(r.URL.Path, "/dismiss")) || netModChangePath(r)
+	case http.MethodDelete:
+		// and delete one
+		return netModChangePath(r)
 	}
 	return false
 }

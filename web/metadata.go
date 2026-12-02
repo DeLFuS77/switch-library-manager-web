@@ -13,6 +13,7 @@ import (
 var gameLanguageNames = map[string]string{
 	"de": "German", "en": "English", "es": "Spanish", "fr": "French", "it": "Italian", "ja": "Japanese", "ko": "Korean",
 	"nl": "Dutch", "pl": "Polish", "pt": "Portuguese", "ru": "Russian", "th": "Thai", "zh": "Chinese",
+	"zh-hans": "Simplified Chinese", "zh-hant": "Traditional Chinese",
 }
 
 // gameLanguageName returns the English name of a language code, or the code.
@@ -24,10 +25,27 @@ func gameLanguageName(code string) string {
 }
 
 // languageFlagCountry is the flag of each language of a game: the country of the language, as
-// round flags apart from the flags of the regions. English is the United Kingdom, Chinese China.
+// round flags apart from the flags of the regions. English is the United Kingdom, Chinese and
+// Simplified Chinese China, Traditional Chinese Taiwan.
 var languageFlagCountry = map[string]string{
 	"en": "gb", "es": "es", "fr": "fr", "de": "de", "it": "it", "pt": "pt", "nl": "nl",
-	"ru": "ru", "ja": "jp", "ko": "kr", "zh": "cn", "pl": "pl", "th": "th",
+	"ru": "ru", "ja": "jp", "ko": "kr", "zh": "cn", "zh-hans": "cn", "zh-hant": "tw", "pl": "pl", "th": "th",
+}
+
+// isInterfaceLanguage tells whether a language of a game is the language of the interface: the
+// Chinese of the interface is the simplified one, and a game in Chinese alone counts too.
+func isInterfaceLanguage(code string, lang string) bool {
+	return code == lang || (lang == "zh" && code == "zh-hans")
+}
+
+// hasInterfaceLanguage tells whether a game comes in the language of the interface.
+func hasInterfaceLanguage(codes []string, lang string) bool {
+	for _, code := range codes {
+		if isInterfaceLanguage(code, lang) {
+			return true
+		}
+	}
+	return false
 }
 
 // cardLanguages is how many language flags a card shows: the others are counted
@@ -51,7 +69,7 @@ func languageFlags(codes []string, lang string) LanguageFlags {
 	for _, code := range codes {
 		if flag, ok := languageFlagCountry[code]; ok {
 			language := LanguageFlag{Code: code, Flag: flag}
-			if code == lang {
+			if isInterfaceLanguage(code, lang) {
 				all = append([]LanguageFlag{language}, all...)
 			} else {
 				all = append(all, language)

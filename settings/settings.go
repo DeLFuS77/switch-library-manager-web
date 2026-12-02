@@ -29,7 +29,7 @@ const (
 	TITLE_JSON_FILENAME    = "titles.json"
 	VERSIONS_JSON_FILENAME = "versions.json"
 	SLM_VERSION            = "1.4.0"
-	SLM_WEB_VERSION        = "2.0.34"
+	SLM_WEB_VERSION        = "2.0.35"
 	REPOSITORY_OWNER       = "DeLFuS77"
 	// the release where the "Update title data" workflow of this repository publishes the files
 	// it generates; next to each one it publishes the same file compressed (see CompressedFirst)
@@ -47,6 +47,8 @@ const (
 	DEFAULT_COVERS_JSON_URL = DATA_RELEASE_URL + "titles.covers.json"
 	// the series of Switch games, from Wikidata
 	DEFAULT_SERIES_JSON_URL = DATA_RELEASE_URL + "titles.series.json"
+	// the languages of every store together and the NSUID of each title in each zone
+	DEFAULT_REGIONS_JSON_URL = DATA_RELEASE_URL + "titles.regions.json"
 	// the games of the Nintendo Switch 2 alone, from the title list of switchbrew
 	DEFAULT_SWITCH2_JSON_URL = DATA_RELEASE_URL + "titles.switch2.json"
 	// the cheats of switch-cheats-db: the build ID of every version of every game, the cheats
@@ -325,7 +327,13 @@ type AppSettings struct {
 	// the publisher of a game comes from its own control data when it gives one, instead of the
 	// titles database (#211)
 	NacpPublisherFirst bool `json:"nacp_publisher_first,omitempty"`
-	WatchFolders       bool `json:"watch_folders"`
+	// the languages of a game come from the control data of its newest update in the library, else
+	// of the game, when it gives them, instead of the titles database (#218)
+	NacpLanguagesFirst bool `json:"nacp_languages_first,omitempty"`
+	// the languages of a game are the ones of every store together (titles.regions.json), not the
+	// ones of the store the titles database took it from (#218)
+	MergeRegionLanguages bool `json:"merge_region_languages,omitempty"`
+	WatchFolders         bool `json:"watch_folders"`
 	// the country whose copy is the main one of a game of several regions, unless one is chosen
 	// on the page of the game; empty for the copy suggested
 	PreferredRegion string `json:"preferred_region,omitempty"`

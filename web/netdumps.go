@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
 	"github.com/dtrunk90/switch-library-manager-web/internal/diskfree"
 	"github.com/dtrunk90/switch-library-manager-web/internal/durable"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
@@ -29,7 +30,10 @@ import (
 //     has: another offset answers 409 with {"have": n}, where to go on. Any length is taken, the
 //     whole file in one request or in pieces.
 //   - The last request adds &done=1 (with the last piece, or with an empty body): the file takes
-//     its name, " (2)" added when one is already there, and the library is scanned.
+//     its name, " (2)" added when one is already there, and the library is scanned. With
+//     &compress=1 besides, an NSP or an XCI is compressed to NSZ (or XCZ) after the scan, as the
+//     page Compress does with the settings of the automatic compression (level, NSZ in blocks, and
+//     whether the original is kept), and it is noted in the activity.
 //
 // What is received is written to "<name>.part" in the folder of the dumps, which the scans leave
 // alone; the folder is the one of the settings, or "NXDock dumps" in the first folder of the
@@ -90,6 +94,39 @@ func (u *netDumpUploads) give(path string) {
 var netDumpRescan = func(web *Web) {
 	web.invalidateDerived()
 	web.Rescan(tasklog.TRIGGER_UPLOAD)
+}
+
+// netDumpCompressStart compresses a dump after the scan: started at once, or queued behind the
+// task working; a variable, so the tests see what is asked.
+var netDumpCompressStart = func(web *Web, task QueuedTask) { web.enqueue(task) }
+
+// netDumpKeysReady tells whether the keys to compress a game are there; a variable for the tests.
+var netDumpKeysReady = func() bool {
+	keys, _ := settings.SwitchKeys()
+	return keys != nil && keys.GetKey("header_key") != ""
+}
+
+// netDumpExtensionsToCompress are the dumps compressed when the console asks: the ones not
+// compressed yet.
+var netDumpExtensionsToCompress = map[string]bool{".nsp": true, ".xci": true}
+
+// netDumpCompress compresses a whole dump as the console asked, and tells whether it was started
+// or queued.
+func (web *Web) netDumpCompress(r *http.Request, key *Principal, path string) bool {
+	if !netDumpExtensionsToCompress[strings.ToLower(filepath.Ext(path))] {
+		return false
+	}
+	if !netDumpKeysReady() {
+		web.sugarLogger.Warnf("NXDock dumps: %s is not compressed: prod.keys is needed to compress games", filepath.Base(path))
+		return false
+	}
+	appSettings := settings.ReadSettings(web.dataFolder)
+	netDumpCompressStart(web, QueuedTask{Kind: tasklog.TASK_COMPRESS, Paths: []string{path}, Level: settingsLevel(appSettings),
+		Blocks: appSettings.NszBlocks, Delete: !appSettings.AutoCompressKeep})
+	web.sugarLogger.Infof("NXDock dumps: the console %s (%s) asked to compress %s", key.KeyName, key.Name, filepath.Base(path))
+	web.activities().Add(activity.Entry{Time: time.Now(), User: key.Name, Action: activity.ACTION_COMPRESS,
+		Detail: quotedKeyName(key.KeyName) + ": " + filepath.Base(path), IP: clientIp(r)})
+	return true
 }
 
 // netDumpName is the name a dump is kept under, or "" when it is not the name of a file an
@@ -286,7 +323,11 @@ func (web *Web) handleNetDumpUpload(w http.ResponseWriter, r *http.Request) {
 	}
 	web.sugarLogger.Infof("NXDock dumps: the console %s (%s) uploaded %s (%d bytes) to %s", key.KeyName, key.Name, filepath.Base(final), have, folder)
 	netDumpRescan(web)
-	writeJSON(w, http.StatusOK, map[string]any{"have": have, "done": true, "name": filepath.Base(final)})
+	answer := map[string]any{"have": have, "done": true, "name": filepath.Base(final)}
+	if r.URL.Query().Get("compress") == "1" {
+		answer["compress"] = web.netDumpCompress(r, key, final)
+	}
+	writeJSON(w, http.StatusOK, answer)
 }
 
 // handleNetDumps adds the paths of the uploads of the consoles.

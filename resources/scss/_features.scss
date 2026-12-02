@@ -1892,3 +1892,56 @@
 		background: var(--bs-warning);
 	}
 }
+
+// on the page of a game: what NXDock chose for it on each console, its mods, and the warnings of
+// Send to console in the orange of what waits for you (never red: it may be sent anyway)
+.net-prefs {
+	margin-top: .75rem;
+	font-size: var(--slm-text-sm);
+
+	&[hidden] {
+		display: none;
+	}
+
+	.bi {
+		color: rgb(var(--slm-work-rgb));
+	}
+}
+
+.net-prefs-title {
+	display: block;
+	font-weight: 600;
+	color: var(--bs-secondary-color);
+}
+
+.net-send-warnings {
+	display: grid;
+	gap: .35rem;
+	padding: .6rem .75rem;
+	border: 1px solid var(--bs-warning-border-subtle);
+	border-left: 4px solid var(--bs-warning);
+	border-radius: var(--bs-border-radius);
+	background-color: var(--bs-warning-bg-subtle);
+	color: var(--bs-warning-text-emphasis);
+	font-size: var(--slm-text-sm);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+.mods-list {
+	display: grid;
+}
+
+.mods-item {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	padding: .35rem 0;
+	border-top: 1px solid var(--slm-border);
+
+	> .bi {
+		color: rgb(var(--slm-work-rgb));
+	}
+}
