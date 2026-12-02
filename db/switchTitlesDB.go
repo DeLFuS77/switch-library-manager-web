@@ -54,7 +54,19 @@ type SwitchTitle struct {
 	// the publisher of the database, when the one of the game's own files took its place (see
 	// withNacpPublishers in web): to give it back when Settings no longer asks for it
 	DatabasePublisher *string `json:"-"`
+	// the languages of the database, when the ones of the game's own files or of every region took
+	// their place (see withLanguageSources in web): to give them back when Settings no longer asks
+	// for it; and where the languages shown come from (LANGUAGES_FROM_*), "" for the database
+	DatabaseLanguages *[]string `json:"-"`
+	LanguagesFrom     string    `json:"-"`
 }
+
+// where the languages of a title come from, when not from the database (see LanguagesFrom)
+const (
+	LANGUAGES_FROM_UPDATE  = "update"
+	LANGUAGES_FROM_GAME    = "game"
+	LANGUAGES_FROM_REGIONS = "regions"
+)
 
 type SwitchTitlesDB struct {
 	TitlesMap map[string]*SwitchTitle
@@ -66,6 +78,9 @@ type SwitchTitlesDB struct {
 	// what the user changed of games by hand, by upper case title ID: it wins over the titles,
 	// their translations and what the files tell (see LocalizedTitle)
 	Edited map[string]EditedTitle
+	// what the stores of every region tell of the titles (titles.regions.json): their languages
+	// together and their pages in the eShop; nil without the file
+	Regions RegionalTitles
 }
 
 // EditedTitle is what the user changed of a game by hand; what is empty stays as it was.

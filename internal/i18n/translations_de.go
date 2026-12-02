@@ -3,6 +3,15 @@ package i18n
 // German interface translations; see translations.go.
 func init() {
 	Translations["de"] = map[string]string{
+		// languages of the game files or of every region (#218)
+		"Languages from the game files first": "Sprachen aus den Spieldateien zuerst",
+		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "Mit deinen Schlüsseln zeigt ein Spiel die Sprachen aus den Dateien seines neuesten Updates in deiner Bibliothek, sonst aus denen des Spiels, statt der der Titeldatenbank. Der Sprachfilter folgt ihnen.",
+		"Merge the languages of all regions": "Sprachen aller Regionen zusammenführen",
+		"A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on.": "Ein Spiel zeigt die Sprachen, die es in den Shops aller Regionen hat, zusammen, nicht nur die des Shops, aus dem die Titeldatenbank es hat. Die Sprachen der Spieldateien gehen vor, wenn diese Option an ist.",
+		"from the update":   "aus dem Update",
+		"from the game":     "aus dem Spiel",
+		"from the database": "aus der Datenbank",
+		"from all regions":  "aus allen Regionen",
 		// the study of the installers: choices of each game on each console, mods, checking all the
 		// games of a console, getting a console ready as another one, warnings before sending
 		"Asked a console to check all its games":      "Hat eine Konsole gebeten, alle ihre Spiele zu prüfen",

@@ -90,6 +90,8 @@ type SettingsForm struct {
 	CountRegionsOnce      bool     `in:"form=count_regions_once"`
 	HasSwitch2            bool     `in:"form=has_switch2"`
 	NacpPublisherFirst    bool     `in:"form=nacp_publisher_first"`
+	NacpLanguagesFirst    bool     `in:"form=nacp_languages_first"`
+	MergeRegionLanguages  bool     `in:"form=merge_region_languages"`
 	PreferredRegion       string   `in:"form=preferred_region"`
 	PreferredRegion2      string   `in:"form=preferred_region_2"`
 	PreferredRegion3      string   `in:"form=preferred_region_3"`
@@ -486,7 +488,9 @@ func (web *Web) saveSettings(form *SettingsForm, lang string) SuccessResponse {
 		return notSaved(lang, err)
 	}
 	// the publishers of the game files, or of the database again, show at once (#211)
-	if form.NacpPublisherFirst != before.NacpPublisherFirst {
+	// and so do the languages of the game files or of every region (#218)
+	if form.NacpPublisherFirst != before.NacpPublisherFirst || form.NacpLanguagesFirst != before.NacpLanguagesFirst ||
+		form.MergeRegionLanguages != before.MergeRegionLanguages {
 		web.applyTitleOverrides()
 	}
 	if form.LowPriority != wasLowPriority {
@@ -538,6 +542,8 @@ func (form *SettingsForm) apply(appSettings *settings.AppSettings) {
 	appSettings.CountRegionsOnce = form.CountRegionsOnce
 	appSettings.HasSwitch2 = form.HasSwitch2
 	appSettings.NacpPublisherFirst = form.NacpPublisherFirst
+	appSettings.NacpLanguagesFirst = form.NacpLanguagesFirst
+	appSettings.MergeRegionLanguages = form.MergeRegionLanguages
 	// the zones in order, each once: "EU,US,JP"
 	appSettings.PreferredRegion = strings.Join(preferredZones(strings.ToUpper(strings.Join([]string{form.PreferredRegion, form.PreferredRegion2, form.PreferredRegion3}, ","))), ",")
 	appSettings.WatchFolders = form.WatchFolders

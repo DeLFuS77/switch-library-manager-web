@@ -4,6 +4,15 @@ package i18n
 // Translate() calls and in web.js; "%v" placeholders are kept in the translation.
 var Translations = map[string]map[string]string{
 	"es": {
+		// languages of the game files or of every region (#218)
+		"Languages from the game files first": "Los idiomas de los archivos del juego primero",
+		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "Con tus claves, un juego muestra los idiomas escritos en los archivos de su actualización más reciente de tu biblioteca, o si no del juego, en vez de los de la base de datos de títulos. El filtro Idioma los sigue.",
+		"Merge the languages of all regions": "Juntar los idiomas de todas las regiones",
+		"A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on.": "Un juego muestra los idiomas que tiene en las tiendas de todas las regiones juntos, no solo los de la tienda de la que lo tomó la base de datos de títulos. Los idiomas de los archivos del juego van primero si esa opción está activada.",
+		"from the update":   "de la actualización",
+		"from the game":     "del juego",
+		"from the database": "de la base de datos",
+		"from all regions":  "de todas las regiones",
 		// the study of the installers: choices of each game on each console, mods, checking all the
 		// games of a console, getting a console ready as another one, warnings before sending
 		"Asked a console to check all its games":      "Pidió a una consola comprobar todos sus juegos",

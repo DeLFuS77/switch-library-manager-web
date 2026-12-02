@@ -158,16 +158,19 @@ type TitleDetail struct {
 	Publisher string
 	Region    string
 	// from the titles database
-	Genres        []string
-	Players       int
-	Languages     []string
-	AgeRating     int
-	RatingContent []string
-	Description   string
-	ReleaseDate   time.Time
-	ImageUrl      string
-	BannerUrl     string
-	Screenshots   []string
+	Genres    []string
+	Players   int
+	Languages []string
+	// where the languages come from, when Settings asks for other ones than the database's
+	// (see languagesSource): "from the update"
+	LanguagesSource string
+	AgeRating       int
+	RatingContent   []string
+	Description     string
+	ReleaseDate     time.Time
+	ImageUrl        string
+	BannerUrl       string
+	Screenshots     []string
 
 	Owned bool
 	// the game is marked as owned without a file (see owned.go): the user has it, a cartridge
@@ -288,6 +291,7 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 		detail.Genres = title.Attributes.Genres
 		detail.Players = title.Attributes.Players
 		detail.Languages = title.Attributes.Languages
+		detail.LanguagesSource = languagesSource(title, settingsObj)
 		detail.AgeRating = title.Attributes.AgeRating
 		detail.RatingContent = title.Attributes.RatingContent
 		detail.Region = title.Attributes.Region

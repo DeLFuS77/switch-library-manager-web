@@ -172,7 +172,7 @@
 					{{- if $t.Languages}}
 					<div class="fact fact-wide">
 						<dt class="fact-label"><span class="bi bi-translate" aria-hidden="true"></span>{{t "Languages"}}</dt>
-						<dd class="fact-value fact-tags">{{range $t.Languages}}<span class="chip chip-muted">{{t (gameLanguage .)}}</span>{{end}}</dd>
+						<dd class="fact-value fact-tags">{{range $t.Languages}}<span class="chip chip-muted">{{t (gameLanguage .)}}</span>{{end}}{{with $t.LanguagesSource}}<span class="fact-sub fact-source">{{t .}}</span>{{end}}</dd>
 					</div>
 					{{- end}}
 					{{- if $t.Base}}

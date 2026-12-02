@@ -292,6 +292,12 @@
 	}
 }
 
+
+// where the languages of the game come from, under them
+.fact-tags .fact-source {
+	flex-basis: 100%;
+}
+
 // the cover of the window that edits a game by hand
 .title-edit-cover {
 	display: block;

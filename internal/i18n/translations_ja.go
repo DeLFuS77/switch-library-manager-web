@@ -3,6 +3,15 @@ package i18n
 // Japanese interface translations; see translations.go.
 func init() {
 	Translations["ja"] = map[string]string{
+		// languages of the game files or of every region (#218)
+		"Languages from the game files first": "ゲームのファイルの言語を優先",
+		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "キーがあれば、タイトルデータベースのものではなく、ライブラリにある最新のアップデートのファイル（なければゲームのファイル）に書かれた言語を表示します。言語の絞り込みもこれに従います。",
+		"Merge the languages of all regions": "すべての地域の言語をまとめる",
+		"A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on.": "タイトルデータベースが取得したストアのものだけでなく、すべての地域のストアでのゲームの言語をまとめて表示します。ゲームのファイルの言語を優先する設定がオンなら、そちらが先です。",
+		"from the update":   "アップデートから",
+		"from the game":     "ゲームから",
+		"from the database": "データベースから",
+		"from all regions":  "すべての地域から",
 		// the study of the installers: choices of each game on each console, mods, checking all the
 		// games of a console, getting a console ready as another one, warnings before sending
 		"Asked a console to check all its games":      "本体にすべてのゲームの確認を依頼",
