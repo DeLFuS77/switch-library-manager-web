@@ -20,6 +20,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/disintegration/gift"
 	"github.com/dtrunk90/switch-library-manager-web/db"
@@ -29,6 +30,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/internal/ttx"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 	"github.com/gorilla/mux"
+	"golang.org/x/text/unicode/norm"
 )
 
 // Send to nx2-flow: a NUP file of the library, with the cover of its game, goes to a Switch 2
@@ -222,14 +224,64 @@ func nx2flowAddress(ctx context.Context, typed string) (string, string, error) {
 	return "", "", errNx2flowNotLocal
 }
 
-// nx2flowCardName is the name of a file on the card: what the cards and nx2-flow take.
-func nx2flowCardName(name string) string {
+// nx2flowCardName is the name of a file on the card: what the cards and nx2-flow take. It is
+// plain ASCII, as kaiHEN leaves a name with any other letter out of the listings of a folder, so
+// nx2-flow would not see the game: letters lose their accents, signs such as ™ go, and a name with
+// nothing left to read before its tags is named by the title ID of its game (titleId, or "game").
+func nx2flowCardName(name string, titleId string) string {
 	extension := strings.ToLower(filepath.Ext(name))
-	base := netSafeName(strings.TrimSuffix(name, filepath.Ext(name)))
-	if base == "" {
-		base = "game"
+	base := netSafeName(asciiName(strings.TrimSuffix(name, filepath.Ext(name))))
+	id := strings.ToUpper(titleId)
+	if id == "" {
+		id = "game"
 	}
-	return base + extension
+	if before, _, _ := strings.Cut(base, "["); !strings.ContainsFunc(before, func(r rune) bool {
+		return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9'
+	}) {
+		base = strings.TrimSpace(id + " " + base)
+	}
+	return base + strings.Map(func(r rune) rune {
+		if r > unicode.MaxASCII {
+			return -1
+		}
+		return r
+	}, extension)
+}
+
+// asciiSpelled are letters and signs that are not a plain letter with marks, written in ASCII;
+// "" drops one.
+var asciiSpelled = map[rune]string{
+	'ß': "ss", 'ẞ': "SS", 'æ': "ae", 'Æ': "AE", 'œ': "oe", 'Œ': "OE", 'ø': "o", 'Ø': "O", 'đ': "d", 'Đ': "D",
+	'ð': "d", 'Ð': "D", 'þ': "th", 'Þ': "Th", 'ł': "l", 'Ł': "L", 'ı': "i", 'ĸ': "k",
+	'‘': "'", '’': "'", '‚': "'", '‛': "'", '“': "\"", '”': "\"", '„': "\"", '«': "\"", '»': "\"",
+	'‐': "-", '‑': "-", '‒': "-", '–': "-", '—': "-", '―': "-", '−': "-", '…': "...", '·': "-", '•': "-",
+	'×': "x", '™': "", '®': "", '©': "", '℗': "", '℠': "",
+}
+
+// asciiName writes a name in ASCII: letters without their accents, roman numerals and full-width
+// letters as their ASCII ones, a few letters and signs spelled (see asciiSpelled), and whatever
+// has no ASCII form (Japanese, symbols) left out, with the spaces around it joined.
+func asciiName(name string) string {
+	var spelled strings.Builder
+	for _, r := range name {
+		if s, ok := asciiSpelled[r]; ok {
+			spelled.WriteString(s)
+		} else {
+			spelled.WriteRune(r)
+		}
+	}
+	var out strings.Builder
+	for _, r := range norm.NFKD.String(spelled.String()) {
+		switch {
+		case r <= unicode.MaxASCII:
+			out.WriteRune(r)
+		case unicode.Is(unicode.Mn, r):
+			// the accent of the letter before it
+		default:
+			out.WriteByte(' ')
+		}
+	}
+	return strings.Join(strings.Fields(out.String()), " ")
 }
 
 // nx2flowFiles are the NUP files of the game of a title ID: the game itself, its updates and DLC
@@ -654,7 +706,7 @@ func (web *Web) runNx2flowSend(ctx context.Context, client *ttx.Client, taskId i
 			return failed(err)
 		}
 	}
-	target := path.Join(folder, nx2flowCardName(file.Name))
+	target := path.Join(folder, nx2flowCardName(file.Name, file.titleId))
 
 	// what goes where: the file, or each part of a NUP split in parts into a folder of its name
 	sources, targets := []string{file.path}, []string{target}

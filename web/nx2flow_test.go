@@ -451,8 +451,36 @@ func TestNx2flowCoverJpeg(t *testing.T) {
 }
 
 func TestNx2flowCardName(t *testing.T) {
-	if got := nx2flowCardName("A: Game? [0400000000010000][v0].NUP"); strings.ContainsAny(got, `:?/\`) || !strings.HasSuffix(got, ".nup") {
+	if got := nx2flowCardName("A: Game? [0400000000010000][v0].NUP", "0400000000010000"); strings.ContainsAny(got, `:?/\`) || !strings.HasSuffix(got, ".nup") {
 		t.Fatalf("%q", got)
+	}
+	// kaiHEN lists no name with a letter that is not ASCII: such names are written in ASCII
+	for name, want := range map[string]string{
+		"Made-Up Quest [0400000000040000][v0].nup":                 "Made-Up Quest [0400000000040000][v0].nup",
+		"Café Légende™ [0400000000010000][v0].nup":                 "Cafe Legende [0400000000010000][v0].nup",
+		"Ünter Wäldern – Édition Ⅱ [0400000000020000][v65536].nup": "Unter Waldern - Edition II [0400000000020000][v65536].nup",
+		"Straße der Œuvres® [0400000000050000][v0].nup":            "Strasse der OEuvres [0400000000050000][v0].nup",
+		"ＦＵＬＬ　Ｗｉｄｔｈ [0400000000060000][v0].nup":                    "FULL Width [0400000000060000][v0].nup",
+		"ゆめのまち [0400000000030000][v0].nup":                         "0400000000030000 [0400000000030000][v0].nup",
+		"ゆめのまち.nup":                                                "0400000000030000.nup",
+		"Pokémon ゆめ Édition [0400000000070000][v0].nup":            "Pokemon Edition [0400000000070000][v0].nup",
+		"★☆★.nup": "0400000000030000.nup",
+	} {
+		got := nx2flowCardName(name, "0400000000030000")
+		if strings.Contains(name, "[04") {
+			got = nx2flowCardName(name, name[strings.Index(name, "[")+1:strings.Index(name, "[")+17])
+		}
+		if got != want {
+			t.Errorf("%q: %q, want %q", name, got, want)
+		}
+		for _, r := range got {
+			if r > 127 {
+				t.Errorf("%q: %q is not ASCII", name, got)
+			}
+		}
+	}
+	if got := nx2flowCardName("ゆめ.nup", ""); got != "game.nup" {
+		t.Errorf("no title ID: %q", got)
 	}
 }
 
