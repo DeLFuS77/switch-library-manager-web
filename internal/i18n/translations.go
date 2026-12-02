@@ -92,6 +92,11 @@ var Translations = map[string]map[string]string{
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813, la que se ve en la estantería de nx2-flow.",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "Va a la carpeta de juegos de nx2-flow en la tarjeta y se comprueba al llegar. El avance se ve en Tareas.",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "Enviando a nx2-flow: el avance se ve en Tareas.",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "La primera vez que el juego arranca por LayeredFS, nx2-flow lo desempaqueta en una carpeta y borra el NUP de la tarjeta. Es normal: el juego sigue en la consola y tu archivo sigue en la biblioteca.",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "nx2-flow tiene este juego desempaquetado en %v: arranca desde ahí, así que no hace falta volver a enviarlo.",
+		"Already on the console": "Ya está en la consola",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "Envíalo igualmente solo para sustituirlo (por ejemplo, con una actualización más nueva en el NUP): nx2-flow lo volverá a desempaquetar.",
+		"Send it anyway": "Enviarlo igualmente",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "Paquetes de idioma y comentarios",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "Marca los idiomas que quieres: los paquetes de idioma y los comentarios de un juego en otros idiomas no salen como DLC que faltan. Sin ninguno marcado, salen todos.",

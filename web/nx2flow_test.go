@@ -451,8 +451,36 @@ func TestNx2flowCoverJpeg(t *testing.T) {
 }
 
 func TestNx2flowCardName(t *testing.T) {
-	if got := nx2flowCardName("A: Game? [0400000000010000][v0].NUP"); strings.ContainsAny(got, `:?/\`) || !strings.HasSuffix(got, ".nup") {
+	if got := nx2flowCardName("A: Game? [0400000000010000][v0].NUP", "0400000000010000"); strings.ContainsAny(got, `:?/\`) || !strings.HasSuffix(got, ".nup") {
 		t.Fatalf("%q", got)
+	}
+	// kaiHEN lists no name with a letter that is not ASCII: such names are written in ASCII
+	for name, want := range map[string]string{
+		"Made-Up Quest [0400000000040000][v0].nup":                 "Made-Up Quest [0400000000040000][v0].nup",
+		"Café Légende™ [0400000000010000][v0].nup":                 "Cafe Legende [0400000000010000][v0].nup",
+		"Ünter Wäldern – Édition Ⅱ [0400000000020000][v65536].nup": "Unter Waldern - Edition II [0400000000020000][v65536].nup",
+		"Straße der Œuvres® [0400000000050000][v0].nup":            "Strasse der OEuvres [0400000000050000][v0].nup",
+		"ＦＵＬＬ　Ｗｉｄｔｈ [0400000000060000][v0].nup":                    "FULL Width [0400000000060000][v0].nup",
+		"ゆめのまち [0400000000030000][v0].nup":                         "0400000000030000 [0400000000030000][v0].nup",
+		"ゆめのまち.nup":                                                "0400000000030000.nup",
+		"Pokémon ゆめ Édition [0400000000070000][v0].nup":            "Pokemon Edition [0400000000070000][v0].nup",
+		"★☆★.nup": "0400000000030000.nup",
+	} {
+		got := nx2flowCardName(name, "0400000000030000")
+		if strings.Contains(name, "[04") {
+			got = nx2flowCardName(name, name[strings.Index(name, "[")+1:strings.Index(name, "[")+17])
+		}
+		if got != want {
+			t.Errorf("%q: %q, want %q", name, got, want)
+		}
+		for _, r := range got {
+			if r > 127 {
+				t.Errorf("%q: %q is not ASCII", name, got)
+			}
+		}
+	}
+	if got := nx2flowCardName("ゆめ.nup", ""); got != "game.nup" {
+		t.Errorf("no title ID: %q", got)
 	}
 }
 
@@ -460,7 +488,9 @@ func TestNx2flowTextsAreTranslated(t *testing.T) {
 	for _, text := range []string{NX2FLOW_ACTION, activity.ACTION_NX2FLOW, string(errNx2flowNotAllowed), string(errNx2flowNoFile), string(errNx2flowGone),
 		string(errNx2flowAddress), string(errNx2flowNotLocal), string(errNx2flowReach), string(errNx2flowBusy), string(errNx2flowTooMany),
 		string(errNx2flowNoRoom), string(errNx2flowNotFound), NOTE_NX2FLOW_FAILED, NOTE_NX2FLOW_CHECK, NOTE_NX2FLOW_NO_COVER, NOTE_NX2FLOW_COVER,
-		nx2flowSending, nx2flowChecking, nx2flowCover} {
+		nx2flowSending, nx2flowChecking, nx2flowCover, string(errNx2flowUnpacked), "Already on the console", "Send it anyway",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library."} {
 		if _, ok := i18n.Translations["es"][text]; !ok {
 			t.Errorf("no Spanish for %q", text)
 		}
@@ -597,5 +627,93 @@ func TestNx2flowSplitNupNeedsRoomForEveryPart(t *testing.T) {
 	code, body, _ := nx2flowSend(bob, receiver.Address())
 	if code != http.StatusInsufficientStorage {
 		t.Fatalf("send: %d %s", code, body)
+	}
+}
+
+// nx2flowSendAgain is nx2flowSend asking to send even a game nx2-flow has unpacked.
+func nx2flowSendAgain(c *client, address string) (int, string, int64) {
+	body, _ := json.Marshal(map[string]any{"titleId": nx2flowTestGame, "address": address, "again": true})
+	answer := sendJSON(c, "POST", nx2flowSendPath, string(body))
+	var started struct {
+		Task int64 `json:"task"`
+	}
+	json.Unmarshal(answer.Body.Bytes(), &started)
+	return answer.Code, answer.Body.String(), started.Task
+}
+
+// A game nx2-flow unpacked into a folder of its games for LayeredFS (deleting its NUP), told by
+// the info.txt it writes there, is not sent again: the answer names the folder, nothing is
+// written, and it goes only when asked to anyway.
+func TestNx2flowUnpackedIsNotSentAgain(t *testing.T) {
+	web, bob, data, receiver := nx2flowWeb(t, 3000)
+	games := filepath.Join(receiver.Root, "nx2-flow", "games")
+	os.MkdirAll(filepath.Join(games, "Made Up Quest"), 0755)
+	os.WriteFile(filepath.Join(games, "Made Up Quest", "info.txt"),
+		[]byte("# a game unpacked by nx2-flow for kaiHEN's LayeredFS\ntitle_id=0400000000010000\nkind=2\ntitle=Made Up Quest\n"), 0644)
+	code, body, _ := nx2flowSend(bob, receiver.Address())
+	var answer struct {
+		Unpacked    string `json:"unpacked"`
+		GlobalError struct {
+			Message string `json:"message"`
+		} `json:"globalError"`
+	}
+	if code != http.StatusConflict || json.Unmarshal([]byte(body), &answer) != nil || answer.Unpacked != "/nx2-flow/games/Made Up Quest" ||
+		!strings.Contains(answer.GlobalError.Message, "/nx2-flow/games/Made Up Quest") {
+		t.Fatalf("%d %s", code, body)
+	}
+	if receiver.Count("PUT") != 0 || len(web.nx2flowRunning("bob")) != 0 {
+		t.Fatalf("sent: %d", receiver.Count("PUT"))
+	}
+	// the console is free for the next send
+	code, body, id := nx2flowSendAgain(bob, receiver.Address())
+	if code != http.StatusAccepted {
+		t.Fatalf("anyway: %d %s", code, body)
+	}
+	if task := nx2flowEnded(t, web, id); task.Status != tasklog.TASK_SUCCESS {
+		t.Fatalf("%+v", task.Error)
+	}
+	if written, err := os.ReadFile(filepath.Join(games, "Made Up Quest [0400000000010000][v0].nup")); err != nil || !bytes.Equal(written, data) {
+		t.Fatalf("sent anyway: %v", err)
+	}
+}
+
+// Folders that are not the game unpacked do not stop a send: another game's, a folder with no
+// info.txt, a NUP split in parts, and the folder of a game in the folder the settings name.
+func TestNx2flowOtherFoldersAreNotTheGameUnpacked(t *testing.T) {
+	web, bob, _, receiver := nx2flowWeb(t, 3000)
+	games := filepath.Join(receiver.Root, "nx2-flow", "games")
+	os.MkdirAll(filepath.Join(games, "Another"), 0755)
+	os.WriteFile(filepath.Join(games, "Another", "info.txt"), []byte("title_id=0400000000020000\n"), 0644)
+	os.MkdirAll(filepath.Join(games, "Loose"), 0755)
+	os.MkdirAll(filepath.Join(games, "Made Up Quest Split [0400000000010000][v0].nup"), 0755)
+	os.WriteFile(filepath.Join(games, "Made Up Quest [0400000000010000][v0].nup", "info.txt"), []byte("title_id=0400000000010000\n"), 0644)
+	code, body, id := nx2flowSend(bob, receiver.Address())
+	if code != http.StatusAccepted {
+		t.Fatalf("%d %s", code, body)
+	}
+	if task := nx2flowEnded(t, web, id); task.Status != tasklog.TASK_SUCCESS {
+		t.Fatalf("%+v", task.Error)
+	}
+
+	// the folder of the games the settings name is the one looked into
+	os.WriteFile(filepath.Join(receiver.Root, "nx2-flow", "menu.cfg"), []byte("games=/roms\n"), 0644)
+	os.MkdirAll(filepath.Join(receiver.Root, "roms", "Quest"), 0755)
+	os.WriteFile(filepath.Join(receiver.Root, "roms", "Quest", "info.txt"), []byte("title_id=0400000000010800\n"), 0644)
+	if code, body, _ := nx2flowSend(bob, receiver.Address()); code != http.StatusConflict || !strings.Contains(body, "/roms/Quest") {
+		t.Fatalf("in the folder of the settings: %d %s", code, body)
+	}
+}
+
+func TestNx2flowUnpackedTitle(t *testing.T) {
+	for info, want := range map[string]string{
+		"# a game unpacked by nx2-flow\r\ntitle_id=0400000000010000\r\nkind=2\r\n": "0400000000010000",
+		"title_id = 04000000000100AB\n":                                            "04000000000100ab",
+		"title=Made Up\n":                                                          "",
+		"title_id=12\n":                                                            "",
+		"":                                                                         "",
+	} {
+		if got := nx2flowUnpackedTitle([]byte(info)); got != want {
+			t.Errorf("%q: %q, want %q", info, got, want)
+		}
 	}
 }

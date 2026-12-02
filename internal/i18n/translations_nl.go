@@ -91,6 +91,11 @@ func init() {
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813, getoond in de kast van nx2-flow.",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "Het gaat naar de gamesmap van nx2-flow op de kaart en wordt gecontroleerd zodra het aankomt. De voortgang staat bij Taken.",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "Wordt naar nx2-flow gestuurd: de voortgang staat bij Taken.",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "De eerste keer dat het spel via LayeredFS start, pakt nx2-flow het uit in een map en verwijdert de NUP van de kaart. Dat hoort zo: het spel blijft op de console en je bestand blijft in de bibliotheek.",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "nx2-flow heeft dit spel uitgepakt in %v: het start van daaruit, dus het hoeft niet opnieuw gestuurd te worden.",
+		"Already on the console": "Al op de console",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "Stuur het toch alleen om het te vervangen (bijvoorbeeld met een nieuwere update in de NUP): nx2-flow pakt het dan opnieuw uit.",
+		"Send it anyway": "Toch sturen",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "Taalpakketten en commentaar",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "Vink de talen aan die je wilt: taalpakketten en commentaar van een game in andere talen worden niet als ontbrekende DLC getoond. Zonder vinkje worden ze allemaal getoond.",

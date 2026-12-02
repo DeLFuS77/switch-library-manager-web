@@ -91,6 +91,11 @@ func init() {
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813, im Regal von nx2-flow angezeigt.",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "Es kommt in den Spieleordner von nx2-flow auf der Karte und wird nach der Ankunft geprüft. Der Fortschritt erscheint unter Aufgaben.",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "Wird an nx2-flow gesendet: der Fortschritt erscheint unter Aufgaben.",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "Beim ersten Start über LayeredFS entpackt nx2-flow das Spiel in einen Ordner und löscht die NUP von der Karte. Das ist so gewollt: Das Spiel bleibt auf der Konsole und deine Datei in der Bibliothek.",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "nx2-flow hat dieses Spiel in %v entpackt: Es startet von dort, es muss also nicht erneut gesendet werden.",
+		"Already on the console": "Schon auf der Konsole",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "Sende es trotzdem nur, um es zu ersetzen (zum Beispiel mit einem neueren Update in der NUP): nx2-flow entpackt es dann erneut.",
+		"Send it anyway": "Trotzdem senden",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "Sprachpakete und Kommentare",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "Wähle die gewünschten Sprachen: Sprachpakete und Kommentare eines Spiels in anderen Sprachen werden nicht als fehlende DLC aufgeführt. Ist keine gewählt, werden alle aufgeführt.",

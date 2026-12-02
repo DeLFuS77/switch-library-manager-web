@@ -652,6 +652,16 @@ function initNetSend() {
 		const chosen = form.querySelector('[data-nx2flow-files] input:checked');
 		const file = chosen && nx2.files.find(each => each.id === chosen.value);
 		form.querySelector('[data-nx2flow-loose]').hidden = !(file && file.loose);
+		showUnpacked('');
+	};
+	// nx2-flow has the game unpacked already: what Send found, until something else is chosen
+	const showUnpacked = message => {
+		const box = form.querySelector('[data-nx2flow-unpacked]');
+		if (!box) {
+			return;
+		}
+		box.querySelector('[data-nx2flow-unpacked-text]').textContent = message;
+		box.hidden = !message;
 	};
 	const fillNx2 = () => {
 		const choice = form.querySelector('[data-net-target-choice]');
@@ -669,6 +679,7 @@ function initNetSend() {
 		if (!address.value) {
 			address.value = nx2.address;
 		}
+		address.oninput = () => showUnpacked('');
 		const list = form.querySelector('[data-nx2flow-files]');
 		list.replaceChildren(...nx2.files.map((file, i) => {
 			const item = document.createElement('div');
@@ -714,7 +725,7 @@ function initNetSend() {
 			address.focus();
 		}
 	});
-	const sendToNx2 = () => {
+	const sendToNx2 = again => {
 		const address = form.querySelector('[data-nx2flow-address]');
 		const file = form.querySelector('[data-nx2flow-files] input:checked');
 		if (!address.value.trim()) {
@@ -723,11 +734,19 @@ function initNetSend() {
 			return;
 		}
 		showError('');
+		showUnpacked('');
 		const send = form.querySelector('[data-net-send-go]');
+		const anyway = form.querySelector('[data-nx2flow-again]');
 		send.disabled = true;
-		const body = { titleId, fileId: file ? file.value : '', address: address.value.trim(), cover: form.querySelector('[data-nx2flow-cover]').checked };
+		anyway.disabled = true;
+		const body = { titleId, fileId: file ? file.value : '', address: address.value.trim(), cover: form.querySelector('[data-nx2flow-cover]').checked, again: !!again };
 		apiFetch('/api/nx2flow/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 			.then(response => readJSON(response).then(json => {
+				if (response.status === 409 && json.unpacked) {
+					// not an error: the game is on the console already
+					showUnpacked(netErrorMessage(response, json));
+					return;
+				}
 				if (!response.ok) {
 					throw new Error(netErrorMessage(response, json));
 				}
@@ -738,12 +757,14 @@ function initNetSend() {
 			.catch(e => showError(e.message || t('Could not reach the server.')))
 			.finally(() => {
 				send.disabled = false;
+				anyway.disabled = false;
 			});
 	};
+	form.querySelector('[data-nx2flow-again]')?.addEventListener('click', () => sendToNx2(true));
 	form.addEventListener('submit', e => {
 		e.preventDefault();
 		if (target() === 'nx2flow') {
-			sendToNx2();
+			sendToNx2(false);
 			return;
 		}
 		const keyId = form.querySelector('[data-net-send-console]').value;

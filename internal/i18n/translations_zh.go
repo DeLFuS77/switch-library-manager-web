@@ -91,6 +91,11 @@ func init() {
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813，显示在 nx2-flow 的书架上。",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "它会放到卡上 nx2-flow 的游戏文件夹中，并在到达后检查。进度显示在任务中。",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "正在发送到 nx2-flow：进度显示在任务中。",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "第一次通过 LayeredFS 启动游戏时，nx2-flow 会把它解包到一个文件夹，并从存储卡删除 NUP。这是正常的：游戏仍在主机上，你的文件仍在库中。",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "nx2-flow 已将此游戏解包到 %v：它从那里启动，所以无需再次发送。",
+		"Already on the console": "已在主机上",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "仅在需要替换时才仍然发送（例如 NUP 中有更新的更新）：nx2-flow 会重新解包。",
+		"Send it anyway": "仍然发送",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "语言包和解说",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "勾选需要的语言：其他语言的语言包和解说不会列为缺少的 DLC。都不勾选时全部列出。",
