@@ -1,5 +1,6 @@
 # Generates titles.json from blawar/titledb or borntohonk/titledb, the one changed last,
-# versions.json from the versions of both and other sources, titles.dlc.json with the DLC of each game, and titles.switch2.json from the
+# versions.json from the versions of both and other sources, titles.dlc.json with the DLC of each game, titles.regions.json with the
+# languages and NSUID of every store, and titles.switch2.json from the
 # title list of switchbrew, and publishes them
 # as assets of the rolling "data" release, which is the
 # default source of the app (settings.DATA_RELEASE_URL). Each file is published compressed too,
@@ -144,6 +145,12 @@ jobs:
         run: |
           python .github/scripts/build_cover_fallbacks.py generated-data/titles.json nut/titledb generated-data/titles.covers.json
 
+      # the languages of every store together and the NSUID of each title in each zone, for its
+      # links to the eShop (titles.json has the languages of one store only)
+      - name: Generate regional titles
+        run: |
+          python .github/scripts/build_regional_titles.py generated-data/titles.json nut/titledb generated-data/titles.regions.json
+
       # the DLC of each game, for the programs that do not read titles.json whole (NXPress tells
       # with it the DLC missing from its list)
       - name: Generate the DLC of each game
@@ -173,7 +180,7 @@ jobs:
           from pathlib import Path
 
           for filename in ("titles.json", "versions.json", "titles.es.json", "titles.fr.json", "titles.de.json", "titles.it.json", "titles.pt.json", "titles.covers.json", "titles.dlc.json",
-                           "titles.nl.json", "titles.ru.json", "titles.ja.json", "titles.ko.json", "titles.zh.json"):
+                           "titles.regions.json", "titles.nl.json", "titles.ru.json", "titles.ja.json", "titles.ko.json", "titles.zh.json"):
               path = Path("generated-data") / filename
               # the last languages are optional: titledb may not have their store
               if filename in ("titles.nl.json", "titles.ru.json", "titles.ja.json", "titles.ko.json", "titles.zh.json") and not path.exists():
@@ -183,7 +190,7 @@ jobs:
               with path.open(encoding="utf-8") as source:
                   payload = json.load(source)
               # NUT already fills most missing covers from other stores, so the fallbacks may be empty
-              if not isinstance(payload, dict) or (not payload and filename != "titles.covers.json"):
+              if not isinstance(payload, dict) or (not payload and filename not in ("titles.covers.json", "titles.regions.json")):
                   raise SystemExit(f"Expected a non-empty JSON object: {path}")
 
           series = Path("generated-data") / "titles.series.json"
@@ -252,7 +259,8 @@ jobs:
             `titles.<lang>.json` with names and descriptions in Spanish, French, German, Italian, Portuguese,
             Dutch, Russian, Japanese, Korean and Chinese; and `titles.switch2.json`, the games of the
             Nintendo Switch 2 from the title list of switchbrew, with their game on IGDB and release date from Wikidata; and `titles.dlc.json`,
-            the DLC of each game from `titles.json`, with their name and release date. Every file is also published compressed with zstd
+            the DLC of each game from `titles.json`, with their name and release date; and `titles.regions.json`, the languages of every
+            store together and the NSUID of each title in each zone of Nintendo. Every file is also published compressed with zstd
             (`.json.zst`), and `data.sha256` has the SHA-256 of each one.
         run: |
           if ! gh release view data >/dev/null 2>&1; then
