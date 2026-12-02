@@ -91,6 +91,11 @@ func init() {
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813, mostrata sullo scaffale di nx2-flow.",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "Va nella cartella dei giochi di nx2-flow sulla scheda e viene verificato all'arrivo. L'avanzamento si vede in Attività.",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "Invio a nx2-flow: l'avanzamento si vede in Attività.",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "La prima volta che il gioco parte tramite LayeredFS, nx2-flow lo estrae in una cartella ed elimina il NUP dalla scheda. È normale: il gioco resta sulla console e il tuo file resta nella libreria.",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "nx2-flow ha questo gioco estratto in %v: parte da lì, quindi non serve inviarlo di nuovo.",
+		"Already on the console": "Già sulla console",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "Invialo comunque solo per sostituirlo (per esempio con un aggiornamento più recente nel NUP): nx2-flow lo estrarrà di nuovo.",
+		"Send it anyway": "Invia comunque",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "Pacchetti lingua e telecronache",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "Spunta le lingue che vuoi: i pacchetti lingua e le telecronache di un gioco in altre lingue non compaiono tra i DLC mancanti. Se non ne spunti nessuna, compaiono tutti.",

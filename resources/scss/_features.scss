@@ -1583,6 +1583,25 @@
 	}
 }
 
+// a game nx2-flow has unpacked already: in the blue of work, never red, as nothing failed
+.nx2flow-unpacked {
+	padding: .7rem .85rem;
+	border: 1px solid rgba(var(--slm-work-rgb), .45);
+	border-radius: .7rem;
+	background: rgba(var(--slm-work-rgb), .1);
+
+	&[hidden] {
+		display: none;
+	}
+}
+
+.nx2flow-unpacked-title {
+	display: flex;
+	align-items: center;
+	font-weight: 600;
+	color: rgb(var(--slm-work-rgb));
+}
+
 // how the files go: Normal in the blue of work, Compressed (experimental) in the violet of the
 // tools, deeper on the light theme and lighter on the dark one; never red, which tells errors.
 // Two cards big enough for a finger

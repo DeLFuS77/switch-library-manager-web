@@ -518,6 +518,14 @@
 									<div class="form-text mt-0" id="nx2flowCoverHelp">{{t "500 × 813, shown on the shelf of nx2-flow."}}</div>
 								</div>
 								<p class="small text-body-secondary mt-3 mb-0"><span class="bi bi-info-circle me-1" aria-hidden="true"></span>{{t "It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks."}}</p>
+								<p class="small text-body-secondary mt-2 mb-0"><span class="bi bi-info-circle me-1" aria-hidden="true"></span>{{t "The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library."}}</p>
+								{{- /* nx2-flow has the game unpacked already: told when Send finds it, with a way to send it anyway */}}
+								<div class="nx2flow-unpacked mt-3" role="status" data-nx2flow-unpacked hidden>
+									<div class="nx2flow-unpacked-title"><span class="bi bi-check-circle me-2" aria-hidden="true"></span>{{t "Already on the console"}}</div>
+									<div class="small mt-1 text-break" data-nx2flow-unpacked-text></div>
+									<div class="small mt-1 text-body-secondary">{{t "Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again."}}</div>
+									<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill mt-2" data-nx2flow-again>{{t "Send it anyway"}}</button>
+								</div>
 							</div>
 							<div data-net-target-part="nxdock">
 							<label class="form-label small fw-semibold" for="net_send_console">{{t "Console"}}</label>

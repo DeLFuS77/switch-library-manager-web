@@ -91,6 +91,11 @@ func init() {
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813, affichée sur l'étagère de nx2-flow.",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "Il va dans le dossier des jeux de nx2-flow sur la carte et est vérifié à son arrivée. La progression s'affiche dans Tâches.",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "Envoi vers nx2-flow : la progression s'affiche dans Tâches.",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "Au premier lancement par LayeredFS, nx2-flow décompresse le jeu dans un dossier et supprime le NUP de la carte. C'est normal : le jeu reste sur la console et ton fichier reste dans la bibliothèque.",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "nx2-flow a ce jeu décompressé dans %v : il se lance depuis là, inutile de le renvoyer.",
+		"Already on the console": "Déjà sur la console",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "Renvoie-le quand même seulement pour le remplacer (par exemple avec une mise à jour plus récente dans le NUP) : nx2-flow le décompressera à nouveau.",
+		"Send it anyway": "Envoyer quand même",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "Packs de langue et commentaires",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "Cochez les langues voulues : les packs de langue et les commentaires d'un jeu dans d'autres langues ne sont pas listés comme DLC manquants. Si aucune n'est cochée, tous le sont.",

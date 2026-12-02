@@ -91,6 +91,11 @@ func init() {
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813、nx2-flow の棚に表示されます。",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "カード上の nx2-flow のゲームフォルダーに送られ、届いたあとに確認されます。進行状況はタスクに表示されます。",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "nx2-flow に送信中: 進行状況はタスクに表示されます。",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "LayeredFS で初めてゲームを起動すると、nx2-flow はゲームをフォルダーに展開し、カードから NUP を削除します。これは想定どおりです。ゲームは本体に残り、ファイルはライブラリに残ります。",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "nx2-flow はこのゲームを %v に展開済みです。そこから起動するので、もう一度送る必要はありません。",
+		"Already on the console": "本体にあります",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "置き換えたいとき（NUP に新しい更新データが入っている場合など）だけ送ってください。nx2-flow がもう一度展開します。",
+		"Send it anyway": "それでも送る",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "言語パックと実況",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "必要な言語にチェックを入れてください。ほかの言語の言語パックや実況は、足りない DLC に表示されません。何もチェックしなければ、すべて表示されます。",

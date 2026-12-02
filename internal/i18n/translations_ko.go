@@ -91,6 +91,11 @@ func init() {
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813, nx2-flow의 선반에 표시됩니다.",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "카드의 nx2-flow 게임 폴더로 가며 도착하면 확인됩니다. 진행 상황은 작업에 표시됩니다.",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "nx2-flow로 보내는 중: 진행 상황은 작업에 표시됩니다.",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "LayeredFS로 게임을 처음 시작하면 nx2-flow가 게임을 폴더에 풀고 카드에서 NUP를 삭제합니다. 정상입니다. 게임은 본체에 남고 파일은 라이브러리에 남습니다.",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "nx2-flow가 이 게임을 %v에 풀어 두었습니다. 거기서 시작하므로 다시 보낼 필요가 없습니다.",
+		"Already on the console": "이미 본체에 있음",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "교체할 때만 보내세요(예: NUP에 더 새로운 업데이트가 있을 때). nx2-flow가 다시 풉니다.",
+		"Send it anyway": "그래도 보내기",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "언어 팩과 해설",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "원하는 언어를 선택하세요. 다른 언어의 언어 팩과 해설은 없는 DLC로 표시되지 않아요. 아무것도 선택하지 않으면 모두 표시돼요.",

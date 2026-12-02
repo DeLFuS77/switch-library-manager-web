@@ -26,6 +26,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
 	"github.com/dtrunk90/switch-library-manager-web/internal/durable"
+	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
 	"github.com/dtrunk90/switch-library-manager-web/internal/ttx"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
@@ -69,6 +70,13 @@ const (
 	// the file of the data folder with the address each user sends to
 	NX2FLOW_FILENAME = "nx2flow.json"
 
+	// the file nx2-flow writes in the folder it unpacks a game into, which names its title ID
+	nx2flowUnpackedInfo = "info.txt"
+	// the folders of the folder of the games looked into for one at most, and the size of their
+	// info.txt read at most
+	nx2flowUnpackedLooked = 512
+	nx2flowUnpackedRead   = 16 << 10
+
 	// the front cover nx2-flow shows, in pixels
 	nx2flowCoverWidth  = 500
 	nx2flowCoverHeight = 813
@@ -95,6 +103,9 @@ const (
 	errNx2flowTooMany    = errorString("Too many sends at the same time: wait for one to end.")
 	errNx2flowNoRoom     = errorString("The card of the console does not have room for this game.")
 	errNx2flowNotFound   = errorString("That send is not going on.")
+	// nx2-flow unpacked the game into a folder of its own for LayeredFS, and deleted the NUP: it
+	// starts from there, so sending it again is asked for
+	errNx2flowUnpacked = errorString("nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.")
 )
 
 // the notes of the task
@@ -156,12 +167,16 @@ type nx2flowRequest struct {
 	FileId  string
 	Address string
 	Cover   bool
+	// sent even when nx2-flow has the game unpacked already
+	Again bool
 }
 
 // nx2flowRefusal is a send that did not start: the status of the answer and why.
 type nx2flowRefusal struct {
 	status int
 	err    error
+	// the folder of the card nx2-flow has the game unpacked in, when that is why
+	unpacked string
 }
 
 func (r *nx2flowRefusal) Error() string { return r.err.Error() }
@@ -557,6 +572,84 @@ func nx2flowGamesFolderOf(settings []byte, layout nx2flowLayout) string {
 	return layout.games
 }
 
+// nx2flowGamesTarget is where nx2-flow keeps its files on the card of client and the folder of its
+// games, the one its settings name when they name one.
+func nx2flowGamesTarget(ctx context.Context, client *ttx.Client) (nx2flowLayout, string, error) {
+	layout, err := nx2flowCardLayout(ctx, client)
+	if err != nil {
+		return layout, "", err
+	}
+	var settings bytes.Buffer
+	_, err = client.Get(ctx, layout.settings, &settings, 64<<10)
+	if err == nil {
+		return layout, nx2flowGamesFolderOf(settings.Bytes(), layout), nil
+	}
+	var remote *ttx.RemoteError
+	if ctx.Err() != nil || !errors.As(err, &remote) {
+		return layout, "", err
+	}
+	// no settings on the card
+	return layout, layout.games, nil
+}
+
+// nx2flowUnpackedTitle reads the title ID an info.txt of nx2-flow names ("title_id=0400…"), ""
+// when it names none.
+func nx2flowUnpackedTitle(info []byte) string {
+	for _, line := range strings.Split(string(info), "\n") {
+		key, value, ok := strings.Cut(strings.TrimSpace(line), "=")
+		if ok && strings.TrimSpace(key) == "title_id" {
+			if value = strings.TrimSpace(value); nx2flowIsTitleId(value) {
+				return strings.ToLower(value)
+			}
+		}
+	}
+	return ""
+}
+
+// nx2flowUnpacked finds the folder of the games folder nx2-flow unpacked the game of titleId into
+// for LayeredFS (deleting its NUP): a folder whose info.txt names a title of the same game. It
+// gives "" when there is none; only a failure of the connection is an error.
+func nx2flowUnpacked(ctx context.Context, client *ttx.Client, folder string, titleId string) (string, error) {
+	want, err := db.TitleIDPrefix(strings.ToUpper(titleId))
+	if err != nil {
+		return "", nil
+	}
+	answered := func(err error) bool {
+		var remote *ttx.RemoteError
+		return errors.As(err, &remote) && ctx.Err() == nil
+	}
+	entries, err := client.List(ctx, folder)
+	if err != nil {
+		if answered(err) {
+			return "", nil
+		}
+		return "", err
+	}
+	looked := 0
+	for _, entry := range entries {
+		// a NUP split in parts is a folder too, named as the file
+		if !entry.Dir || entry.Name == "" || strings.HasPrefix(entry.Name, ".") || switchfs.IsNupFile(entry.Name) {
+			continue
+		}
+		if looked++; looked > nx2flowUnpackedLooked {
+			break
+		}
+		at := path.Join(folder, entry.Name)
+		var info bytes.Buffer
+		if _, err := client.Get(ctx, path.Join(at, nx2flowUnpackedInfo), &info, nx2flowUnpackedRead); err != nil {
+			// no info.txt (not a folder of nx2-flow), or a name no path can hold
+			if answered(err) || errors.Is(err, ttx.ErrBadPath) {
+				continue
+			}
+			return "", err
+		}
+		if found, err := db.TitleIDPrefix(strings.ToUpper(nx2flowUnpackedTitle(info.Bytes()))); err == nil && strings.EqualFold(found, want) {
+			return at, nil
+		}
+	}
+	return "", nil
+}
+
 // sendToNx2flow starts sending a NUP file of the library to nx2-flow: the internal function
 // behind the button and the dialog. It connects to the console first, so an address that does
 // not answer is told at once; the send then goes on as a task. It gives the task.
@@ -637,6 +730,26 @@ func (web *Web) sendToNx2flow(request nx2flowRequest) (int64, error) {
 		release()
 		return 0, refuseNx2flow(http.StatusInsufficientStorage, errNx2flowNoRoom)
 	}
+	// a game nx2-flow has unpacked already is sent again only when asked
+	if !request.Again && !file.Loose {
+		look, stop := context.WithTimeout(ctx, nx2flowDialTimeout)
+		_, folder, err := nx2flowGamesTarget(look, client)
+		unpacked := ""
+		if err == nil {
+			unpacked, err = nx2flowUnpacked(look, client, folder, file.titleId)
+		}
+		stop()
+		if err != nil {
+			web.sugarLogger.Infof("Send to nx2-flow: the games on %s could not be looked into: %v", dial, err)
+		}
+		if unpacked != "" {
+			client.Close()
+			cancel()
+			release()
+			web.sugarLogger.Infof("Send to nx2-flow: %s has %s unpacked in %s", dial, file.Name, unpacked)
+			return 0, &nx2flowRefusal{status: http.StatusConflict, err: errNx2flowUnpacked, unpacked: unpacked}
+		}
+	}
 	web.nx2flowRemember(request.User, remembered)
 
 	game := web.nx2flowGameName(request.TitleId, "en")
@@ -690,21 +803,9 @@ func (web *Web) runNx2flowSend(ctx context.Context, client *ttx.Client, taskId i
 
 	// where nx2-flow keeps its files on this card, and the folder of the games it was set to, when
 	// its settings name one
-	layout, err := nx2flowCardLayout(ctx, client)
+	layout, folder, err := nx2flowGamesTarget(ctx, client)
 	if err != nil {
 		return failed(err)
-	}
-	folder := layout.games
-	var settings bytes.Buffer
-	if _, err := client.Get(ctx, layout.settings, &settings, 64<<10); err == nil {
-		folder = nx2flowGamesFolderOf(settings.Bytes(), layout)
-	} else if ctx.Err() != nil {
-		return failed(err)
-	} else {
-		var remote *ttx.RemoteError
-		if !errors.As(err, &remote) {
-			return failed(err)
-		}
 	}
 	target := path.Join(folder, nx2flowCardName(file.Name, file.titleId))
 
@@ -851,18 +952,26 @@ func (web *Web) handleNx2flowSend(w http.ResponseWriter, r *http.Request) {
 		FileId  string `json:"fileId"`
 		Address string `json:"address"`
 		Cover   *bool  `json:"cover"`
+		Again   bool   `json:"again"`
 	}{}
 	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 8<<10)).Decode(&body); err != nil || !titleIdPattern.MatchString(strings.ToUpper(body.TitleId)) {
 		writeGlobalError(w, http.StatusBadRequest, lang, errNx2flowNoFile.Error())
 		return
 	}
 	taskId, err := web.sendToNx2flow(nx2flowRequest{User: principal.Name, Ip: clientIp(r), TitleId: body.TitleId, FileId: body.FileId,
-		Address: body.Address, Cover: body.Cover == nil || *body.Cover})
+		Address: body.Address, Cover: body.Cover == nil || *body.Cover, Again: body.Again})
 	if err != nil {
 		status := http.StatusInternalServerError
 		var refusal *nx2flowRefusal
 		if errors.As(err, &refusal) {
 			status = refusal.status
+			if refusal.unpacked != "" {
+				// the dialog shows the folder, and offers to send it anyway
+				writeJSON(w, status, map[string]any{"unpacked": refusal.unpacked, "fieldErrors": []FieldError{},
+					"globalError": GlobalError{StrongMessage: i18n.Translate(lang, "Error!"),
+						Message: fmt.Sprintf(i18n.Translate(lang, string(errNx2flowUnpacked)), refusal.unpacked)}})
+				return
+			}
 		}
 		writeGlobalError(w, status, lang, err.Error())
 		return

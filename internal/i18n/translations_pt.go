@@ -91,6 +91,11 @@ func init() {
 		"500 × 813, shown on the shelf of nx2-flow.": "500 × 813, mostrada na estante do nx2-flow.",
 		"It goes to the folder of the games of nx2-flow on the card and is checked once it arrived. The progress shows in Tasks.": "Vai para a pasta de jogos do nx2-flow no cartão e é verificado ao chegar. O progresso aparece em Tarefas.",
 		"Sending to nx2-flow: the progress shows in Tasks.":                                                                       "Enviando para o nx2-flow: o progresso aparece em Tarefas.",
+		"The first time the game starts through LayeredFS, nx2-flow unpacks it into a folder and deletes the NUP from the card. That is expected: the game stays on the console, and your file stays in the library.": "Na primeira vez que o jogo inicia pelo LayeredFS, o nx2-flow descompacta-o numa pasta e apaga o NUP do cartão. É normal: o jogo continua no console e o seu arquivo continua na biblioteca.",
+		"nx2-flow has this game unpacked in %v: it starts from there, so it does not need to be sent again.":                                                                                                          "O nx2-flow tem este jogo descompactado em %v: ele inicia a partir dali, então não é preciso enviá-lo de novo.",
+		"Already on the console": "Já está no console",
+		"Send it anyway only to replace it (for example with a newer update in the NUP): nx2-flow will unpack it again.": "Envie mesmo assim só para substituí-lo (por exemplo, com uma atualização mais nova no NUP): o nx2-flow vai descompactá-lo de novo.",
+		"Send it anyway": "Enviar mesmo assim",
 		// the language packs of the languages not chosen (#200)
 		"Language packs and commentary": "Pacotes de idioma e comentários",
 		"Tick the languages you want: the language packs and the commentary of a game in other languages are not listed as missing DLC. With none ticked, all of them are.": "Marque os idiomas que quer: os pacotes de idioma e os comentários de um jogo em outros idiomas não aparecem como DLC em falta. Sem nenhum marcado, aparecem todos.",
