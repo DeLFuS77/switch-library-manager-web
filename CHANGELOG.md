@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Simplified and Traditional Chinese show on the game page and in the Library filter; regional codes such as en-US count as their main language, and Polish and Thai are read from the game files. Thanks to @KimPig for the report (#218)
+
+### Improvements
+
+- New setting to take the languages from the game files (its latest update) before the database, and another to merge the languages of all regions (#218)
+- The game page and its DLC link to the Nintendo eShop of the preferred region, with the other regions in a menu (#218)
+
 ## 2.0.34
 
 ### Fixes
