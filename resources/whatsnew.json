@@ -1,4 +1,72 @@
 {
+  "2.0.35": {
+    "en": [
+      "Simplified and Traditional Chinese now show on the game page and in the filter.",
+      "New settings take the languages from the game files first, or merge the languages of every region.",
+      "The game page and its DLC link to the Nintendo eShop of each region.",
+      "For NXDock: choices per game and console, mods, and Check all games on the console card."
+    ],
+    "es": [
+      "El chino simplificado y el tradicional ya salen en la página del juego y en el filtro.",
+      "Ajustes nuevos para tomar primero los idiomas de los archivos del juego o juntar los de todas las regiones.",
+      "La página del juego y sus DLC enlazan a la Nintendo eShop de cada región.",
+      "Para NXDock: opciones por juego y consola, mods y Comprobar todos los juegos en la tarjeta de la consola."
+    ],
+    "de": [
+      "Vereinfachtes und traditionelles Chinesisch erscheinen jetzt auf der Spielseite und im Filter.",
+      "Neue Einstellungen nehmen die Sprachen zuerst aus den Spieldateien oder führen die Sprachen aller Regionen zusammen.",
+      "Die Spielseite und ihre DLC verlinken auf den Nintendo eShop jeder Region.",
+      "Für NXDock: Einstellungen pro Spiel und Konsole, Mods und Alle Spiele prüfen auf der Konsolenkarte."
+    ],
+    "fr": [
+      "Le chinois simplifié et le chinois traditionnel s'affichent désormais sur la page du jeu et dans le filtre.",
+      "De nouveaux réglages prennent d'abord les langues des fichiers du jeu, ou réunissent les langues de toutes les régions.",
+      "La page du jeu et ses DLC renvoient au Nintendo eShop de chaque région.",
+      "Pour NXDock : choix par jeu et par console, mods et Vérifier tous les jeux sur la carte de la console."
+    ],
+    "it": [
+      "Il cinese semplificato e quello tradizionale ora compaiono nella pagina del gioco e nel filtro.",
+      "Nuove impostazioni prendono prima le lingue dai file del gioco, oppure uniscono le lingue di tutte le regioni.",
+      "La pagina del gioco e i suoi DLC rimandano al Nintendo eShop di ogni regione.",
+      "Per NXDock: scelte per gioco e console, mod e Controlla tutti i giochi nella scheda della console."
+    ],
+    "pt": [
+      "O chinês simplificado e o tradicional agora aparecem na página do jogo e no filtro.",
+      "Novas definições usam primeiro os idiomas dos ficheiros do jogo, ou juntam os idiomas de todas as regiões.",
+      "A página do jogo e os seus DLC ligam à Nintendo eShop de cada região.",
+      "Para o NXDock: escolhas por jogo e consola, mods e Verificar todos os jogos no cartão da consola."
+    ],
+    "nl": [
+      "Vereenvoudigd en traditioneel Chinees staan nu op de spelpagina en in het filter.",
+      "Nieuwe instellingen nemen de talen eerst uit de spelbestanden, of voegen de talen van alle regio's samen.",
+      "De spelpagina en de DLC linken naar de Nintendo eShop van elke regio.",
+      "Voor NXDock: keuzes per spel en console, mods en Alle games controleren op de consolekaart."
+    ],
+    "ru": [
+      "Упрощённый и традиционный китайский теперь видны на странице игры и в фильтре.",
+      "Новые настройки берут языки сначала из файлов игры или объединяют языки всех регионов.",
+      "Страница игры и её DLC ведут в Nintendo eShop каждого региона.",
+      "Для NXDock: настройки для каждой игры и консоли, моды и «Проверить все игры» на карточке консоли."
+    ],
+    "ja": [
+      "簡体字中国語と繁体字中国語がゲームのページとフィルターに表示されるようになりました。",
+      "新しい設定で、言語をゲームファイルから優先して取得したり、すべての地域の言語をまとめたりできます。",
+      "ゲームのページとその DLC から各地域の Nintendo eShop へ移動できます。",
+      "NXDock 向け: ゲームと本体ごとの設定、MOD、本体カードの「すべてのゲームを確認」。"
+    ],
+    "ko": [
+      "간체 중국어와 번체 중국어가 이제 게임 페이지와 필터에 표시됩니다.",
+      "새 설정으로 게임 파일의 언어를 먼저 사용하거나 모든 지역의 언어를 합칠 수 있습니다.",
+      "게임 페이지와 DLC에서 각 지역의 Nintendo eShop으로 연결됩니다.",
+      "NXDock용: 게임과 본체별 설정, 모드, 본체 카드의 모든 게임 확인."
+    ],
+    "zh": [
+      "简体中文和繁体中文现在会显示在游戏页面和筛选器中。",
+      "新设置可优先使用游戏文件中的语言，或合并所有地区的语言。",
+      "游戏页面及其 DLC 可链接到各地区的 Nintendo eShop。",
+      "NXDock：按游戏和主机的选项、模组，以及主机卡片上的“检查所有游戏”。"
+    ]
+  },
   "2.0.34": {
     "en": [
       "Send to nx2-flow sends a NUP kept in parts as its whole folder of parts, each one checked.",

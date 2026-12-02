@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.35
 
 ### Fixes
 
@@ -10,6 +10,9 @@
 
 - New setting to take the languages from the game files (its latest update) before the database, and another to merge the languages of all regions (#218)
 - The game page and its DLC link to the Nintendo eShop of the preferred region, with the other regions in a menu (#218)
+- For NXDock: the page of a game shows the language, region and cheats chosen for it on each console, and keeps mods for it
+- For NXDock: Check all games on the card of a console, with Repair for the damaged ones, and Pass to another console
+- Send to console warns of an older firmware, missing sigpatches or no room on the SD card, with Send anyway
 
 ## 2.0.34
 
