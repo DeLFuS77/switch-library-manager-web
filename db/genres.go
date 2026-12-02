@@ -63,18 +63,50 @@ func normalizeGenres(categories []string, intern func(string) string) []string {
 	return genres
 }
 
-// normalizeLanguages returns the languages of a title as lower case codes, sorted, without
-// repeating any (the database lists Chinese twice: simplified and traditional).
+// NormalizeLanguage returns a language as the titles database and the app write it: a lower case
+// code of its main language (en-US, en-GB and en are en; es-419 is es; pt-BR is pt), apart from
+// the two written forms of Chinese, which are told apart: zh-Hans (also zh-CN, zh-SG) and
+// zh-Hant (also zh-TW, zh-HK, zh-MO). A plain zh stays zh. "" when it is not a language code.
+func NormalizeLanguage(language string) string {
+	language = strings.ToLower(strings.TrimSpace(strings.ReplaceAll(language, "_", "-")))
+	if len(language) < 2 || len(language) > 10 {
+		return ""
+	}
+	primary, rest, _ := strings.Cut(language, "-")
+	if len(primary) < 2 || len(primary) > 3 {
+		return ""
+	}
+	for _, letter := range primary {
+		if letter < 'a' || letter > 'z' {
+			return ""
+		}
+	}
+	if primary == "zh" && rest != "" {
+		script, _, _ := strings.Cut(rest, "-")
+		switch script {
+		case "hans", "cn", "sg":
+			return "zh-hans"
+		case "hant", "tw", "hk", "mo":
+			return "zh-hant"
+		}
+	}
+	return primary
+}
+
+// normalizeLanguages returns the languages of a title as codes of NormalizeLanguage, sorted,
+// without repeating any (the stores list English as en-US and en-GB).
 func normalizeLanguages(languages []string, intern func(string) string) []string {
 	if len(languages) == 0 {
 		return nil
 	}
 	set := map[string]bool{}
 	for _, language := range languages {
-		language = strings.ToLower(strings.TrimSpace(language))
-		if len(language) >= 2 && len(language) <= 5 {
-			set[language] = true
+		if code := NormalizeLanguage(language); code != "" {
+			set[code] = true
 		}
+	}
+	if len(set) == 0 {
+		return nil
 	}
 	codes := make([]string, 0, len(set))
 	for code := range set {
@@ -82,6 +114,11 @@ func normalizeLanguages(languages []string, intern func(string) string) []string
 	}
 	sort.Strings(codes)
 	return codes
+}
+
+// NormalizeLanguages is normalizeLanguages with strings of their own.
+func NormalizeLanguages(languages []string) []string {
+	return normalizeLanguages(languages, func(value string) string { return value })
 }
 
 // normalizeTitles cleans the genres and languages of the titles and shares their strings,
