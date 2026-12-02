@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Send to nx2-flow writes the name of the game in plain letters, so a game with accents or other symbols in its name no longer stays hidden on the console
+- Send to nx2-flow tells when nx2-flow already unpacked a game, instead of offering to send it again
+
+### Improvements
+
+- Send to nx2-flow says before sending that nx2-flow deletes the NUP once it prepares the game; the original stays in the library
+
 ## 2.0.35
 
 ### Fixes
