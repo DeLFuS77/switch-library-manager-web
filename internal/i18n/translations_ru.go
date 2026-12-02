@@ -3,6 +3,9 @@ package i18n
 // Russian interface translations; see translations.go.
 func init() {
 	Translations["ru"] = map[string]string{
+		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "Её музыка упакована так, что автомат пока не умеет её читать. С игрой всё в порядке.",
+		"Biggest files of the game: %v":                                         "Самые большие файлы игры: %v",
+		"Looking for more songs in the game…":                                   "Ищем другие песни в игре…",
 		"The music of your games, with their covers. Choose what to listen to.": "Музыка ваших игр с их обложками. Выберите, что слушать.",
 		"All my games":                      "Все мои игры",
 		"%v games · %v with music":          "Игр: %v · с музыкой: %v",
@@ -52,10 +55,9 @@ func init() {
 		"Play soundtrack":                   "Слушать саундтрек",
 		"Finding the soundtrack…":           "Поиск саундтрека…",
 		"No music we can read in this game": "В этой игре нет музыки, которую мы можем прочитать",
-		"Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game.": "Её музыка упакована так, что автомат пока не умеет её читать (Unreal, бандлы Unity и другие). С игрой всё в порядке.",
-		"Format: %v (%v).":              "Формат: %v (%v).",
-		"From the file %v of the game.": "Из файла игры %v.",
-		"In the order of the list":      "В порядке списка",
+		"Format: %v (%v).":                  "Формат: %v (%v).",
+		"From the file %v of the game.":     "Из файла игры %v.",
+		"In the order of the list":          "В порядке списка",
 		"It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.": "Нужны vgmstream-cli рядом с SLMW и prod.keys, чтобы читать музыку игр.",
 		"No music we can read in these games":                                                 "В этих играх нет музыки, которую мы можем прочитать",
 		"No music we can read in this game: next one":                                         "В этой игре нет музыки, которую мы можем прочитать: следующая",

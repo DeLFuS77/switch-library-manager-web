@@ -72,6 +72,9 @@ func lz4Literals(out []byte, literals []byte) ([]byte, int) {
 	return append(out, literals...), token
 }
 
+// LZ4Block decompresses an LZ4 block of exactly size bytes.
+func LZ4Block(block []byte, size int) ([]byte, error) { return lz4Decompress(block, size) }
+
 // lz4Decompress decompresses an LZ4 block into exactly size bytes.
 func lz4Decompress(block []byte, size int) ([]byte, error) {
 	return lz4DecompressInto(make([]byte, 0, size), block, size)

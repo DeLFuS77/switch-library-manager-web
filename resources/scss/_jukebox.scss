@@ -53,6 +53,20 @@ $jukebox-heart-deep: #c2185b;
 	border-top-color: rgb(var(--slm-work-rgb));
 	border-radius: 50%;
 	animation: jukebox-spin 1s linear infinite;
+
+	&.is-small {
+		display: inline-block;
+		width: .75rem;
+		height: .75rem;
+		margin-right: .375rem;
+		vertical-align: -.0625rem;
+		border-width: 2px;
+	}
+}
+
+// more songs are still being looked for (the blue of the work)
+.jukebox-more {
+	color: rgb(var(--slm-work-rgb));
 }
 
 .jukebox-stripes {

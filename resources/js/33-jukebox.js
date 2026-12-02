@@ -383,10 +383,16 @@ function initJukeboxTitle() {
 			}
 			paint();
 			prepareNext();
+			watchMore(state);
 			return;
 		}
 		const text = panel.querySelector('[data-jukebox-none-text]');
 		const help = panel.querySelector('[data-jukebox-none-help]');
+		// the biggest files of the game: they tell which package the jukebox does not read yet
+		const files = (state.unread || []).map(u => u.ext + ' · ' + formatSize(u.size) + (u.note ? ' · ' + u.note : '')).join('; ');
+		if (state.status === 'none' && files) {
+			help.textContent = t('Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.') + ' ' + t('Biggest files of the game: %v', files);
+		}
 		if (state.status === 'off') {
 			text.textContent = t('The jukebox is not available');
 			help.textContent = t('It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.');
@@ -395,6 +401,39 @@ function initJukeboxTitle() {
 			help.textContent = state.error || '';
 		}
 		showOnly(none);
+	};
+
+	// while the server looks at more of the game, the lists grow: asked again every few seconds,
+	// the song playing stays as it is
+	const moreHint = panel.querySelector('[data-jukebox-more]');
+	let moreTimer = 0;
+	const watchMore = state => {
+		clearTimeout(moreTimer);
+		moreHint.hidden = !state.more;
+		if (!state.more) {
+			return;
+		}
+		moreTimer = setTimeout(async () => {
+			let next;
+			try {
+				next = await jukeboxState(id, -1, false);
+			} catch {
+				watchMore(state);
+				return;
+			}
+			if (playing && next.songs) {
+				const playingId = playing.state.track.id;
+				takeLists(next);
+				const index = lists[playing.list].findIndex(track => track.id === playingId);
+				if (index >= 0) {
+					playing.index = index;
+				}
+				const list = lists[playing.list];
+				which.textContent = repeatOne ? t('Track %v of %v · loops this one', playing.index + 1, list.length) : t('Track %v of %v · plays them in order', playing.index + 1, list.length);
+				paint();
+			}
+			watchMore(next);
+		}, 5000);
 	};
 
 	const load = async autoplay => {

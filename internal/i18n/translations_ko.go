@@ -3,6 +3,9 @@ package i18n
 // Korean interface translations; see translations.go.
 func init() {
 	Translations["ko"] = map[string]string{
+		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "이 게임의 음악은 주크박스가 아직 읽을 수 없는 방식으로 담겨 있습니다. 게임에는 문제가 없습니다.",
+		"Biggest files of the game: %v":                                         "게임의 가장 큰 파일: %v",
+		"Looking for more songs in the game…":                                   "게임에서 노래를 더 찾는 중…",
 		"The music of your games, with their covers. Choose what to listen to.": "게임의 음악을 커버와 함께. 들을 것을 고르세요.",
 		"All my games":                      "내 모든 게임",
 		"%v games · %v with music":          "게임 %v개 · 음악 있음 %v개",
@@ -52,10 +55,9 @@ func init() {
 		"Play soundtrack":                   "사운드트랙 재생",
 		"Finding the soundtrack…":           "사운드트랙을 찾는 중…",
 		"No music we can read in this game": "이 게임에는 읽을 수 있는 음악이 없습니다",
-		"Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game.": "이 게임의 음악은 주크박스가 아직 읽을 수 없는 방식으로 담겨 있습니다(Unreal, Unity 번들 등). 게임에는 문제가 없습니다.",
-		"Format: %v (%v).":              "형식: %v (%v).",
-		"From the file %v of the game.": "게임의 파일 %v에서.",
-		"In the order of the list":      "목록 순서대로",
+		"Format: %v (%v).":                  "형식: %v (%v).",
+		"From the file %v of the game.":     "게임의 파일 %v에서.",
+		"In the order of the list":          "목록 순서대로",
 		"It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.": "게임의 음악을 읽으려면 SLMW 옆의 vgmstream-cli와 prod.keys가 필요합니다.",
 		"No music we can read in these games":                                                 "이 게임들에는 읽을 수 있는 음악이 없습니다",
 		"No music we can read in this game: next one":                                         "이 게임에는 읽을 수 있는 음악이 없습니다. 다음으로",

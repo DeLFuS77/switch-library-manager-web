@@ -3,6 +3,9 @@ package i18n
 // Dutch interface translations; see translations.go.
 func init() {
 	Translations["nl"] = map[string]string{
+		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "De muziek is verpakt op een manier die de jukebox nog niet kan lezen. Er is niets mis met de game.",
+		"Biggest files of the game: %v":                                         "Grootste bestanden van de game: %v",
+		"Looking for more songs in the game…":                                   "Zoekt naar meer nummers in de game…",
 		"The music of your games, with their covers. Choose what to listen to.": "De muziek van je games, met hun covers. Kies wat je wilt horen.",
 		"All my games":                      "Al mijn games",
 		"%v games · %v with music":          "%v games · %v met muziek",
@@ -52,10 +55,9 @@ func init() {
 		"Play soundtrack":                   "Soundtrack afspelen",
 		"Finding the soundtrack…":           "Soundtrack zoeken…",
 		"No music we can read in this game": "Geen muziek die we in deze game kunnen lezen",
-		"Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game.": "De muziek is verpakt op een manier die de jukebox nog niet kan lezen (Unreal, Unity-bundels en andere). Er is niets mis met de game.",
-		"Format: %v (%v).":              "Formaat: %v (%v).",
-		"From the file %v of the game.": "Uit het bestand %v van de game.",
-		"In the order of the list":      "In de volgorde van de lijst",
+		"Format: %v (%v).":                  "Formaat: %v (%v).",
+		"From the file %v of the game.":     "Uit het bestand %v van de game.",
+		"In the order of the list":          "In de volgorde van de lijst",
 		"It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.": "Hij heeft vgmstream-cli naast SLMW nodig, en prod.keys, om de muziek van de games te lezen.",
 		"No music we can read in these games":                                                 "Geen muziek die we in deze games kunnen lezen",
 		"No music we can read in this game: next one":                                         "Geen muziek die we in deze game kunnen lezen: naar de volgende",

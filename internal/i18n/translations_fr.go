@@ -3,6 +3,9 @@ package i18n
 // French interface translations; see translations.go.
 func init() {
 	Translations["fr"] = map[string]string{
+		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "Sa musique est rangée d’une façon que le jukebox ne sait pas encore lire. Le jeu n’a aucun problème.",
+		"Biggest files of the game: %v":                                         "Plus gros fichiers du jeu : %v",
+		"Looking for more songs in the game…":                                   "Recherche d'autres chansons dans le jeu…",
 		"The music of your games, with their covers. Choose what to listen to.": "La musique de vos jeux, avec leurs jaquettes. Choisissez quoi écouter.",
 		"All my games":                      "Tous mes jeux",
 		"%v games · %v with music":          "%v jeux · %v avec musique",
@@ -52,10 +55,9 @@ func init() {
 		"Play soundtrack":                   "Écouter la bande-son",
 		"Finding the soundtrack…":           "Recherche de la bande-son…",
 		"No music we can read in this game": "Aucune musique que nous puissions lire dans ce jeu",
-		"Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game.": "Sa musique est rangée d’une façon que le jukebox ne sait pas encore lire (Unreal, bundles Unity et autres). Le jeu n’a aucun problème.",
-		"Format: %v (%v).":              "Format : %v (%v).",
-		"From the file %v of the game.": "Du fichier %v du jeu.",
-		"In the order of the list":      "Dans l’ordre de la liste",
+		"Format: %v (%v).":                  "Format : %v (%v).",
+		"From the file %v of the game.":     "Du fichier %v du jeu.",
+		"In the order of the list":          "Dans l’ordre de la liste",
 		"It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.": "Il faut vgmstream-cli à côté de SLMW, et prod.keys, pour lire la musique des jeux.",
 		"No music we can read in these games":                                                 "Aucune musique que nous puissions lire dans ces jeux",
 		"No music we can read in this game: next one":                                         "Aucune musique que nous puissions lire dans ce jeu : au suivant",

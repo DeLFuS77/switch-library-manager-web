@@ -80,6 +80,10 @@ type jukeboxState struct {
 	Error  string         `json:"error,omitempty"`
 	Audio  string         `json:"audio,omitempty"`
 	Format *jukeboxFormat `json:"format,omitempty"`
+	// More: more songs are still being looked for; Unread: the biggest files of a game whose
+	// music was not found
+	More   bool             `json:"more,omitempty"`
+	Unread []jukebox.Unread `json:"unread,omitempty"`
 }
 
 type jukeboxTrack struct {
@@ -158,7 +162,10 @@ func (web *Web) openJukeboxGame(ctx context.Context, titleID string) (*switchfs.
 }
 
 func jukeboxStateOf(s jukebox.State, titleID string, favorites map[string]bool) jukeboxState {
-	out := jukeboxState{Status: s.Status, Error: s.Error}
+	out := jukeboxState{Status: s.Status, Error: s.Error, More: s.More}
+	if s.Info != nil && s.Status == jukebox.StatusNone {
+		out.Unread = s.Info.Unread
+	}
 	main := -1
 	if cur := s.Info.Current(); cur != nil {
 		main = cur.ID
@@ -188,7 +195,7 @@ func jukeboxStateOf(s jukebox.State, titleID string, favorites map[string]bool) 
 }
 
 func jukeboxTrackOf(t jukebox.Track) jukeboxTrack {
-	file := t.Source.Path
+	file := t.Source.File()
 	if i := strings.LastIndex(file, "/"); i >= 0 {
 		file = file[i+1:]
 	}

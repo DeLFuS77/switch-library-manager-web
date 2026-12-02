@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
@@ -31,6 +32,9 @@ type Track struct {
 
 // Key names a track for good: the place of its sound in the game, not its rank in the list.
 func (t Track) Key() string {
+	if t.Source.Inner > 0 {
+		return fmt.Sprintf("%s@%d+%d#%d", t.Source.Path, t.Source.Offset, t.Source.Inner, t.Subsong)
+	}
 	return fmt.Sprintf("%s@%d#%d", t.Source.Path, t.Source.Offset, t.Subsong)
 }
 
@@ -40,12 +44,20 @@ const songSeconds = 45
 // IsSong tells whether a track is music to listen to and not a short sound.
 func (t Track) IsSong() bool { return t.Seconds >= songSeconds && t.Score > 0 }
 
-// at most this many sources are given to vgmstream, and this many tracks kept
+// How much of a game is looked at. The first look is short, so its music plays soon: it stops
+// once it found a song and looked at quickProbes sources or for quickTime. The rest is looked at
+// afterwards, a little at a time (Manager.more), up to maxProbed sources and deepBytes copied.
 const (
-	maxProbed = 24
-	maxTracks = 60
-	// at most this many bytes are copied for vgmstream to look at
+	quickProbes  = 24
+	quickTime    = 10 * time.Second
+	quickMaxTime = 45 * time.Second
+	maxProbed    = 1500
+	// at most this many bytes are copied for vgmstream in the first look, and in all
 	maxProbeBytes = 1 << 30
+	deepBytes     = 8 << 30
+	// at most this many songs and short sounds are kept of a game
+	maxSongs  = 400
+	maxSounds = 150
 )
 
 var (
@@ -56,7 +68,7 @@ var (
 
 // preScore ranks a source before vgmstream reads it: by its name and its size.
 func preScore(s Source) float64 {
-	p := strings.ToLower(s.Path)
+	p := strings.ToLower(s.File())
 	v := float64(s.Size) / (1 << 20) // a megabyte a point
 	if v > 40 {
 		v = 40
@@ -76,11 +88,11 @@ func preScore(s Source) float64 {
 // song (one to five minutes).
 func score(t Track) float64 {
 	v := 0.0
-	name := strings.ToLower(t.Name + " " + path.Base(t.Source.Path))
+	name := strings.ToLower(t.Name + " " + path.Base(t.Source.File()))
 	switch {
 	case goodName.MatchString(name):
 		v += 40
-	case someName.MatchString(strings.ToLower(t.Name + " " + t.Source.Path)):
+	case someName.MatchString(strings.ToLower(t.Name + " " + t.Source.File())):
 		v += 15
 	}
 	if badName.MatchString(name) {
@@ -104,28 +116,34 @@ func score(t Track) float64 {
 	return v
 }
 
-// Scan finds the tracks of a game: it lists the pieces of its RomFS vgmstream can read, gives the
-// most promising to vgmstream and ranks the tracks it finds, the best first.
-func Scan(ctx context.Context, g *switchfs.GameRomfs, tools Tools, work string) ([]Track, error) {
+// gameSources lists the pieces of a game vgmstream can read, the most promising first.
+func gameSources(g *switchfs.GameRomfs) []Source {
 	sources := findSources(g.Files(), g)
-	if len(sources) == 0 {
-		return nil, nil
-	}
 	sort.SliceStable(sources, func(i, j int) bool { return preScore(sources[i]) > preScore(sources[j]) })
+	return sources
+}
+
+// probe gives sources[from:] to vgmstream, one after the other, until stop says so (it is told how
+// far it got and how many songs it found) or the sources end. It returns the tracks found and where
+// it stopped; copied counts the bytes written for vgmstream, up to limit.
+func probe(ctx context.Context, g *switchfs.GameRomfs, tools Tools, work string, sources []Source, from int,
+	copied *uint64, limit uint64, stop func(next, songs int) bool) ([]Track, int, error) {
 	var tracks []Track
-	var copied uint64
-	for i, s := range sources {
-		if i >= maxProbed {
+	songs := 0
+	i := from
+	for ; i < len(sources); i++ {
+		if stop(i, songs) {
 			break
 		}
+		if err := ctx.Err(); err != nil {
+			return nil, i, err
+		}
+		s := sources[i]
 		// big packages of voices are left when bigger ones were copied already
-		if copied > 0 && copied+s.Size > maxProbeBytes {
+		if *copied > 0 && *copied+s.Size > limit {
 			continue
 		}
-		copied += s.Size
-		if err := ctx.Err(); err != nil {
-			return nil, err
-		}
+		*copied += s.Size
 		file, cleanup, err := writeSource(g, s, work)
 		if err != nil {
 			continue
@@ -138,30 +156,75 @@ func Scan(ctx context.Context, g *switchfs.GameRomfs, tools Tools, work string) 
 		for _, st := range streams {
 			name := st.Name
 			if name == "" {
-				name = strings.TrimSuffix(path.Base(s.Path), path.Ext(s.Path))
-				if s.Offset > 0 || len(streams) > 1 {
-					name = fmt.Sprintf("%s #%d", name, len(tracks)+1)
+				name = strings.TrimSuffix(path.Base(s.File()), path.Ext(s.File()))
+				switch {
+				case len(streams) > 1:
+					name = fmt.Sprintf("%s #%d", name, st.Subsong)
+				case s.Offset > 0 && s.Name == "":
+					name = fmt.Sprintf("%s #%d", name, i+1)
 				}
 			}
 			t := Track{Name: name, Source: s, Subsong: st.Subsong, Seconds: st.Seconds, Loop: st.Loop,
 				LoopStart: st.LoopStart, LoopEnd: st.LoopEnd, Channels: st.Channels, Codec: st.Codec}
 			t.Score = score(t)
+			if t.IsSong() {
+				songs++
+			}
 			tracks = append(tracks, t)
 		}
 	}
+	return tracks, i, nil
+}
+
+// rank puts the tracks in the order they are listed: the best first.
+func rank(tracks []Track) {
 	sort.SliceStable(tracks, func(i, j int) bool {
 		if tracks[i].Score != tracks[j].Score {
 			return tracks[i].Score > tracks[j].Score
 		}
 		return tracks[i].Seconds > tracks[j].Seconds
 	})
-	if len(tracks) > maxTracks {
-		tracks = tracks[:maxTracks]
+}
+
+// addTracks adds the tracks found to those of a game: new IDs, up to maxSongs songs and maxSounds
+// sounds; the tracks it had keep their IDs.
+func addTracks(have, found []Track) []Track {
+	next, songs, sounds := 0, 0, 0
+	keys := map[string]bool{}
+	for _, t := range have {
+		if t.ID >= next {
+			next = t.ID + 1
+		}
+		if t.IsSong() {
+			songs++
+		} else {
+			sounds++
+		}
+		keys[t.Key()] = true
 	}
-	for i := range tracks {
-		tracks[i].ID = i
+	rank(found)
+	for _, t := range found {
+		if keys[t.Key()] {
+			continue
+		}
+		if t.IsSong() {
+			if songs >= maxSongs {
+				continue
+			}
+			songs++
+		} else {
+			if sounds >= maxSounds {
+				continue
+			}
+			sounds++
+		}
+		keys[t.Key()] = true
+		t.ID = next
+		next++
+		have = append(have, t)
 	}
-	return tracks, nil
+	rank(have)
+	return have
 }
 
 // writeSource writes a source (and the file read next to it) to a folder of its own in work, for
@@ -172,9 +235,20 @@ func writeSource(g *switchfs.GameRomfs, s Source, work string) (string, func(), 
 		return "", func() {}, err
 	}
 	cleanup := func() { os.RemoveAll(dir) }
-	base := strings.TrimSuffix(path.Base(s.Path), path.Ext(s.Path))
+	base := strings.TrimSuffix(path.Base(s.File()), path.Ext(s.File()))
 	base = safeName(base)
 	file := filepath.Join(dir, base+s.Ext)
+	if s.Pack != "" {
+		data, err := unpackSource(g.Files(), g, s)
+		if err == nil {
+			err = os.WriteFile(file, data, 0o644)
+		}
+		if err != nil {
+			cleanup()
+			return "", func() {}, err
+		}
+		return file, cleanup, nil
+	}
 	if err := copyPiece(g, file, s.Offset, s.Size, s.Path); err != nil {
 		cleanup()
 		return "", func() {}, err

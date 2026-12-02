@@ -25,6 +25,21 @@ type Source struct {
 	Kind   string `json:"kind"` // what it is ("bwav", "fsb5 in resS"…)
 	// Companion: a file vgmstream reads next to it (the .acb of an .awb, for the names)
 	Companion string `json:"companion,omitempty"`
+	// Pack: the package the piece is packed in (packs.go); Inner and InnerSize: where the sound
+	// is in the piece once unpacked, when the piece holds many
+	Pack      string `json:"pack,omitempty"`
+	Inner     uint64 `json:"inner,omitempty"`
+	InnerSize uint64 `json:"innerSize,omitempty"`
+	// Name: the name of the packed file, for a piece of a package
+	Name string `json:"name,omitempty"`
+}
+
+// File is the name of the file the sound comes from: the packed one, or the file of the RomFS.
+func (s Source) File() string {
+	if s.Name != "" {
+		return s.Name
+	}
+	return s.Path
 }
 
 // what the first bytes of a file tell
@@ -82,8 +97,8 @@ var notSound = map[string]bool{
 	".bflyt": true, ".bflan": true, ".szs": true, ".byml": true, ".bymlz": true, ".msbt": true,
 	".bfsha": true, ".shader": true, ".dll": true, ".nro": true, ".nso": true, ".mp4": true, ".webm": true,
 	".usm": true, ".bk2": true, ".bik": true, ".ini": true, ".cfg": true, ".yaml": true, ".yml": true,
-	".html": true, ".css": true, ".js": true, ".fnt": true, ".atlas": true, ".skel": true, ".bundle": true,
-	".assets": true, ".pak": true, ".ucas": true, ".utoc": true, ".uasset": true, ".uexp": true, ".ubulk": true,
+	".html": true, ".css": true, ".js": true, ".fnt": true, ".atlas": true, ".skel": true, ".manifest": true,
+	".assets": true, ".ucas": true, ".utoc": true, ".uasset": true, ".uexp": true, ".ubulk": true, ".umap": true,
 	".zs": true, ".sarc": true, ".bars": true, ".bfsar": true, ".bfgrp": true, ".bnsh": true, ".nrr": true,
 }
 
@@ -107,17 +122,40 @@ func findSources(files []switchfs.RomfsFile, r io.ReaderAt) []Source {
 	}
 	sniffs := 0
 	var budget uint64 = scanBudget
+	var bundles []bundle
 	// the biggest first: the music, and the containers worth reading
 	sorted := append([]switchfs.RomfsFile(nil), files...)
 	sort.SliceStable(sorted, func(i, j int) bool { return sorted[i].Size > sorted[j].Size })
 	for _, f := range sorted {
 		ext := strings.ToLower(path.Ext(f.Path))
+		switch ext {
+		case ".bhd5", ".bhd":
+			// the index of a FromSoftware package: the sounds are in the .bdt of the same name
+			out = append(out, bhd5Sources(f, byPath, r)...)
+			continue
+		case ".pak":
+			out = append(out, pakSources(f, r)...)
+			continue
+		}
 		if notSound[ext] || f.Size < minSoundFile || sniffs >= maxSniffs {
 			continue
 		}
 		sniffs++
 		head := make([]byte, 64)
 		n, _ := readFile(r, f, head, 0)
+		if string(head[:3]) == "TP\x01" {
+			// a package of bundles (Danganronpa)
+			for _, e := range tpEntries(f, r) {
+				if strings.HasSuffix(strings.ToLower(e.name), ".ab") || strings.HasSuffix(strings.ToLower(e.name), ".bundle") {
+					bundles = append(bundles, bundle{file: f, offset: e.offset, size: e.size, name: e.name})
+				}
+			}
+			continue
+		}
+		if string(head[:8]) == "UnityFS\x00" {
+			bundles = append(bundles, bundle{file: f, size: f.Size, name: f.Path})
+			continue
+		}
 		kind, vext := sniff(head[:n], ext)
 		if ext == ".ress" || ext == ".resource" {
 			// a resS holds many clips, even when it starts with one
@@ -153,7 +191,7 @@ func findSources(files []switchfs.RomfsFile, r io.ReaderAt) []Source {
 			out = append(out, s)
 		}
 	}
-	return out
+	return append(out, bundleSources(bundles, r)...)
 }
 
 // readFile reads a file of the RomFS from off.
@@ -183,21 +221,9 @@ func unityFsb(f switchfs.RomfsFile, r io.ReaderAt) []Source {
 			}
 			p := i + j
 			i = p + 4
-			if p+0x3C > len(b) {
-				continue
-			}
-			version := binary.LittleEndian.Uint32(b[p+4:])
-			samples := binary.LittleEndian.Uint32(b[p+8:])
-			headers := uint64(binary.LittleEndian.Uint32(b[p+12:]))
-			names := uint64(binary.LittleEndian.Uint32(b[p+16:]))
-			data := uint64(binary.LittleEndian.Uint32(b[p+20:]))
-			size := uint64(0x40)
-			if version == 1 {
-				size = 0x3C
-			}
-			size += headers + names + data
 			off := at + uint64(p)
-			if version > 1 || samples == 0 || samples > 10000 || data == 0 || off+size > f.Size || seen[off] {
+			size, ok := fsb5Size(b[p:], f.Size-off)
+			if !ok || seen[off] {
 				continue
 			}
 			seen[off] = true

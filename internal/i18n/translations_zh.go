@@ -3,6 +3,9 @@ package i18n
 // Simplified Chinese interface translations; see translations.go.
 func init() {
 	Translations["zh"] = map[string]string{
+		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "它的音乐以点唱机暂时还无法读取的方式打包。游戏本身没有问题。",
+		"Biggest files of the game: %v":                                         "游戏中最大的文件：%v",
+		"Looking for more songs in the game…":                                   "正在游戏中寻找更多歌曲…",
 		"The music of your games, with their covers. Choose what to listen to.": "你的游戏音乐，配上它们的封面。选择要听的内容。",
 		"All my games":                      "我的所有游戏",
 		"%v games · %v with music":          "%v 个游戏 · %v 个有音乐",
@@ -52,10 +55,9 @@ func init() {
 		"Play soundtrack":                   "播放原声音乐",
 		"Finding the soundtrack…":           "正在查找原声音乐…",
 		"No music we can read in this game": "这个游戏中没有我们能读取的音乐",
-		"Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game.": "它的音乐以点唱机暂时还无法读取的方式打包（Unreal、Unity 资源包等）。游戏本身没有问题。",
-		"Format: %v (%v).":              "格式：%v（%v）。",
-		"From the file %v of the game.": "来自游戏的文件 %v。",
-		"In the order of the list":      "按列表顺序",
+		"Format: %v (%v).":                  "格式：%v（%v）。",
+		"From the file %v of the game.":     "来自游戏的文件 %v。",
+		"In the order of the list":          "按列表顺序",
 		"It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.": "需要 SLMW 旁边的 vgmstream-cli 和 prod.keys 才能读取游戏的音乐。",
 		"No music we can read in these games":                                                 "这些游戏中没有我们能读取的音乐",
 		"No music we can read in this game: next one":                                         "这个游戏中没有我们能读取的音乐：下一个",

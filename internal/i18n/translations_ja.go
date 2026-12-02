@@ -3,6 +3,9 @@ package i18n
 // Japanese interface translations; see translations.go.
 func init() {
 	Translations["ja"] = map[string]string{
+		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "このゲームの音楽は、ジュークボックスがまだ読み取れない形式で格納されています。ゲームに問題はありません。",
+		"Biggest files of the game: %v":                                         "ゲームの最大のファイル: %v",
+		"Looking for more songs in the game…":                                   "ゲーム内の他の曲を探しています…",
 		"The music of your games, with their covers. Choose what to listen to.": "ゲームの音楽をカバー画像と一緒に。聴くものを選んでください。",
 		"All my games":                      "すべてのゲーム",
 		"%v games · %v with music":          "%v 本のゲーム · %v 本に音楽あり",
@@ -52,10 +55,9 @@ func init() {
 		"Play soundtrack":                   "サウンドトラックを再生",
 		"Finding the soundtrack…":           "サウンドトラックを探しています…",
 		"No music we can read in this game": "このゲームには読み取れる音楽がありません",
-		"Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game.": "このゲームの音楽は、ジュークボックスがまだ読み取れない形式で格納されています（Unreal、Unityのバンドルなど）。ゲームに問題はありません。",
-		"Format: %v (%v).":              "形式: %v (%v)。",
-		"From the file %v of the game.": "ゲームのファイル %v から。",
-		"In the order of the list":      "リストの順番",
+		"Format: %v (%v).":                  "形式: %v (%v)。",
+		"From the file %v of the game.":     "ゲームのファイル %v から。",
+		"In the order of the list":          "リストの順番",
 		"It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.": "ゲームの音楽を読み取るには、SLMWと同じ場所のvgmstream-cliとprod.keysが必要です。",
 		"No music we can read in these games":                                                 "これらのゲームには読み取れる音楽がありません",
 		"No music we can read in this game: next one":                                         "このゲームには読み取れる音楽がありません。次へ",
