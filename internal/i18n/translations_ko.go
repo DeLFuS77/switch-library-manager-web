@@ -3,6 +3,16 @@ package i18n
 // Korean interface translations; see translations.go.
 func init() {
 	Translations["ko"] = map[string]string{
+		// languages of the game files or of every region, and the pages in the eShop (#218)
+		"Languages from the game files first": "게임 파일의 언어 우선",
+		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "키가 있으면 타이틀 데이터베이스 대신 라이브러리에 있는 최신 업데이트의 파일(없으면 게임 파일)에 적힌 언어를 보여 줍니다. 언어 필터도 이를 따릅니다.",
+		"Merge the languages of all regions": "모든 지역의 언어 합치기",
+		"A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on.": "타이틀 데이터베이스가 가져온 스토어의 언어만이 아니라 모든 지역 스토어에서의 게임 언어를 합쳐서 보여 줍니다. 게임 파일의 언어 우선 옵션이 켜져 있으면 그쪽이 먼저입니다.",
+		"from the update":   "업데이트에서",
+		"from the game":     "게임에서",
+		"from the database": "데이터베이스에서",
+		"from all regions":  "모든 지역에서",
+		"Nintendo eShop":    "닌텐도 e숍",
 		// the study of the installers: choices of each game on each console, mods, checking all the
 		// games of a console, getting a console ready as another one, warnings before sending
 		"Asked a console to check all its games":      "콘솔에 모든 게임 확인을 요청함",

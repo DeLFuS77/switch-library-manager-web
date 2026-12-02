@@ -3,6 +3,16 @@ package i18n
 // Russian interface translations; see translations.go.
 func init() {
 	Translations["ru"] = map[string]string{
+		// languages of the game files or of every region, and the pages in the eShop (#218)
+		"Languages from the game files first": "Сначала языки из файлов игры",
+		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "С вашими ключами игра показывает языки, записанные в файлах её последнего обновления в вашей библиотеке (или самой игры), а не из базы названий. Фильтр «Язык» следует им.",
+		"Merge the languages of all regions": "Объединить языки всех регионов",
+		"A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on.": "Игра показывает вместе языки, которые у неё есть в магазинах всех регионов, а не только в магазине, из которого её взяла база названий. Языки из файлов игры идут первыми, если эта опция включена.",
+		"from the update":   "из обновления",
+		"from the game":     "из игры",
+		"from the database": "из базы данных",
+		"from all regions":  "из всех регионов",
+		"Nintendo eShop":    "Nintendo eShop",
 		// the study of the installers: choices of each game on each console, mods, checking all the
 		// games of a console, getting a console ready as another one, warnings before sending
 		"Asked a console to check all its games":      "Попросил консоль проверить все её игры",

@@ -3,6 +3,16 @@ package i18n
 // Dutch interface translations; see translations.go.
 func init() {
 	Translations["nl"] = map[string]string{
+		// languages of the game files or of every region, and the pages in the eShop (#218)
+		"Languages from the game files first": "Eerst de talen uit de spelbestanden",
+		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "Met je sleutels toont een spel de talen uit de bestanden van zijn nieuwste update in je bibliotheek, anders uit die van het spel, in plaats van die uit de titeldatabase. Het taalfilter volgt die.",
+		"Merge the languages of all regions": "De talen van alle regio’s samenvoegen",
+		"A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on.": "Een spel toont de talen die het in de winkels van alle regio’s heeft samen, niet alleen die van de winkel waar de titeldatabase het vandaan haalde. De talen uit de spelbestanden gaan voor als die optie aan staat.",
+		"from the update":   "uit de update",
+		"from the game":     "uit het spel",
+		"from the database": "uit de database",
+		"from all regions":  "uit alle regio’s",
+		"Nintendo eShop":    "Nintendo eShop",
 		// the study of the installers: choices of each game on each console, mods, checking all the
 		// games of a console, getting a console ready as another one, warnings before sending
 		"Asked a console to check all its games":      "Heeft een console gevraagd al zijn games te controleren",

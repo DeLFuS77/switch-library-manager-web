@@ -3,6 +3,16 @@ package i18n
 // Simplified Chinese interface translations; see translations.go.
 func init() {
 	Translations["zh"] = map[string]string{
+		// languages of the game files or of every region, and the pages in the eShop (#218)
+		"Languages from the game files first": "优先使用游戏文件中的语言",
+		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "有密钥时，游戏显示库中其最新更新的文件（没有则为游戏文件）中写的语言，而不是标题数据库中的。语言筛选也随之变化。",
+		"Merge the languages of all regions": "合并所有地区的语言",
+		"A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on.": "游戏显示其在所有地区商店中的语言合集，而不只是标题数据库所取自的那个商店的语言。开启“优先使用游戏文件中的语言”时，以游戏文件中的语言为先。",
+		"from the update":   "来自更新",
+		"from the game":     "来自游戏",
+		"from the database": "来自数据库",
+		"from all regions":  "来自所有地区",
+		"Nintendo eShop":    "Nintendo eShop",
 		// the study of the installers: choices of each game on each console, mods, checking all the
 		// games of a console, getting a console ready as another one, warnings before sending
 		"Asked a console to check all its games":      "已请求主机检查其所有游戏",

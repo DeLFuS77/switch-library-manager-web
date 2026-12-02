@@ -421,6 +421,13 @@ func TestCardFlags(t *testing.T) {
 	if few := languageFlags([]string{"ja", "ko", "zh", "en"}, "es"); len(few.Shown) != 4 || len(few.Hidden) != 0 {
 		t.Fatalf("one more is shown instead of +1: %+v", few)
 	}
+	chinese := languageFlags([]string{"en", "zh-hant", "zh-hans"}, "zh")
+	if chinese.Shown[0].Code != "zh-hans" || chinese.Shown[0].Flag != "cn" || chinese.Shown[2].Flag != "tw" {
+		t.Fatalf("the two forms of Chinese with their flags, the simplified one first in Chinese: %+v", chinese)
+	}
+	if !hasInterfaceLanguage([]string{"zh-hans"}, "zh") || hasInterfaceLanguage([]string{"zh-hant"}, "zh") || gameLanguageName("zh-hant") != "Traditional Chinese" {
+		t.Fatal("Simplified Chinese is the Chinese of the interface")
+	}
 	if showRegion(TitleItem{Region: "US"}) || !showRegion(TitleItem{Region: "JP"}) || !showRegion(TitleItem{Region: "US", OtherFlags: []string{"JP"}}) {
 		t.Fatal("the region alone of most games, the United States, says nothing")
 	}

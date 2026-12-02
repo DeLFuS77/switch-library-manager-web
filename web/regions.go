@@ -371,7 +371,7 @@ func (web *Web) buildRegionalDuplicates(lang string) []RegionGroup {
 		if title != nil {
 			copy.Region = title.Attributes.Region
 			copy.Languages = title.Attributes.Languages
-			copy.HasLanguage = hasValue(title.Attributes.Languages, lang)
+			copy.HasLanguage = hasInterfaceLanguage(title.Attributes.Languages, lang)
 		}
 		byName[key] = append(byName[key], copy)
 	}

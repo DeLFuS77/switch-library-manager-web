@@ -1,6 +1,9 @@
 package switchfs
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestPackageContents(t *testing.T) {
 	for _, c := range []struct {
@@ -104,6 +107,10 @@ func TestLanguageCodes(t *testing.T) {
 	nacp := &Nacp{SupportedLanguageFlag: 1<<0 | 1<<2 | 1<<13}
 	if got := LanguageCodes(nacp.LanguageTags()); got != "En,Ja,Zh" {
 		t.Errorf("from a NACP: %q", got)
+	}
+	full := &Nacp{SupportedLanguageFlag: 1<<14 | 1<<16 | 1<<17 | 1<<20}
+	if got := strings.Join(full.LanguageTags(), ","); got != "zh-Hans,pl,th" {
+		t.Errorf("Polish and Thai too, the bits after them left out: %q", got)
 	}
 	if (*Nacp)(nil).LanguageTags() != nil {
 		t.Error("a missing NACP has languages")
