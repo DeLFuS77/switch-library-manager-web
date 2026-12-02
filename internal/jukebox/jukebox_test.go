@@ -185,15 +185,15 @@ func TestManagerStates(t *testing.T) {
 		}
 		return nil, switchfs.ErrNoRomfsFiles
 	}, func() Tools { return tools })
-	if s := (&Manager{tools: func() Tools { return Tools{} }}).Get("0100000000010000", true); s.Status != StatusOff {
+	if s := (&Manager{tools: func() Tools { return Tools{} }}).Get("0100000000010000", -1, true); s.Status != StatusOff {
 		t.Errorf("without vgmstream: %s", s.Status)
 	}
-	if s := m.Get("0100000000010000", false); s.Status != StatusIdle {
+	if s := m.Get("0100000000010000", -1, false); s.Status != StatusIdle {
 		t.Errorf("not asked: %s", s.Status)
 	}
 	wait := func(id string) State {
 		for i := 0; i < 100; i++ {
-			if s := m.Get(id, true); s.Status != StatusWorking {
+			if s := m.Get(id, -1, true); s.Status != StatusWorking {
 				return s
 			}
 			time.Sleep(20 * time.Millisecond)
@@ -209,5 +209,39 @@ func TestManagerStates(t *testing.T) {
 	}
 	if !ValidTitleID("0100000000010000") || ValidTitleID("../etc") || ValidTitleID("0100000000010000/..") {
 		t.Errorf("ValidTitleID")
+	}
+}
+
+func TestSongsPlayTheMainOneFirst(t *testing.T) {
+	src := func(p string) Source { return Source{Path: p} }
+	info := &Info{Chosen: -1, Tracks: []Track{
+		{ID: 0, Name: "title", Source: src("/bgm/title.bwav"), Seconds: 120, Score: 80},
+		{ID: 1, Name: "field", Source: src("/bgm/field.bwav"), Seconds: 180, Score: 55},
+		{ID: 2, Name: "jingle", Source: src("/bgm/jingle.bwav"), Seconds: 6, Score: -20},
+		{ID: 3, Name: "voice", Source: src("/vo/a.bwav"), Seconds: 90, Score: -5},
+	}}
+	ids := func(tracks []Track) (out []int) {
+		for _, tr := range tracks {
+			out = append(out, tr.ID)
+		}
+		return out
+	}
+	if got := ids(info.Songs()); len(got) != 2 || got[0] != 0 || got[1] != 1 {
+		t.Errorf("songs %v", got)
+	}
+	if got := ids(info.Sounds()); len(got) != 2 || got[0] != 2 || got[1] != 3 {
+		t.Errorf("sounds %v", got)
+	}
+	// a game with only short music plays its best track
+	short := &Info{Chosen: -1, Tracks: []Track{{ID: 0, Seconds: 20, Score: -10}, {ID: 1, Seconds: 8, Score: -40}}}
+	if got := ids(short.Songs()); len(got) != 1 || got[0] != 0 {
+		t.Errorf("short songs %v", got)
+	}
+	if info.Track(1).Name != "field" || info.Track(-1).ID != 0 || info.Track(9) != nil || (*Info)(nil).Track(0) != nil {
+		t.Errorf("Track")
+	}
+	a, b := Track{Source: Source{Path: "/a.awb", Offset: 4}, Subsong: 2}, Track{Source: Source{Path: "/a.awb", Offset: 4}, Subsong: 3}
+	if a.Key() == b.Key() || a.Key() != "/a.awb@4#2" {
+		t.Errorf("keys %q %q", a.Key(), b.Key())
 	}
 }

@@ -48,10 +48,10 @@ func TestRealGames(t *testing.T) {
 			return OpenGame(ctx, base, newestUpdate(base), tid)
 		}, func() Tools { return tools })
 		start := time.Now()
-		st := mgr.Get(titleID, true)
+		st := mgr.Get(titleID, -1, true)
 		for st.Status == StatusWorking {
 			time.Sleep(200 * time.Millisecond)
-			st = mgr.Get(titleID, false)
+			st = mgr.Get(titleID, -1, false)
 		}
 		tracks := 0
 		if st.Info != nil {
@@ -65,7 +65,7 @@ func TestRealGames(t *testing.T) {
 		t.Logf("%s %-7s %2d tracks %5.1f s %s %s", titleID, st.Status, tracks, time.Since(start).Seconds(), line, st.Error)
 		// a second time: from the cache, at once
 		start = time.Now()
-		if again := mgr.Get(titleID, true); again.Status != st.Status || time.Since(start) > time.Second {
+		if again := mgr.Get(titleID, -1, true); again.Status != st.Status || time.Since(start) > time.Second {
 			t.Errorf("%s: not from the cache the second time (%s)", titleID, again.Status)
 		}
 	}

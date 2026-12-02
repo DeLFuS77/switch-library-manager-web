@@ -303,7 +303,10 @@ type Web struct {
 	// the jukebox of the library (see jukebox.go)
 	jukeboxManager *jukebox.Manager
 	jukeboxOnce    sync.Once
-	sugarLogger    *zap.SugaredLogger
+	// the songs each user likes in the jukebox
+	songStore   *userdata.SongStore
+	songOnce    sync.Once
+	sugarLogger *zap.SugaredLogger
 }
 
 type TitleItem struct {

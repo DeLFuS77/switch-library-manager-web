@@ -29,10 +29,21 @@ type Track struct {
 	Score     float64 `json:"score"`
 }
 
+// Key names a track for good: the place of its sound in the game, not its rank in the list.
+func (t Track) Key() string {
+	return fmt.Sprintf("%s@%d#%d", t.Source.Path, t.Source.Offset, t.Subsong)
+}
+
+// songSeconds is the shortest a song may be; shorter tracks are sounds.
+const songSeconds = 45
+
+// IsSong tells whether a track is music to listen to and not a short sound.
+func (t Track) IsSong() bool { return t.Seconds >= songSeconds && t.Score > 0 }
+
 // at most this many sources are given to vgmstream, and this many tracks kept
 const (
-	maxProbed = 14
-	maxTracks = 20
+	maxProbed = 24
+	maxTracks = 60
 	// at most this many bytes are copied for vgmstream to look at
 	maxProbeBytes = 1 << 30
 )

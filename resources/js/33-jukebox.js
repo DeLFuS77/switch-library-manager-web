@@ -1,14 +1,19 @@
 // The jukebox: the music of the games, read from their files by the server (web/jukebox.go).
 // One of the files joined into resources/static/web.js by scripts/build-js.mjs, in the order of their names.
 
-// The page of a game has a small player under its buttons: the first time, the server looks for
-// the music of the game and makes the track it picks (a few seconds), then it comes from a cache.
-// The track loops for as long as it plays; another one of the game can be chosen. The jukebox of
-// the Library plays the games of a list one after another, full screen, with their covers: each
-// track plays once through its loop and fades out (as the server made it), while the next game
-// is being prepared.
+// The page of a game lists its songs: the first time, the server looks for the music of the game
+// and makes its main track (a few seconds); each other song is made the first time it plays, then
+// it comes from a cache. The songs play one after another, each twice through its loop; ⟲ keeps
+// one song looping. The ♥ marks a song as a favorite of the user. The jukebox plays the games of a
+// list full screen, with their covers: one, three or all the songs of each game, or only the
+// favorites, while the next one is being prepared.
 
 const JUKEBOX_POLL_MS = 1500;
+const JUKEBOX_POLL_FIRST_MS = 400;
+const JUKEBOX_PER_KEY = 'slmw-jukebox-per';
+const JUKEBOX_LIBRARY_KEY = 'slmw-jukebox-library';
+// how many times a song goes back to the start of its loop before the next one: twice through it
+const JUKEBOX_LOOP_JUMPS = 1;
 
 function jukeboxTime(seconds) {
 	if (!Number.isFinite(seconds) || seconds < 0) {
@@ -22,40 +27,58 @@ function jukeboxReducedMotion() {
 	return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
-// jukeboxState asks the server what it knows of a game; start makes it look for the music.
-async function jukeboxState(id, start = true) {
-	const response = await fetch('/api/jukebox/' + encodeURIComponent(id) + (start ? '' : '?start=0'), { headers: { Accept: 'application/json' } });
+// jukeboxState asks the server what it knows of a track of a game (-1: the one it plays first);
+// start makes it prepare the track.
+async function jukeboxState(id, track = -1, start = true) {
+	const query = new URLSearchParams();
+	if (track >= 0) {
+		query.set('t', track);
+	}
+	if (!start) {
+		query.set('start', '0');
+	}
+	const search = query.toString();
+	const response = await fetch('/api/jukebox/' + encodeURIComponent(id) + (search ? '?' + search : ''), { headers: { Accept: 'application/json' } });
 	if (!response.ok) {
 		throw new Error(response.statusText);
 	}
 	return response.json();
 }
 
-// jukeboxWait asks again while the music is being made; it gives the last state, or null when
+// jukeboxWait asks again while the track is being made; it gives the last state, or null when
 // stopped.
-async function jukeboxWait(id, stopped, onState) {
-	let state = await jukeboxState(id, true);
-	while (state.status === 'working' || state.status === 'idle') {
+async function jukeboxWait(id, track, stopped, onState) {
+	let state = await jukeboxState(id, track, true);
+	// a song of a game looked at already takes a second or two: asked often at first
+	for (let asked = 0; state.status === 'working' || state.status === 'idle'; asked++) {
 		onState?.(state);
-		await new Promise(resolve => setTimeout(resolve, JUKEBOX_POLL_MS));
+		await new Promise(resolve => setTimeout(resolve, asked < 6 ? JUKEBOX_POLL_FIRST_MS : JUKEBOX_POLL_MS));
 		if (stopped()) {
 			return null;
 		}
-		state = await jukeboxState(id, true);
+		state = await jukeboxState(id, track, true);
 	}
 	return stopped() ? null : state;
 }
 
-async function jukeboxChoose(id, track) {
-	const response = await fetch('/api/jukebox/choose', {
+// jukeboxFavorite marks a song as a favorite of the user, or not; it gives how many they have.
+async function jukeboxFavorite(id, track, on) {
+	const response = await fetch('/api/jukebox/favorite', {
 		method: 'POST',
 		headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-		body: JSON.stringify({ titleId: id, track }),
+		body: JSON.stringify({ titleId: id, track, on }),
 	});
 	if (!response.ok) {
-		throw new Error(response.status === 403 ? t('You cannot change this.') : response.statusText);
+		throw new Error(response.statusText);
 	}
 	return response.json();
+}
+
+// jukeboxPaintHeart shows whether a song is a favorite on a ♥ button
+function jukeboxPaintHeart(button, on) {
+	button.classList.toggle('is-on', on);
+	button.setAttribute('aria-pressed', String(on));
+	button.querySelector('.bi').className = 'bi ' + (on ? 'bi-heart-fill' : 'bi-heart');
 }
 
 // the words that tell what a track is, for the ⓘ of the player
@@ -69,19 +92,18 @@ function jukeboxFormatText(state) {
 	if (track?.file) {
 		parts.push(t('From the file %v of the game.', track.file));
 	}
-	parts.push(track?.loop ? t('It has a loop: here it plays again and again.') : t('It has no loop: here it starts again at the end.'));
-	parts.push(state.picked ? t('Chosen by you for this game.') : t('Picked by its name, its loop and its length.'));
+	parts.push(t('Each song loops twice and then the next one plays. Turn on ⟲ to keep one song looping.'));
 	return parts.join(' ');
 }
 
 // jukeboxLoop keeps a track of an <audio> in its loop: past the end of the loop it goes back to
-// its start, by as much as it went past (the track goes on a few seconds after the loop, as the
-// server made it, so the jump is not heard).
-function jukeboxLoop(audio, getTrack, forever, onFrame) {
+// its start, by as much as it went past, while jump() lets it (the track goes on a few seconds
+// after the loop and fades out, as the server made it, so the jump is not heard).
+function jukeboxLoop(audio, getTrack, jump, onFrame) {
 	let frame = 0;
 	const step = () => {
 		const track = getTrack();
-		if (forever() && track?.loop && track.loopEnd > track.loopStart && audio.currentTime >= track.loopEnd) {
+		if (track?.loop && track.loopEnd > track.loopStart && audio.currentTime >= track.loopEnd && jump()) {
 			audio.currentTime = track.loopStart + (audio.currentTime - track.loopEnd);
 		}
 		onFrame?.();
@@ -112,6 +134,16 @@ function jukeboxPaintBar(fill, loopBar, track, time, length) {
 	}
 }
 
+// jukeboxSeek moves a track to where a bar was clicked
+function jukeboxSeek(bar, audio, track, event) {
+	const length = track?.seconds || audio.duration;
+	if (!length) {
+		return;
+	}
+	const rect = bar.getBoundingClientRect();
+	audio.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * length;
+}
+
 function initJukeboxTitle() {
 	const panel = document.querySelector('[data-jukebox-panel]');
 	const open = document.querySelector('[data-jukebox-open]');
@@ -124,77 +156,233 @@ function initJukeboxTitle() {
 	const mini = panel.querySelector('[data-jukebox-mini]');
 	const audio = panel.querySelector('[data-jukebox-mini-audio]');
 	const play = panel.querySelector('[data-jukebox-mini-play]');
-	const list = panel.querySelector('[data-jukebox-tracks]');
-	const choose = panel.querySelector('[data-jukebox-choose]');
+	const songList = panel.querySelector('[data-jukebox-tracks]');
+	const soundList = panel.querySelector('[data-jukebox-sound-list]');
+	const soundsButton = panel.querySelector('[data-jukebox-sounds]');
+	const repeat = panel.querySelector('[data-jukebox-repeat]');
+	const heart = panel.querySelector('[data-jukebox-mini-heart]');
+	const which = panel.querySelector('[data-jukebox-mini-which]');
 	const fill = panel.querySelector('[data-jukebox-mini-fill]');
 	const loopBar = panel.querySelector('[data-jukebox-mini-loopbar]');
 	const time = panel.querySelector('[data-jukebox-mini-time]');
 	const bar = panel.querySelector('[data-jukebox-mini-bar]');
-	let state = null;
+	let lists = { songs: [], sounds: [] };
+	let playing = null; // { list, index, state }: the track in the player
+	let preparing = null; // the track being prepared, to show it on its row
+	let loaded = false;
 	let busy = false;
+	let ticket = 0;
+	let jumps = 0;
+	let repeatOne = false;
 
 	const showOnly = element => {
 		[working, none, mini].forEach(e => {
 			e.hidden = e !== element;
 		});
 	};
+	const trackOf = () => playing?.state.track;
+	const rows = () => panel.querySelectorAll('.jukebox-track-row');
 	const paint = () => {
-		const track = state?.track;
+		const track = trackOf();
 		jukeboxPaintBar(fill, loopBar, track, audio.currentTime, track?.seconds || audio.duration);
 		time.textContent = jukeboxTime(audio.currentTime) + ' / ' + jukeboxTime(track?.seconds || audio.duration);
-		const playing = !audio.paused;
-		mini.classList.toggle('is-playing', playing);
-		play.querySelector('.bi').className = 'bi ' + (playing ? 'bi-pause-fill' : 'bi-play-fill');
-		open.classList.toggle('is-on', playing);
-	};
-	jukeboxLoop(audio, () => state?.track, () => true, paint);
-	audio.addEventListener('ended', () => {
-		// a track without loop starts again
-		audio.currentTime = 0;
-		audio.play().catch(() => paint());
-	});
-
-	const renderTracks = () => {
-		list.replaceChildren();
-		const best = Math.max(1, ...(state?.tracks || []).map(track => track.score));
-		(state?.tracks || []).slice(0, 10).forEach((track, i) => {
-			const item = document.createElement('li');
-			const button = document.createElement('button');
-			button.type = 'button';
-			button.className = 'jukebox-track-row' + (track.id === state.chosen ? ' is-chosen' : '');
-			button.setAttribute('aria-pressed', String(track.id === state.chosen));
-			button.innerHTML = '<span class="jukebox-star bi" aria-hidden="true"></span><span class="jukebox-no"></span><span class="jukebox-tn"></span><span class="jukebox-chip jukebox-chip-loop" hidden><span class="bi bi-repeat" aria-hidden="true"></span></span><span class="jukebox-score" aria-hidden="true"><b></b></span><span class="jukebox-d"></span>';
-			button.querySelector('.jukebox-star').classList.add(track.id === state.chosen ? 'bi-star-fill' : 'bi-star');
-			button.querySelector('.jukebox-no').textContent = i + 1;
-			button.querySelector('.jukebox-tn').textContent = track.name;
-			button.querySelector('.jukebox-chip').hidden = !track.loop;
-			button.querySelector('.jukebox-score b').style.width = Math.max(4, Math.min(100, track.score / best * 100)) + '%';
-			button.querySelector('.jukebox-d').textContent = jukeboxTime(track.seconds);
-			button.title = track.file;
-			button.addEventListener('click', () => chooseTrack(track.id));
-			item.append(button);
-			list.append(item);
+		const on = !audio.paused;
+		mini.classList.toggle('is-playing', on);
+		play.querySelector('.bi').className = 'bi ' + (on ? 'bi-pause-fill' : 'bi-play-fill');
+		open.classList.toggle('is-on', on);
+		rows().forEach(row => {
+			const now = playing && row.dataset.list === playing.list && Number(row.dataset.index) === playing.index;
+			row.classList.toggle('is-now', now);
+			row.classList.toggle('is-prep', preparing !== null && row.dataset.list === preparing.list && Number(row.dataset.index) === preparing.index);
+			const icon = row.querySelector('.jukebox-row-play .bi');
+			icon.className = 'bi ' + (now && on ? 'bi-pause-fill' : 'bi-play-fill');
 		});
 	};
+	jukeboxLoop(audio, trackOf, () => {
+		if (repeatOne) {
+			return true;
+		}
+		if (jumps > 0) {
+			jumps--;
+			return true;
+		}
+		return false;
+	}, paint);
 
-	const show = (next, autoplay) => {
-		state = next;
+	const row = (list, track, index) => {
+		const item = document.createElement('li');
+		item.className = 'jukebox-track-row';
+		item.dataset.list = list;
+		item.dataset.index = index;
+		item.innerHTML = '<button type="button" class="jukebox-row-play"><span class="bi bi-play-fill" aria-hidden="true"></span><span class="visually-hidden"></span></button>' +
+			'<span class="jukebox-no"></span><span class="jukebox-ready" aria-hidden="true"></span><span class="jukebox-tn"></span>' +
+			'<span class="jukebox-main" hidden><span class="bi bi-star-fill" aria-hidden="true"></span> </span>' +
+			'<span class="jukebox-chip jukebox-chip-loop" hidden><span class="bi bi-repeat" aria-hidden="true"></span><span class="visually-hidden"></span></span>' +
+			'<button type="button" class="jukebox-icon-btn jukebox-fav"><span class="bi bi-heart" aria-hidden="true"></span><span class="visually-hidden"></span></button>' +
+			'<span class="jukebox-d"></span>';
+		const playButton = item.querySelector('.jukebox-row-play');
+		playButton.querySelector('.visually-hidden').textContent = t('Play %v', track.name);
+		item.querySelector('.jukebox-no').textContent = index + 1;
+		const ready = item.querySelector('.jukebox-ready');
+		ready.classList.toggle('is-ready', !!track.ready);
+		ready.title = track.ready ? t('Ready') : t('Prepared when it plays');
+		item.querySelector('.jukebox-tn').textContent = track.name;
+		item.querySelector('.jukebox-tn').title = track.file;
+		const main = item.querySelector('.jukebox-main');
+		main.hidden = !track.main;
+		main.append(t('main'));
+		const loop = item.querySelector('.jukebox-chip-loop');
+		loop.hidden = !track.loop;
+		loop.querySelector('.visually-hidden').textContent = t('loop');
+		const fav = item.querySelector('.jukebox-fav');
+		fav.title = t('Favorite song');
+		fav.querySelector('.visually-hidden').textContent = t('Favorite song');
+		jukeboxPaintHeart(fav, !!track.favorite);
+		item.querySelector('.jukebox-d').textContent = jukeboxTime(track.seconds);
+		playButton.addEventListener('click', () => {
+			if (playing && playing.list === list && playing.index === index) {
+				play.click();
+			} else {
+				playAt(list, index, true);
+			}
+		});
+		fav.addEventListener('click', () => toggleFavorite(track));
+		return item;
+	};
+	const renderLists = () => {
+		songList.replaceChildren(...lists.songs.map((track, i) => row('songs', track, i)));
+		soundList.replaceChildren(...lists.sounds.map((track, i) => row('sounds', track, i)));
+		songList.hidden = !lists.songs.length;
+		soundsButton.hidden = !lists.sounds.length;
+		soundsButton.textContent = soundList.hidden ? t('Show %v short sounds', lists.sounds.length) : t('Hide the short sounds');
+		paint();
+	};
+	const paintMini = () => {
+		const state = playing.state;
+		panel.querySelector('[data-jukebox-mini-track]').textContent = state.track.name;
+		panel.querySelector('[data-jukebox-mini-loop]').hidden = !state.track.loop;
+		const list = lists[playing.list];
+		which.textContent = repeatOne ? t('Track %v of %v · loops this one', playing.index + 1, list.length) : t('Track %v of %v · plays them in order', playing.index + 1, list.length);
+		panel.querySelector('[data-jukebox-format]').textContent = jukeboxFormatText(state);
+		jukeboxPaintHeart(heart, !!state.track.favorite);
+		// the row of the song in view, inside its list only: the page stays where it is
+		const box = playing.list === 'songs' ? songList : soundList;
+		const at = box.children[playing.index];
+		if (at && !box.hidden) {
+			if (at.offsetTop < box.scrollTop) {
+				box.scrollTop = at.offsetTop;
+			} else if (at.offsetTop + at.offsetHeight > box.scrollTop + box.clientHeight) {
+				box.scrollTop = at.offsetTop + at.offsetHeight - box.clientHeight;
+			}
+		}
+	};
+	// the songs and sounds the server told, keeping what this page knows of the favorites
+	const takeLists = state => {
+		lists = { songs: state.songs || [], sounds: state.sounds || [] };
+		renderLists();
+	};
+	const markReady = track => {
+		[...lists.songs, ...lists.sounds].forEach(item => {
+			if (item.id === track.id) {
+				item.ready = true;
+			}
+		});
+		const at = [...rows()].find(r => lists[r.dataset.list][Number(r.dataset.index)]?.id === track.id);
+		at?.querySelector('.jukebox-ready').classList.add('is-ready');
+	};
+
+	// prepareNext makes the server get the next song ready while this one plays
+	const prepareNext = () => {
+		const list = lists[playing.list];
+		const next = list[playing.index + 1];
+		if (next && !next.ready) {
+			jukeboxState(id, next.id, true).catch(() => {});
+		}
+	};
+
+	const playAt = async (list, index, autoplay) => {
+		const track = lists[list][index];
+		if (!track) {
+			return;
+		}
+		const mine = ++ticket;
+		audio.pause();
+		preparing = { list, index };
+		paint();
+		let state;
+		try {
+			state = await jukeboxWait(id, track.id, () => mine !== ticket);
+		} catch (error) {
+			state = { status: 'error', error: error.message };
+		}
+		if (!state || mine !== ticket) {
+			return;
+		}
+		preparing = null;
+		if (state.status !== 'ready') {
+			paint();
+			showToast('alert-danger', 'bi-exclamation-triangle', t('Error!'), state.error || t('The music of this game could not be read'));
+			return;
+		}
+		playing = { list, index, state };
+		jumps = JUKEBOX_LOOP_JUMPS;
+		markReady(state.track);
+		paintMini();
+		audio.src = state.audio;
+		if (autoplay) {
+			audio.play().catch(() => paint());
+		}
+		paint();
+		prepareNext();
+	};
+
+	audio.addEventListener('ended', () => {
+		if (repeatOne || !playing) {
+			// a song without a loop starts again
+			audio.currentTime = 0;
+			jumps = JUKEBOX_LOOP_JUMPS;
+			audio.play().catch(() => paint());
+			return;
+		}
+		const list = lists[playing.list];
+		playAt(playing.list, (playing.index + 1) % list.length, true);
+	});
+
+	const toggleFavorite = async track => {
+		const on = !track.favorite;
+		try {
+			await jukeboxFavorite(id, track.id, on);
+		} catch (error) {
+			showToast('alert-danger', 'bi-exclamation-triangle', t('Error!'), error.message);
+			return;
+		}
+		track.favorite = on;
+		[...rows()].forEach(r => {
+			if (lists[r.dataset.list][Number(r.dataset.index)]?.id === track.id) {
+				jukeboxPaintHeart(r.querySelector('.jukebox-fav'), on);
+			}
+		});
+		if (playing?.state.track.id === track.id) {
+			playing.state.track.favorite = on;
+			jukeboxPaintHeart(heart, on);
+		}
+	};
+
+	const show = (state, autoplay) => {
 		if (state.status === 'ready') {
 			showOnly(mini);
-			panel.querySelector('[data-jukebox-mini-track]').textContent = state.track.name;
-			panel.querySelector('[data-jukebox-mini-loop]').hidden = !state.track.loop;
-			panel.querySelector('[data-jukebox-mini-which]').textContent = state.picked ? t('Chosen track') : t('Main track');
-			panel.querySelector('[data-jukebox-format]').textContent = jukeboxFormatText(state);
-			choose.hidden = (state.tracks || []).length < 2;
+			takeLists(state);
 			open.querySelector('[data-jukebox-open-label]').textContent = t('Soundtrack');
-			if (!audio.src.endsWith(state.audio)) {
-				audio.src = state.audio;
-			}
-			renderTracks();
+			const index = Math.max(0, lists.songs.findIndex(track => track.id === state.track.id));
+			playing = { list: 'songs', index, state };
+			jumps = JUKEBOX_LOOP_JUMPS;
+			paintMini();
+			audio.src = state.audio;
 			if (autoplay) {
 				audio.play().catch(() => paint());
 			}
 			paint();
+			prepareNext();
 			return;
 		}
 		const text = panel.querySelector('[data-jukebox-none-text]');
@@ -216,8 +404,9 @@ function initJukeboxTitle() {
 		busy = true;
 		try {
 			showOnly(working);
-			const next = await jukeboxWait(id, () => false);
-			show(next, autoplay);
+			const state = await jukeboxWait(id, -1, () => false);
+			loaded = true;
+			show(state, autoplay);
 		} catch (error) {
 			showToast('alert-danger', 'bi-exclamation-triangle', t('Error!'), error.message);
 			panel.hidden = true;
@@ -227,42 +416,18 @@ function initJukeboxTitle() {
 		}
 	};
 
-	const chooseTrack = async track => {
-		if (busy || track === state?.chosen) {
-			return;
-		}
-		busy = true;
-		audio.pause();
-		try {
-			showOnly(working);
-			const next = await jukeboxChoose(id, track);
-			busy = false;
-			if (next.status === 'ready') {
-				show(next, true);
-			} else {
-				await load(true);
-			}
-		} catch (error) {
-			busy = false;
-			showToast('alert-danger', 'bi-exclamation-triangle', t('Error!'), error.message);
-			if (state) {
-				show(state, false);
-			}
-		}
-	};
-
 	open.addEventListener('click', () => {
 		if (panel.hidden) {
 			panel.hidden = false;
 			open.setAttribute('aria-expanded', 'true');
-			if (!state) {
+			if (!loaded) {
 				load(true);
-			} else if (state.status === 'ready') {
+			} else if (playing) {
 				audio.play().catch(() => paint());
 			}
 			return;
 		}
-		if (state?.status === 'ready' && audio.paused) {
+		if (playing && audio.paused) {
 			audio.play().catch(() => paint());
 			return;
 		}
@@ -277,18 +442,25 @@ function initJukeboxTitle() {
 			audio.pause();
 		}
 	});
-	choose.addEventListener('click', () => {
-		list.hidden = !list.hidden;
-		choose.setAttribute('aria-expanded', String(!list.hidden));
-	});
-	bar.addEventListener('click', event => {
-		const length = state?.track?.seconds || audio.duration;
-		if (!length) {
-			return;
+	repeat.addEventListener('click', () => {
+		repeatOne = !repeatOne;
+		repeat.classList.toggle('is-on', repeatOne);
+		repeat.setAttribute('aria-pressed', String(repeatOne));
+		if (playing) {
+			paintMini();
 		}
-		const rect = bar.getBoundingClientRect();
-		audio.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * length;
 	});
+	heart.addEventListener('click', () => {
+		if (playing) {
+			toggleFavorite(lists[playing.list][playing.index] || playing.state.track);
+		}
+	});
+	soundsButton.addEventListener('click', () => {
+		soundList.hidden = !soundList.hidden;
+		soundsButton.setAttribute('aria-expanded', String(!soundList.hidden));
+		soundsButton.textContent = soundList.hidden ? t('Show %v short sounds', lists.sounds.length) : t('Hide the short sounds');
+	});
+	bar.addEventListener('click', event => jukeboxSeek(bar, audio, trackOf(), event));
 }
 
 function initJukeboxPage() {
@@ -296,12 +468,15 @@ function initJukeboxPage() {
 	if (!page) {
 		return;
 	}
-	let games = [];
-	try {
-		games = JSON.parse(document.getElementById('jukeboxGames')?.textContent || '[]') || [];
-	} catch (e) {
-		games = [];
-	}
+	const readJSON = name => {
+		try {
+			return JSON.parse(document.getElementById(name)?.textContent || '[]') || [];
+		} catch (e) {
+			return [];
+		}
+	};
+	const games = readJSON('jukeboxGames');
+	const favorites = readJSON('jukeboxSongs');
 	document.documentElement.classList.add('jukebox-open');
 	const toastBox = page.querySelector('[data-jukebox-toast]');
 	let toastTimer = 0;
@@ -312,7 +487,7 @@ function initJukeboxPage() {
 		toastTimer = setTimeout(() => toastBox.classList.remove('show'), 2200);
 	};
 	const exit = () => {
-		window.location.href = page.dataset.back || '/index.html';
+		window.location.href = page.dataset.back || '/jukebox.html';
 	};
 	page.querySelector('[data-jukebox-exit]').addEventListener('click', event => {
 		event.preventDefault();
@@ -334,6 +509,8 @@ function initJukeboxPage() {
 	const name = page.querySelector('[data-jukebox-name]');
 	const trackName = page.querySelector('[data-jukebox-track]');
 	const loopChip = page.querySelector('[data-jukebox-loop]');
+	const songOf = page.querySelector('[data-jukebox-song-of]');
+	const dots = page.querySelector('[data-jukebox-dots]');
 	const fill = page.querySelector('[data-jukebox-fill]');
 	const loopBar = page.querySelector('[data-jukebox-loopbar]');
 	const timeNow = page.querySelector('[data-jukebox-time]');
@@ -341,23 +518,33 @@ function initJukeboxPage() {
 	const playButton = page.querySelector('[data-jukebox-play]');
 	const playIcon = page.querySelector('[data-jukebox-play-icon]');
 	const shuffleButton = page.querySelector('[data-jukebox-shuffle]');
-	const keep = page.querySelector('[data-jukebox-keep]');
+	const heart = page.querySelector('[data-jukebox-heart]');
 	const queue = page.querySelector('[data-jukebox-queue]');
 	const bar = page.querySelector('[data-jukebox-bar]');
 	const viz = page.querySelector('[data-jukebox-viz]');
+	const modeGroup = page.querySelector('[data-jukebox-mode]');
+	const perGroup = page.querySelector('[data-jukebox-per]');
+	const favCount = page.querySelector('[data-jukebox-fav-count]');
+	const gameById = new Map(games.map(game => [game.id, game]));
 
-	const states = new Map(); // the state of each game the server told
+	const states = new Map(); // the state of the main track of each game, with its songs
+	let mode = new URLSearchParams(window.location.search).get('songs') === 'fav' && favorites.length ? 'fav' : 'all';
+	let per = ['1', '3', '0'].includes(localStorage.getItem(JUKEBOX_PER_KEY)) ? Number(localStorage.getItem(JUKEBOX_PER_KEY)) : 3;
 	let shuffle = true;
-	let order = [];
-	let current = 0;
+	let order = []; // indexes of games, or of favorites
+	let current = 0; // where in the order
+	let song = 0; // the song of the game, in "all"
 	let track = null;
+	let playingGame = null;
+	let jumps = 0;
 	let wanted = true; // the user wants it to play
-	let ticket = 0; // the game shown; a new one stops what was asked for the one before
+	let ticket = 0; // what is shown; a new one stops what was asked for the one before
 	let skipped = 0;
 	let preparing = null;
 
+	const items = () => (mode === 'fav' ? favorites : games);
 	const shuffled = () => {
-		const indexes = games.map((_, i) => i);
+		const indexes = items().map((_, i) => i);
 		if (shuffle) {
 			for (let i = indexes.length - 1; i > 0; i--) {
 				const j = Math.floor(Math.random() * (i + 1));
@@ -366,8 +553,22 @@ function initJukeboxPage() {
 		}
 		return indexes;
 	};
-	const gameAt = k => games[order[((k % order.length) + order.length) % order.length]];
-	const coverOf = game => game.cover || '/resources/static/noimage.png';
+	const at = k => items()[order[((k % order.length) + order.length) % order.length]];
+	// the game at a place of the order, in either mode
+	const gameAt = k => (mode === 'fav' ? gameById.get(at(k)?.game) : at(k));
+	const coverOf = game => game?.cover || '/resources/static/noimage.png';
+	// how many songs of a game play before the next game
+	const songsOf = state => {
+		const all = state?.songs?.length || 0;
+		return per > 0 ? Math.min(per, all) : all;
+	};
+
+	const paintSelectors = () => {
+		modeGroup.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.value === mode)));
+		perGroup.querySelectorAll('button').forEach(button => button.setAttribute('aria-pressed', String(Number(button.dataset.value) === per)));
+		perGroup.classList.toggle('is-off', mode === 'fav');
+		favCount.textContent = favorites.filter(f => !f.off).length;
+	};
 
 	const paint = () => {
 		const length = track?.seconds || audio.duration || 0;
@@ -418,13 +619,35 @@ function initJukeboxPage() {
 			b.style.height = (6 + levels[Math.min(levels.length - 1, Math.floor(i * levels.length / bars.length))] / 255 * 84) + 'px';
 		});
 	};
-	jukeboxLoop(audio, () => track, () => false, paint);
+	jukeboxLoop(audio, () => track, () => {
+		if (jumps > 0) {
+			jumps--;
+			return true;
+		}
+		return false;
+	}, paint);
+
+	const paintSong = state => {
+		const count = mode === 'fav' ? 0 : songsOf(state);
+		dots.replaceChildren();
+		songOf.textContent = count > 1 ? ' · ' + t('song %v of %v', song + 1, count) : '';
+		if (count > 1) {
+			for (let i = 0; i < count; i++) {
+				const dot = document.createElement('i');
+				dot.classList.toggle('is-on', i === song);
+				dots.append(dot);
+			}
+		}
+	};
 
 	const renderQueue = () => {
 		queue.replaceChildren();
 		const count = Math.min(10, order.length - 1);
 		for (let k = 1; k <= count; k++) {
 			const game = gameAt(current + k);
+			if (!game) {
+				continue;
+			}
 			const state = states.get(game.id);
 			const item = document.createElement('button');
 			item.type = 'button';
@@ -436,8 +659,9 @@ function initJukeboxPage() {
 			} else if (state && state.status !== 'idle') {
 				item.classList.add('is-mute');
 			}
-			item.title = game.name;
-			item.setAttribute('aria-label', game.name);
+			const label = mode === 'fav' ? at(current + k).name + ' · ' + game.name : game.name;
+			item.title = label;
+			item.setAttribute('aria-label', label);
 			const image = document.createElement('img');
 			image.alt = '';
 			image.loading = 'lazy';
@@ -448,22 +672,34 @@ function initJukeboxPage() {
 		}
 	};
 
-	// prepare makes the server get the music of the next game ready while this one plays
+	// prepare makes the server get the music of the next games ready while this one plays
 	const prepare = () => {
 		const mine = ticket;
 		for (let k = 1; k < Math.min(order.length, 6); k++) {
 			const game = gameAt(current + k);
-			const state = states.get(game.id);
-			if (state && state.status !== 'working' && state.status !== 'idle') {
+			if (!game) {
 				continue;
 			}
-			if (preparing === game.id) {
+			const trackId = mode === 'fav' ? at(current + k).track : -1;
+			const state = states.get(game.id);
+			if (mode === 'all' && state && state.status !== 'working' && state.status !== 'idle') {
+				continue;
+			}
+			const key = game.id + '/' + trackId;
+			if (mode === 'fav' && states.get(key)) {
+				continue;
+			}
+			if (preparing === key) {
 				return;
 			}
-			preparing = game.id;
-			jukeboxWait(game.id, () => mine !== ticket, s => states.set(game.id, s)).then(state => {
-				if (state) {
-					states.set(game.id, state);
+			preparing = key;
+			jukeboxWait(game.id, trackId, () => mine !== ticket, s => {
+				if (trackId < 0) {
+					states.set(game.id, s);
+				}
+			}).then(s => {
+				if (s) {
+					states.set(trackId < 0 ? game.id : key, s);
 				}
 				preparing = null;
 				renderQueue();
@@ -477,11 +713,13 @@ function initJukeboxPage() {
 		}
 	};
 
-	const show = async (k, animate) => {
+	const show = async (k, s, animate) => {
 		current = k;
+		song = s;
 		const mine = ++ticket;
 		preparing = null;
 		const game = gameAt(k);
+		const sameGame = playingGame === game;
 		audio.pause();
 		track = null;
 		const apply = () => {
@@ -492,12 +730,11 @@ function initJukeboxPage() {
 			// the track may be known already (from the cache), before the cover has turned
 			trackName.textContent = track ? track.name : t('Preparing the music…');
 			loopChip.hidden = !track?.loop;
-			keep.classList.remove('is-on');
 			cover.classList.remove('is-swap');
 			renderQueue();
 			paint();
 		};
-		if (animate && !jukeboxReducedMotion()) {
+		if (animate && !sameGame && !jukeboxReducedMotion()) {
 			cover.classList.add('is-swap');
 			setTimeout(() => {
 				if (mine === ticket) {
@@ -507,16 +744,27 @@ function initJukeboxPage() {
 		} else {
 			apply();
 		}
+		playingGame = game;
 		let state;
 		try {
-			state = await jukeboxWait(game.id, () => mine !== ticket, s => states.set(game.id, s));
+			if (mode === 'fav') {
+				state = await jukeboxWait(game.id, at(k).track, () => mine !== ticket);
+			} else {
+				state = await jukeboxWait(game.id, -1, () => mine !== ticket, x => states.set(game.id, x));
+				if (state) {
+					states.set(game.id, state);
+				}
+				const wantedSong = state?.songs?.[song];
+				if (state?.status === 'ready' && song > 0 && wantedSong && wantedSong.id !== state.track.id) {
+					state = await jukeboxWait(game.id, wantedSong.id, () => mine !== ticket);
+				}
+			}
 		} catch (error) {
 			state = { status: 'error', error: error.message };
 		}
 		if (!state || mine !== ticket) {
 			return;
 		}
-		states.set(game.id, state);
 		if (state.status !== 'ready') {
 			if (state.status === 'off') {
 				trackName.textContent = t('The jukebox is not available');
@@ -531,15 +779,18 @@ function initJukeboxPage() {
 			toast(t('No music we can read in this game: next one'));
 			setTimeout(() => {
 				if (mine === ticket) {
-					go(1, true);
+					show(current + 1, 0, true);
 				}
 			}, 1200);
 			return;
 		}
 		skipped = 0;
 		track = state.track;
+		jumps = JUKEBOX_LOOP_JUMPS;
 		trackName.textContent = track.name;
 		loopChip.hidden = !track.loop;
+		jukeboxPaintHeart(heart, !!track.favorite);
+		paintSong(mode === 'fav' ? null : states.get(game.id));
 		audio.src = state.audio;
 		renderQueue();
 		if (wanted) {
@@ -551,17 +802,48 @@ function initJukeboxPage() {
 			});
 		}
 		paint();
+		// the next song of this game first, then the next games
+		const next = mode === 'all' ? states.get(game.id)?.songs?.[song + 1] : null;
+		if (next && song + 1 < songsOf(states.get(game.id)) && !next.ready) {
+			jukeboxState(game.id, next.id, true).catch(() => {});
+		}
 		prepare();
 	};
 
-	const go = (delta, keepSkipping) => {
-		if (!keepSkipping) {
-			skipped = 0;
+	// next and previous go song by song: past the songs of a game, to the next game
+	const next = () => {
+		skipped = 0;
+		const state = mode === 'all' ? states.get(gameAt(current)?.id) : null;
+		if (state && song + 1 < songsOf(state)) {
+			show(current, song + 1, true);
+		} else {
+			show(current + 1, 0, true);
 		}
-		show(current + delta, true);
+	};
+	const previous = () => {
+		skipped = 0;
+		if (mode === 'all' && song > 0) {
+			show(current, song - 1, true);
+		} else {
+			show(current - 1, 0, true);
+		}
+	};
+	const go = k => {
+		skipped = 0;
+		show(current + k, 0, true);
+	};
+	const restart = () => {
+		order = shuffled();
+		current = 0;
+		playingGame = null;
+		paintSelectors();
+		show(0, 0, true);
 	};
 
-	audio.addEventListener('ended', () => go(1, true));
+	audio.addEventListener('ended', () => {
+		skipped = 0;
+		next();
+	});
 	playButton.addEventListener('click', () => {
 		if (audio.paused) {
 			wanted = true;
@@ -574,66 +856,128 @@ function initJukeboxPage() {
 			audio.pause();
 		}
 	});
-	page.querySelector('[data-jukebox-next]').addEventListener('click', () => go(1));
-	page.querySelector('[data-jukebox-prev]').addEventListener('click', () => go(-1));
+	page.querySelector('[data-jukebox-next]').addEventListener('click', next);
+	page.querySelector('[data-jukebox-prev]').addEventListener('click', previous);
 	shuffleButton.addEventListener('click', () => {
 		shuffle = !shuffle;
 		shuffleButton.classList.toggle('is-on', shuffle);
 		shuffleButton.setAttribute('aria-pressed', String(shuffle));
-		// the game playing stays; the others follow it in the new order
+		// what is playing stays; the others follow it in the new order
 		const playingIndex = order[((current % order.length) + order.length) % order.length];
 		order = shuffled();
-		const at = order.indexOf(playingIndex);
-		order.splice(at, 1);
+		order.splice(order.indexOf(playingIndex), 1);
 		order.unshift(playingIndex);
 		current = 0;
 		renderQueue();
 		prepare();
 		toast(shuffle ? t('Shuffle on') : t('In the order of the list'));
 	});
-	keep.addEventListener('click', async () => {
+	const toggleHeart = async () => {
 		const game = gameAt(current);
-		if (!track) {
+		if (!track || !game) {
 			return;
 		}
+		const on = !track.favorite;
 		try {
-			await jukeboxChoose(game.id, track.id);
-			keep.classList.add('is-on');
-			toast(t('This track will play for this game from now on'));
+			await jukeboxFavorite(game.id, track.id, on);
+			track.favorite = on;
+			jukeboxPaintHeart(heart, on);
+			// the list stays as it is while it plays: a song no longer liked is only marked
+			const found = favorites.find(f => f.game === game.id && f.track === track.id);
+			if (found) {
+				found.off = !on;
+			} else if (on) {
+				favorites.push({ game: game.id, track: track.id, name: track.name });
+			}
+			paintSelectors();
+			toast(on ? t('Added to your favorite songs') : t('Removed from your favorite songs'));
 		} catch (error) {
 			toast(error.message);
 		}
-	});
-	bar.addEventListener('click', event => {
-		const length = track?.seconds || audio.duration;
-		if (!length) {
+	};
+	heart.addEventListener('click', toggleHeart);
+	modeGroup.addEventListener('click', event => {
+		const button = event.target.closest('button');
+		if (!button || button.dataset.value === mode) {
 			return;
 		}
-		const rect = bar.getBoundingClientRect();
-		audio.currentTime = Math.max(0, Math.min(1, (event.clientX - rect.left) / rect.width)) * length;
+		if (button.dataset.value === 'fav' && !favorites.some(f => !f.off)) {
+			toast(t('You have no favorite songs among these games yet'));
+			return;
+		}
+		mode = button.dataset.value;
+		// the songs no longer liked leave the list when it is made again
+		for (let i = favorites.length - 1; i >= 0; i--) {
+			if (favorites[i].off) {
+				favorites.splice(i, 1);
+			}
+		}
+		restart();
 	});
+	perGroup.addEventListener('click', event => {
+		const button = event.target.closest('button');
+		if (!button || mode === 'fav') {
+			return;
+		}
+		per = Number(button.dataset.value);
+		localStorage.setItem(JUKEBOX_PER_KEY, String(per));
+		paintSelectors();
+		if (track) {
+			const state = states.get(gameAt(current)?.id);
+			if (song >= songsOf(state)) {
+				song = Math.max(0, songsOf(state) - 1);
+			}
+			paintSong(state);
+		}
+	});
+	bar.addEventListener('click', event => jukeboxSeek(bar, audio, track, event));
 	document.addEventListener('keydown', event => {
-		if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest('input, textarea, select')) {
+		if (event.altKey || event.ctrlKey || event.metaKey || event.target.closest?.('input, textarea, select')) {
 			return;
 		}
 		if (event.key === 'Escape') {
 			exit();
-		} else if (event.key === ' ' && !event.target.closest('button, a')) {
+		} else if (event.key === ' ' && !event.target.closest?.('button, a')) {
 			event.preventDefault();
 			playButton.click();
 		} else if (event.key === 'ArrowRight') {
-			go(1);
+			next();
 		} else if (event.key === 'ArrowLeft') {
-			go(-1);
+			previous();
+		} else if (event.key === 'f' || event.key === 'F') {
+			toggleHeart();
 		}
 	});
 
+	paintSelectors();
 	order = shuffled();
-	show(0, false);
+	show(0, 0, false);
 	playButton.focus();
+}
+
+// The page of the jukebox: "What the Library shows" opens it with the filters the Library had
+// last, which the Library keeps here.
+function initJukeboxStart() {
+	if (document.body.dataset.page === 'index') {
+		const query = new URLSearchParams(window.location.search);
+		query.delete('page');
+		query.delete('per_page');
+		[...query.keys()].forEach(key => {
+			if (!query.get(key)) {
+				query.delete(key);
+			}
+		});
+		localStorage.setItem(JUKEBOX_LIBRARY_KEY, query.toString());
+	}
+	const library = document.querySelector('[data-jukebox-library]');
+	const saved = localStorage.getItem(JUKEBOX_LIBRARY_KEY);
+	if (library && saved) {
+		library.href = '/jukebox.html?' + saved;
+	}
 }
 
 function initJukebox() {
 	initJukeboxTitle();
 	initJukeboxPage();
+	initJukeboxStart();
 }

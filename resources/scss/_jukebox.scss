@@ -3,6 +3,9 @@
 // the app; nothing in red, as a game without music we can read is no error.
 
 $jukebox-violet: #9d86ff;
+// the heart of a favorite song: pink, never the red of errors
+$jukebox-heart: #ff7aa8;
+$jukebox-heart-deep: #c2185b;
 
 // the page of a game: its button, and the player under the buttons
 .jukebox-music-btn.is-on,
@@ -102,15 +105,6 @@ $jukebox-violet: #9d86ff;
 	color: var(--bs-secondary-color);
 	font-size: .75rem;
 
-	.jukebox-choose {
-		font-size: inherit;
-		color: rgb(var(--slm-work-rgb));
-		text-decoration: none;
-
-		&:hover {
-			text-decoration: underline;
-		}
-	}
 }
 
 .jukebox-mini-time {
@@ -198,14 +192,70 @@ $jukebox-violet: #9d86ff;
 	i:nth-child(4) { animation-delay: .1s; }
 }
 
-// the tracks of the game, to choose one
-.jukebox-tracks {
-	margin: .375rem 0 0;
+// a small round button of the player and of the rows: ⟲ and ♥
+.jukebox-icon-btn {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
 	padding: 0;
+	border: 0;
+	border-radius: 50%;
+	background: none;
+	color: var(--bs-secondary-color);
+	font-size: 1rem;
+
+	&:hover {
+		background: rgba(var(--bs-body-color-rgb), .08);
+		color: var(--bs-body-color);
+	}
+
+	&.is-on {
+		color: rgb(var(--slm-work-rgb));
+	}
+
+	&:focus-visible {
+		outline: 2px solid rgb(var(--slm-work-rgb));
+		outline-offset: 1px;
+	}
+}
+
+.jukebox-fav {
+	&:hover,
+	&.is-on {
+		color: $jukebox-heart-deep;
+
+		[data-bs-theme="dark"] & {
+			color: $jukebox-heart;
+		}
+	}
+}
+
+// the songs of the game, in the order they play, and its short sounds: on a surface of their own,
+// over the art of the game, and scrolled when they are many
+.jukebox-tracks {
+	position: relative;
+	max-height: 22rem;
+	margin: .375rem 0 0;
+	padding: .25rem;
+	overflow-y: auto;
+	border: 1px solid var(--bs-border-color);
+	border-radius: .75rem;
+	background: var(--bs-tertiary-bg);
 	list-style: none;
+	overscroll-behavior: contain;
+
+	> li:first-child {
+		border-top: 0;
+	}
 
 	&[hidden] {
 		display: none;
+	}
+
+	&.is-sounds {
+		opacity: .85;
 	}
 }
 
@@ -213,37 +263,54 @@ $jukebox-violet: #9d86ff;
 	display: flex;
 	gap: .625rem;
 	align-items: center;
-	width: 100%;
-	padding: .5rem .375rem;
-	border: 0;
+	padding: .375rem;
 	border-top: 1px solid var(--bs-border-color);
 	border-radius: .375rem;
-	background: none;
-	color: inherit;
 	font-size: .875rem;
-	text-align: left;
 
 	&:hover {
 		background: rgba(var(--bs-body-color-rgb), .04);
 	}
 
-	&.is-chosen {
+	&.is-now {
 		background: rgba(var(--slm-work-rgb), .1);
 
-		.jukebox-star {
-			color: rgb(var(--slm-work-rgb));
+		.jukebox-row-play {
+			border-color: transparent;
+			background: rgb(var(--slm-work-rgb));
+			color: #fff;
 		}
 	}
 
-	&:focus-visible {
-		outline: 2px solid rgb(var(--slm-work-rgb));
+	// being prepared: the button turns in the blue of work
+	&.is-prep .jukebox-row-play {
+		border-color: rgba(var(--slm-work-rgb), .25);
+		border-top-color: rgb(var(--slm-work-rgb));
+		animation: jukebox-spin 1s linear infinite;
+
+		.bi {
+			visibility: hidden;
+		}
 	}
 }
 
-.jukebox-star {
-	width: 1.125rem;
-	color: var(--bs-secondary-color);
-	text-align: center;
+.jukebox-row-play {
+	display: grid;
+	flex: none;
+	place-items: center;
+	width: 1.75rem;
+	height: 1.75rem;
+	padding: 0;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 50%;
+	background: none;
+	color: inherit;
+	font-size: .875rem;
+
+	&:focus-visible {
+		outline: 2px solid rgb(var(--slm-work-rgb));
+		outline-offset: 1px;
+	}
 }
 
 .jukebox-no {
@@ -251,6 +318,20 @@ $jukebox-violet: #9d86ff;
 	color: var(--bs-secondary-color);
 	font-size: .75rem;
 	text-align: right;
+}
+
+// in the cache already (green) or made when it plays (a ring)
+.jukebox-ready {
+	flex: none;
+	width: 7px;
+	height: 7px;
+	border: 1px solid var(--bs-secondary-color);
+	border-radius: 50%;
+
+	&.is-ready {
+		border-color: $success;
+		background: $success;
+	}
 }
 
 .jukebox-tn {
@@ -261,53 +342,94 @@ $jukebox-violet: #9d86ff;
 	white-space: nowrap;
 }
 
-.jukebox-score {
-	position: relative;
-	width: 2.625rem;
-	height: 5px;
-	overflow: hidden;
-	border-radius: 3px;
-	background: rgba(var(--bs-body-color-rgb), .1);
+.jukebox-main {
+	flex: none;
+	color: rgb(var(--slm-work-rgb));
+	font-size: .75rem;
 
-	b {
-		position: absolute;
-		inset: 0 auto 0 0;
-		background: $success;
+	&[hidden] {
+		display: none;
 	}
 }
 
 .jukebox-d {
+	width: 2.25rem;
 	color: var(--bs-secondary-color);
 	font-size: .75rem;
 	font-variant-numeric: tabular-nums;
+	text-align: right;
 }
 
-// the button of the Library, beside the catalogue
-.toolbar .jukebox-link-wrap {
-	display: inline-flex;
+.jukebox-sounds {
+	margin-top: .25rem;
+	color: rgb(var(--slm-work-rgb));
+	font-size: .8125rem;
+	text-decoration: none;
+
+	&[hidden] {
+		display: none;
+	}
 }
 
-.toolbar .jukebox-link {
-	display: inline-flex;
-	gap: .4rem;
-	align-items: center;
-	min-height: 2.4rem;
-	border: 1px solid rgba($jukebox-violet, .55);
-	background: linear-gradient(135deg, rgba(61, 183, 234, .18), rgba($jukebox-violet, .2));
-	color: var(--bs-body-color);
+// the page of the jukebox in the menu: what to listen to
+.jukebox-start {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+	gap: 1rem;
+}
+
+.jukebox-card {
+	display: flex;
+	flex-direction: column;
+	gap: .25rem;
+	padding: 1rem 1.125rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: .875rem;
+	color: inherit;
+	text-decoration: none;
+	transition: border-color .15s, background-color .15s, transform .15s;
+
+	&:is(a):hover,
+	&:is(a):focus-visible {
+		border-color: rgb(var(--slm-work-rgb));
+		background-color: rgba(var(--slm-work-rgb), .07);
+		color: inherit;
+		transform: translateY(-2px);
+	}
+
+	&.is-empty {
+		opacity: .7;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		transition: none;
+
+		&:is(a):hover {
+			transform: none;
+		}
+	}
+}
+
+.jukebox-card-icon {
+	color: rgb(var(--slm-work-rgb));
+	font-size: 1.5rem;
+
+	.is-heart & {
+		color: $jukebox-heart-deep;
+
+		[data-bs-theme="dark"] & {
+			color: $jukebox-heart;
+		}
+	}
+}
+
+.jukebox-card-name {
 	font-weight: 600;
-
-	&:hover {
-		border-color: $jukebox-violet;
-		color: var(--bs-body-color);
-	}
-
 }
 
-@include media-breakpoint-down(sm) {
-	.toolbar .jukebox-word {
-		@include visually-hidden();
-	}
+.jukebox-card-sub {
+	color: var(--bs-secondary-color);
+	font-size: .8125rem;
 }
 
 // the full-screen jukebox
@@ -348,6 +470,7 @@ html.jukebox-open body {
 	left: 1.5rem;
 	z-index: 2;
 	display: flex;
+	flex-wrap: wrap;
 	gap: 1rem;
 	align-items: center;
 	justify-content: space-between;
@@ -360,6 +483,79 @@ html.jukebox-open body {
 
 	.has-help::after {
 		background-color: rgba(255, 255, 255, .7);
+	}
+}
+
+// what plays (all the music or the favorites) and how many songs of each game
+.jukebox-pick {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem;
+	align-items: center;
+}
+
+.jukebox-seg {
+	display: inline-flex;
+	gap: 2px;
+	padding: 3px;
+	border: 1px solid rgba(255, 255, 255, .17);
+	border-radius: 999px;
+	background: rgba(255, 255, 255, .08);
+
+	button {
+		padding: .2rem .75rem;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		color: rgba(255, 255, 255, .7);
+		font-size: .8125rem;
+
+		&:hover {
+			color: #fff;
+		}
+
+		&[aria-pressed="true"] {
+			background: rgba(61, 183, 234, .2);
+			box-shadow: inset 0 0 0 1px rgba(61, 183, 234, .6);
+			color: #fff;
+		}
+
+		&:focus-visible {
+			outline: 2px solid #fff;
+			outline-offset: 1px;
+		}
+	}
+
+	// the songs of each game do not count while only the favorites play
+	&.is-off {
+		opacity: .45;
+
+		button {
+			cursor: default;
+		}
+	}
+}
+
+.jukebox-song-of {
+	color: rgba(255, 255, 255, .6);
+}
+
+// which song of the game plays
+.jukebox-dots {
+	display: flex;
+	gap: .3rem;
+	min-height: 6px;
+
+	i {
+		width: 6px;
+		height: 6px;
+		border-radius: 50%;
+		background: rgba(255, 255, 255, .25);
+		transition: background-color .3s;
+
+		&.is-on {
+			background: #fff;
+		}
 	}
 }
 
@@ -532,24 +728,17 @@ html.jukebox-open body {
 	}
 }
 
-.jukebox-keep {
-	min-height: 3rem;
-	padding: .375rem .875rem;
-	border: 1px solid rgba(255, 255, 255, .22);
-	border-radius: 999px;
-	background: rgba(255, 255, 255, .08);
-	color: #fff;
-	font-size: .8125rem;
+.jukebox-heart {
+	font-size: 1.25rem;
 
+	&:hover,
 	&.is-on {
-		border-color: $jukebox-violet;
-		background: rgba($jukebox-violet, .17);
-		color: #d9d0ff;
+		border-color: rgba($jukebox-heart, .55);
+		color: $jukebox-heart;
 	}
 
-	&:focus-visible {
-		outline: 2px solid #fff;
-		outline-offset: 3px;
+	&.is-on {
+		background: rgba($jukebox-heart, .14);
 	}
 }
 

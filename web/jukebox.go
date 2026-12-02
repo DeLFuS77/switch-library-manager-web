@@ -13,6 +13,7 @@ import (
 	"sync"
 
 	"github.com/dtrunk90/switch-library-manager-web/internal/jukebox"
+	"github.com/dtrunk90/switch-library-manager-web/internal/userdata"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 	"github.com/gorilla/mux"
@@ -24,17 +25,36 @@ const jukeboxCacheLimit = 500 << 20
 // at most this many games go to the full-screen jukebox
 const jukeboxMaxGames = 2000
 
-// jukeboxChoosePath is where a track of a game is chosen: editors may choose too
-const jukeboxChoosePath = "/api/jukebox/choose"
+// jukeboxFavoritePath is where a user likes a song or not: viewers too, as with the states of their games
+const jukeboxFavoritePath = "/api/jukebox/favorite"
 
-// JukeboxPageData is the full-screen jukebox: the games of a list of the Library, with their covers.
+// JukeboxPageData is the full-screen jukebox: the games of a list of the Library, with their covers,
+// and the songs the user likes among them.
 type JukeboxPageData struct {
 	GlobalPageData
 	Filter  *TitleItemFilter
 	BackUrl string
 	Games   []jukeboxGame
+	Songs   []jukeboxSong
 	// the filters of the list, as words, to tell where the games come from
 	Parts []string
+}
+
+// JukeboxStartPageData is the page of the jukebox in the menu: what to listen to.
+type JukeboxStartPageData struct {
+	GlobalPageData
+	// games of the library whose base game is in the folders, and those known to have music
+	Games     int
+	WithMusic int
+	// the songs the user likes
+	Songs int
+	// the collections that have games of the folders, with how many
+	Collections []jukeboxCollection
+}
+
+type jukeboxCollection struct {
+	Name  string
+	Games int
 }
 
 type jukeboxGame struct {
@@ -43,14 +63,20 @@ type jukeboxGame struct {
 	Cover string `json:"cover,omitempty"`
 }
 
-// jukeboxState is what the page of a game and the jukebox learn of a game.
+// jukeboxSong is a song a user likes, for the jukebox.
+type jukeboxSong struct {
+	Game  string `json:"game"`
+	Track int    `json:"track"`
+	Name  string `json:"name"`
+}
+
+// jukeboxState is what the page of a game and the jukebox learn of a game and of one of its tracks.
 type jukeboxState struct {
-	Status string         `json:"status"`
-	Track  *jukeboxTrack  `json:"track,omitempty"`
-	Tracks []jukeboxTrack `json:"tracks,omitempty"`
-	Chosen int            `json:"chosen"`
-	// the track was chosen by the user, not picked by the jukebox
-	Picked bool           `json:"picked"`
+	Status string        `json:"status"`
+	Track  *jukeboxTrack `json:"track,omitempty"`
+	// the songs, in the order they play, and the short sounds
+	Songs  []jukeboxTrack `json:"songs,omitempty"`
+	Sounds []jukeboxTrack `json:"sounds,omitempty"`
 	Error  string         `json:"error,omitempty"`
 	Audio  string         `json:"audio,omitempty"`
 	Format *jukeboxFormat `json:"format,omitempty"`
@@ -63,9 +89,12 @@ type jukeboxTrack struct {
 	Loop      bool    `json:"loop"`
 	LoopStart float64 `json:"loopStart,omitempty"`
 	LoopEnd   float64 `json:"loopEnd,omitempty"`
-	Score     float64 `json:"score"`
 	// the file of the game it comes from, without its folders
 	File string `json:"file"`
+	// in the cache, liked by the user, the one the game plays first
+	Ready    bool `json:"ready,omitempty"`
+	Favorite bool `json:"favorite,omitempty"`
+	Main     bool `json:"main,omitempty"`
 }
 
 type jukeboxFormat struct {
@@ -87,6 +116,14 @@ func (web *Web) jukebox() *jukebox.Manager {
 		web.jukeboxManager.Clean()
 	})
 	return web.jukeboxManager
+}
+
+// songs are the songs users like in the jukebox.
+func (web *Web) songs() *userdata.SongStore {
+	web.songOnce.Do(func() {
+		web.songStore = userdata.LoadSongs(filepath.Join(web.dataFolder, userdata.SONGS_FILENAME))
+	})
+	return web.songStore
 }
 
 // openJukeboxGame opens the RomFS of a game of the library, with its newest update.
@@ -120,26 +157,29 @@ func (web *Web) openJukeboxGame(ctx context.Context, titleID string) (*switchfs.
 	return jukebox.OpenGame(ctx, basePath, update, id)
 }
 
-func jukeboxStateOf(s jukebox.State, titleID string) jukeboxState {
-	out := jukeboxState{Status: s.Status, Chosen: -1, Error: s.Error}
+func jukeboxStateOf(s jukebox.State, titleID string, favorites map[string]bool) jukeboxState {
+	out := jukeboxState{Status: s.Status, Error: s.Error}
+	main := -1
+	if cur := s.Info.Current(); cur != nil {
+		main = cur.ID
+	}
+	track := func(t jukebox.Track) jukeboxTrack {
+		v := jukeboxTrackOf(t)
+		v.Ready, v.Favorite, v.Main = s.Ready[t.ID], favorites[t.Key()], t.ID == main
+		return v
+	}
 	if s.Info != nil {
-		out.Chosen = s.Info.Chosen
-		out.Picked = s.Info.Chosen >= 0
-		for _, t := range s.Info.Tracks {
-			out.Tracks = append(out.Tracks, jukeboxTrackOf(t))
+		for _, t := range s.Info.Songs() {
+			out.Songs = append(out.Songs, track(t))
+		}
+		for _, t := range s.Info.Sounds() {
+			out.Sounds = append(out.Sounds, track(t))
 		}
 	}
 	if s.Track != nil {
-		t := jukeboxTrackOf(*s.Track)
+		t := track(*s.Track)
 		out.Track = &t
 		out.Format = &jukeboxFormat{Kind: s.Track.Source.Kind, Codec: s.Track.Codec, Channels: s.Track.Channels}
-		if out.Chosen < 0 {
-			out.Chosen = s.Track.ID
-		}
-	} else if s.Info != nil {
-		if cur := s.Info.Current(); cur != nil && out.Chosen < 0 {
-			out.Chosen = cur.ID
-		}
 	}
 	if s.Status == jukebox.StatusReady {
 		out.Audio = "/api/jukebox/" + titleID + "/audio?t=" + strconv.Itoa(s.Track.ID)
@@ -153,7 +193,15 @@ func jukeboxTrackOf(t jukebox.Track) jukeboxTrack {
 		file = file[i+1:]
 	}
 	return jukeboxTrack{Id: t.ID, Name: t.Name, Seconds: math.Round(t.Seconds*100) / 100, Loop: t.Loop,
-		LoopStart: math.Round(t.LoopStart*1000) / 1000, LoopEnd: math.Round(t.LoopEnd*1000) / 1000, Score: t.Score, File: file}
+		LoopStart: math.Round(t.LoopStart*1000) / 1000, LoopEnd: math.Round(t.LoopEnd*1000) / 1000, File: file}
+}
+
+// jukeboxTrackParam is the track a request asks for (?t=): -1, the one the game plays first.
+func jukeboxTrackParam(r *http.Request) int {
+	if n, err := strconv.Atoi(r.URL.Query().Get("t")); err == nil && n >= 0 {
+		return n
+	}
+	return -1
 }
 
 // jukeboxTitleID is the title ID of a request in the form of the cache, if it is one.
@@ -163,26 +211,27 @@ func jukeboxTitleID(s string) (string, bool) {
 }
 
 func (web *Web) HandleJukebox() {
-	// what the jukebox knows of a game; it begins to make its track unless ?start=0
+	// what the jukebox knows of a game and of one of its tracks; it begins to make the track
+	// unless ?start=0
 	web.router.HandleFunc("/api/jukebox/{titleId}", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := jukeboxTitleID(mux.Vars(r)["titleId"])
 		if !ok {
 			http.NotFound(w, r)
 			return
 		}
-		state := web.jukebox().Get(id, r.URL.Query().Get("start") != "0")
+		state := web.jukebox().Get(id, jukeboxTrackParam(r), r.URL.Query().Get("start") != "0")
 		w.Header().Set("Cache-Control", "no-store")
-		writeJSON(w, http.StatusOK, jukeboxStateOf(state, id))
+		writeJSON(w, http.StatusOK, jukeboxStateOf(state, id, web.songs().Of(playUser(r), id)))
 	}).Methods("GET")
 
-	// the track of a game, once it is made
+	// a track of a game, once it is made
 	web.router.HandleFunc("/api/jukebox/{titleId}/audio", func(w http.ResponseWriter, r *http.Request) {
 		id, ok := jukeboxTitleID(mux.Vars(r)["titleId"])
 		if !ok {
 			http.NotFound(w, r)
 			return
 		}
-		state := web.jukebox().Get(id, false)
+		state := web.jukebox().Get(id, jukeboxTrackParam(r), false)
 		if state.Status != jukebox.StatusReady || state.Audio == "" {
 			http.NotFound(w, r)
 			return
@@ -207,11 +256,12 @@ func (web *Web) HandleJukebox() {
 		http.ServeContent(w, r, filepath.Base(state.Audio), st.ModTime(), f)
 	}).Methods("GET", "HEAD")
 
-	// the track a game plays from now on
-	web.router.HandleFunc(jukeboxChoosePath, func(w http.ResponseWriter, r *http.Request) {
+	// a song a user likes, or not any more
+	web.router.HandleFunc(jukeboxFavoritePath, func(w http.ResponseWriter, r *http.Request) {
 		var body struct {
 			TitleId string `json:"titleId"`
 			Track   int    `json:"track"`
+			On      bool   `json:"on"`
 		}
 		lang := web.requestLanguage(r)
 		if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&body); err != nil {
@@ -219,32 +269,40 @@ func (web *Web) HandleJukebox() {
 			return
 		}
 		id, ok := jukeboxTitleID(body.TitleId)
-		if !ok {
+		if !ok || body.Track < 0 {
 			writeGlobalError(w, http.StatusBadRequest, lang, "Invalid request")
 			return
 		}
-		state, err := web.jukebox().Choose(id, body.Track)
-		if err != nil {
+		track := web.jukebox().Info(id).Track(body.Track)
+		if track == nil || !userdata.ValidSong(track.Key(), track.Name) {
 			writeGlobalError(w, http.StatusBadRequest, lang, "Invalid request")
 			return
 		}
-		writeJSON(w, http.StatusOK, jukeboxStateOf(state, id))
+		user := playUser(r)
+		if err := web.songs().Set(user, id, track.Key(), track.Name, body.On); err != nil {
+			writeGlobalError(w, http.StatusInternalServerError, lang, err.Error())
+			return
+		}
+		writeJSON(w, http.StatusOK, map[string]any{"favorite": body.On, "count": len(web.songs().All(user))})
 	}).Methods("POST")
 
-	web.HandleFiltered("/jukebox.html", func(filter *TitleItemFilter, lang string) any {
+	// the jukebox: without a list, what to listen to; with one, its music full screen
+	player := web.filteredHandler("/jukebox.html", func(filter *TitleItemFilter, lang string) any {
 		return web.jukeboxPage(filter, lang)
 	}, web.embedFS, "resources/layout.html", "resources/pages/jukebox.html")
+	start := web.mustParseTemplates(web.embedFS, "resources/layout.html", "resources/pages/jukebox-start.html")
+	web.router.HandleFunc("/jukebox.html", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.RawQuery != "" {
+			player.ServeHTTP(w, r)
+			return
+		}
+		web.render(w, r, start, web.jukeboxStartPage(playUser(r)))
+	}).Methods("GET")
 }
 
-// jukeboxPage lists the games of a list of the Library that are in it, in its order.
-func (web *Web) jukeboxPage(filter *TitleItemFilter, lang string) JukeboxPageData {
-	chosen := *filter
-	all := *filter
-	all.Page, all.PerPage = 1, math.MaxInt32
-	data := JukeboxPageData{GlobalPageData: web.globalPageData("jukebox"), Filter: &chosen}
-	items, _, _ := web.getLibraryWithFacets(&all, lang)
-	data.BackUrl = "/index.html?" + chosen.query().Encode()
-	// the games whose base game is in the folders: the music is read from it
+// jukeboxBases are the title IDs of the games whose base game is in the folders: the music is read
+// from it.
+func (web *Web) jukeboxBases() map[string]bool {
 	bases := map[string]bool{}
 	if _, localDB := web.state.get(); localDB != nil {
 		for _, g := range localDB.TitlesMap {
@@ -253,16 +311,82 @@ func (web *Web) jukeboxPage(filter *TitleItemFilter, lang string) JukeboxPageDat
 			}
 		}
 	}
+	return bases
+}
+
+// jukeboxStartPage counts what there is to listen to.
+func (web *Web) jukeboxStartPage(user string) JukeboxStartPageData {
+	data := JukeboxStartPageData{GlobalPageData: web.globalPageData("jukebox")}
+	bases := web.jukeboxBases()
+	data.Games = len(bases)
+	for id := range bases {
+		if info := web.jukebox().Info(id); info != nil && info.Current() != nil {
+			data.WithMusic++
+		}
+	}
+	for _, song := range web.songs().All(user) {
+		if bases[song.TitleID] {
+			data.Songs++
+		}
+	}
+	counts := map[string]int{}
+	for id, names := range web.collections().Snapshot() {
+		if bases[strings.ToUpper(id)] {
+			for _, name := range names {
+				counts[name]++
+			}
+		}
+	}
+	for _, name := range web.collections().Names() {
+		if counts[name] > 0 {
+			data.Collections = append(data.Collections, jukeboxCollection{Name: name, Games: counts[name]})
+		}
+	}
+	return data
+}
+
+// jukeboxPage lists the games of a list of the Library that are in it, in its order, and the songs
+// the user likes among them.
+func (web *Web) jukeboxPage(filter *TitleItemFilter, lang string) JukeboxPageData {
+	chosen := *filter
+	all := *filter
+	all.Page, all.PerPage = 1, math.MaxInt32
+	data := JukeboxPageData{GlobalPageData: web.globalPageData("jukebox"), Filter: &chosen, BackUrl: "/jukebox.html"}
+	items, _, _ := web.getLibraryWithFacets(&all, lang)
+	bases := web.jukeboxBases()
 	data.Games = make([]jukeboxGame, 0, len(items))
+	in := map[string]bool{}
 	for _, item := range items {
-		if item.Missing || len(data.Games) >= jukeboxMaxGames || !bases[strings.ToUpper(item.Id)] {
+		id := strings.ToUpper(item.Id)
+		if item.Missing || len(data.Games) >= jukeboxMaxGames || !bases[id] {
 			continue
 		}
-		game := jukeboxGame{Id: strings.ToUpper(item.Id), Name: item.Name}
+		game := jukeboxGame{Id: id, Name: item.Name}
 		if item.ImageUrl != "" {
 			game.Cover = item.ImageUrl
 		}
 		data.Games = append(data.Games, game)
+		in[id] = true
+	}
+	infos := map[string]*jukebox.Info{}
+	for _, song := range web.songs().All(chosen.player) {
+		if !in[song.TitleID] {
+			continue
+		}
+		info, ok := infos[song.TitleID]
+		if !ok {
+			info = web.jukebox().Info(song.TitleID)
+			infos[song.TitleID] = info
+		}
+		if info == nil {
+			continue
+		}
+		for _, t := range info.Tracks {
+			if t.Key() == song.Key {
+				data.Songs = append(data.Songs, jukeboxSong{Game: song.TitleID, Track: t.ID, Name: t.Name})
+				break
+			}
+		}
 	}
 	if chosen.Keyword != "" {
 		data.Parts = append(data.Parts, "“"+chosen.Keyword+"”")

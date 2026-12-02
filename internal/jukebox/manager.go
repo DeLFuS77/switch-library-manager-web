@@ -37,7 +37,7 @@ type Info struct {
 }
 
 // the format of info.json: a new one makes the games be looked at again
-const infoFormat = 1
+const infoFormat = 2
 
 // Current is the track played: the chosen one, or the best.
 func (i *Info) Current() *Track {
@@ -52,13 +52,59 @@ func (i *Info) Current() *Track {
 	return &i.Tracks[0]
 }
 
-// State is what the jukebox tells of a game.
+// Track is the track of an ID, if the game has it.
+func (i *Info) Track(id int) *Track {
+	if i == nil {
+		return nil
+	}
+	if id < 0 {
+		return i.Current()
+	}
+	for k := range i.Tracks {
+		if i.Tracks[k].ID == id {
+			return &i.Tracks[k]
+		}
+	}
+	return nil
+}
+
+// Songs are the tracks to listen to, in the order they play: the main one first, then the others
+// from the best. A game whose music is all short plays its main track alone.
+func (i *Info) Songs() []Track {
+	cur := i.Current()
+	if cur == nil {
+		return nil
+	}
+	songs := []Track{*cur}
+	for _, t := range i.Tracks {
+		if t.ID != cur.ID && t.IsSong() {
+			songs = append(songs, t)
+		}
+	}
+	return songs
+}
+
+// Sounds are the tracks that are not songs: short sounds, voices, jingles.
+func (i *Info) Sounds() []Track {
+	cur := i.Current()
+	var sounds []Track
+	for _, t := range i.Tracks {
+		if (cur == nil || t.ID != cur.ID) && !t.IsSong() {
+			sounds = append(sounds, t)
+		}
+	}
+	return sounds
+}
+
+// State is what the jukebox tells of a game and of one of its tracks.
 type State struct {
 	Status string `json:"status"`
 	Info   *Info  `json:"info,omitempty"`
 	Track  *Track `json:"track,omitempty"`
 	Audio  string `json:"-"` // the file of the track, when ready
 	Error  string `json:"error,omitempty"`
+	// Ready are the IDs of the tracks of the game that are in the cache
+	Ready map[int]bool `json:"-"`
 }
 
 // Opener opens the RomFS of the base game of a title ID in the library.
@@ -129,8 +175,25 @@ func (m *Manager) audioFile(titleID string, t *Track) string {
 
 func trackBase(t *Track) string { return "track-" + strconv.Itoa(t.ID) }
 
-// Get tells the state of a game; start begins the work when the track is not ready.
-func (m *Manager) Get(titleID string, start bool) State {
+// ready are the tracks of a game that are in the cache.
+func (m *Manager) ready(titleID string, info *Info) map[int]bool {
+	ready := map[int]bool{}
+	if info == nil {
+		return ready
+	}
+	for k := range info.Tracks {
+		if m.audioFile(titleID, &info.Tracks[k]) != "" {
+			ready[info.Tracks[k].ID] = true
+		}
+	}
+	return ready
+}
+
+func jobKey(titleID string, trackID int) string { return titleID + "/" + strconv.Itoa(trackID) }
+
+// Get tells the state of a track of a game (-1: the one it plays first); start begins the work
+// when the track is not ready.
+func (m *Manager) Get(titleID string, trackID int, start bool) State {
 	if !m.tools().Ready() {
 		return State{Status: StatusOff}
 	}
@@ -139,68 +202,64 @@ func (m *Manager) Get(titleID string, start bool) State {
 		if info.Error != "" {
 			return State{Status: StatusError, Info: info, Error: info.Error}
 		}
-		cur := info.Current()
-		if cur == nil {
+		if info.Current() == nil {
 			return State{Status: StatusNone, Info: info}
 		}
-		if p := m.audioFile(titleID, cur); p != "" {
+		t := info.Track(trackID)
+		if t == nil {
+			return State{Status: StatusError, Info: info, Error: "no such track", Ready: m.ready(titleID, info)}
+		}
+		trackID = t.ID
+		if p := m.audioFile(titleID, t); p != "" {
 			now := time.Now()
 			os.Chtimes(p, now, now) // played: the last to go
-			return State{Status: StatusReady, Info: info, Track: cur, Audio: p}
+			return State{Status: StatusReady, Info: info, Track: t, Audio: p, Ready: m.ready(titleID, info)}
 		}
 	}
+	key := jobKey(titleID, trackID)
 	m.mu.Lock()
-	_, running := m.jobs[titleID]
+	_, running := m.jobs[key]
+	// the game is being looked at: its list comes first
+	_, scanning := m.jobs[jobKey(titleID, -1)]
+	scanning = scanning && info == nil
 	m.mu.Unlock()
 	if !running && start {
-		m.startJob(titleID)
+		m.startJob(titleID, trackID)
 	}
-	if running || start {
-		return State{Status: StatusWorking, Info: info}
+	state := State{Status: StatusIdle, Info: info, Ready: m.ready(titleID, info)}
+	if info != nil {
+		state.Track = info.Track(trackID)
 	}
-	return State{Status: StatusIdle, Info: info}
+	if running || scanning || start {
+		state.Status = StatusWorking
+	}
+	return state
 }
 
-// Choose makes a track of a game the one it plays.
-func (m *Manager) Choose(titleID string, id int) (State, error) {
-	info := m.readInfo(titleID)
-	if info == nil {
-		return State{}, errors.New("the game was not looked at yet")
-	}
-	found := false
-	for _, t := range info.Tracks {
-		found = found || t.ID == id
-	}
-	if !found {
-		return State{}, errors.New("no such track")
-	}
-	info.Chosen = id
-	if err := m.writeInfo(info); err != nil {
-		return State{}, err
-	}
-	return m.Get(titleID, true), nil
-}
+// Info is what the cache knows of a game, if it was looked at.
+func (m *Manager) Info(titleID string) *Info { return m.readInfo(titleID) }
 
 // Forget removes what the cache keeps of a game: its music is looked for again.
 func (m *Manager) Forget(titleID string) error {
 	return os.RemoveAll(m.gameDir(titleID))
 }
 
-func (m *Manager) startJob(titleID string) {
+func (m *Manager) startJob(titleID string, trackID int) {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
+	key := jobKey(titleID, trackID)
 	m.mu.Lock()
-	if _, ok := m.jobs[titleID]; ok {
+	if _, ok := m.jobs[key]; ok {
 		m.mu.Unlock()
 		cancel()
 		return
 	}
-	m.jobs[titleID] = cancel
+	m.jobs[key] = cancel
 	m.mu.Unlock()
 	go func() {
 		defer func() {
 			cancel()
 			m.mu.Lock()
-			delete(m.jobs, titleID)
+			delete(m.jobs, key)
 			m.mu.Unlock()
 		}()
 		select {
@@ -216,12 +275,12 @@ func (m *Manager) startJob(titleID string) {
 				return
 			}
 		}
-		m.work(ctx, titleID)
+		m.work(ctx, titleID, trackID)
 	}()
 }
 
-// work looks for the music of a game (once) and makes its track.
-func (m *Manager) work(ctx context.Context, titleID string) {
+// work looks for the music of a game (once) and makes one of its tracks (-1: the one it plays first).
+func (m *Manager) work(ctx context.Context, titleID string, trackID int) {
 	tools := m.tools()
 	if err := os.MkdirAll(m.dir, 0o755); err != nil {
 		return
@@ -249,12 +308,17 @@ func (m *Manager) work(ctx context.Context, titleID string) {
 		if err != nil {
 			return
 		}
+		// the tracks made from an older list may have other numbers now
+		old, _ := filepath.Glob(filepath.Join(m.gameDir(titleID), "track-*"))
+		for _, p := range old {
+			os.Remove(p)
+		}
 		info = &Info{TitleID: titleID, Tracks: tracks, Chosen: -1, Scanned: time.Now(), Format: infoFormat}
 		if err := m.writeInfo(info); err != nil {
 			return
 		}
 	}
-	cur := info.Current()
+	cur := info.Track(trackID)
 	if cur == nil || m.audioFile(titleID, cur) != "" {
 		return
 	}

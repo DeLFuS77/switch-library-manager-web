@@ -127,15 +127,19 @@
 								<div class="jukebox-mini-text">
 									<div class="jukebox-mini-name"><span data-jukebox-mini-track></span><span class="jukebox-chip jukebox-chip-loop" data-jukebox-mini-loop hidden><span class="bi bi-repeat" aria-hidden="true"></span> {{t "loop"}}</span></div>
 									<div class="jukebox-mini-meta" data-hover-help>
-										<span class="help-name" data-jukebox-mini-which>{{t "Main track"}}</span> · <button type="button" class="btn btn-link p-0 align-baseline jukebox-choose" data-jukebox-choose aria-expanded="false">{{t "Choose track"}}</button>
+										<span class="help-name" data-jukebox-mini-which></span>
 										<div class="form-text" data-jukebox-format></div>
 									</div>
 									<div class="jukebox-bar" data-jukebox-mini-bar><div class="jukebox-bar-loop" data-jukebox-mini-loopbar hidden></div><div class="jukebox-bar-fill" data-jukebox-mini-fill></div></div>
 								</div>
 								<div class="jukebox-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+								<button type="button" class="jukebox-icon-btn" data-jukebox-repeat aria-pressed="false" title="{{t "Keep this song looping"}}"><span class="bi bi-repeat-1" aria-hidden="true"></span><span class="visually-hidden">{{t "Keep this song looping"}}</span></button>
+								<button type="button" class="jukebox-icon-btn jukebox-fav" data-jukebox-mini-heart aria-pressed="false" title="{{t "Favorite song"}}"><span class="bi bi-heart" aria-hidden="true"></span><span class="visually-hidden">{{t "Favorite song"}}</span></button>
 								<div class="jukebox-mini-time" data-jukebox-mini-time>0:00</div>
 							</div>
-							<ol class="jukebox-tracks" data-jukebox-tracks hidden></ol>
+							<ol class="jukebox-tracks" data-jukebox-tracks aria-label="{{t "Songs"}}" hidden></ol>
+							<button type="button" class="btn btn-link btn-sm p-0 jukebox-sounds" data-jukebox-sounds hidden></button>
+							<ol class="jukebox-tracks is-sounds" data-jukebox-sound-list aria-label="{{t "Short sounds"}}" hidden></ol>
 							<audio data-jukebox-mini-audio preload="none"></audio>
 						</div>
 						{{- end}}
