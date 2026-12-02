@@ -456,7 +456,7 @@ var editorPages = map[string]struct{}{"/compress.html": {}, "/compress/xci-list"
 // or changes a setting (a compression keeps the originals for them, see /compress/start)
 var editorActions = map[string]struct{}{"/sync": {}, "/verify/start": {}, "/compress/start": {}, "/compress/pause": {}, "/compress/cancel": {},
 	"/favorites": {}, "/wishlist": {}, "/owned": {}, "/collections": {}, "/smart-collections": {}, "/covers/retry": {}, "/api/tasks/clear": {}, "/api/queue/remove": {}, "/api/queue/move": {},
-	"/uploads/start": {}, "/uploads/finish": {}, "/uploads/cancel": {}, "/uploads/chunk": {}}
+	"/uploads/start": {}, "/uploads/finish": {}, "/uploads/cancel": {}, "/uploads/chunk": {}, jukeboxChoosePath: {}}
 
 // roleAllows reports whether a role may make a request.
 func roleAllows(role string, r *http.Request) bool {

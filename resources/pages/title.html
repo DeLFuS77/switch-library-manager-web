@@ -80,6 +80,10 @@
 									</div>
 								</form>
 							</div>
+							{{- /* the music of the game, read from its files (jukebox.go, 33-jukebox.js) */}}
+							{{- if $t.Owned}}
+							<button type="button" class="btn btn-glass rounded-pill jukebox-music-btn" data-jukebox-open="{{$t.Id}}" aria-expanded="false" aria-controls="jukeboxPanel"><span class="bi bi-music-note-beamed action-icon" aria-hidden="true"></span><span class="action-label" data-jukebox-open-label>{{t "Play soundtrack"}}</span></button>
+							{{- end}}
 							{{- /* its page in the eShop of the region preferred, and of the other regions in the menu (#218) */}}
 							{{- with $t.Eshop}}
 							<div class="btn-group eshop-split">
@@ -108,6 +112,33 @@
 								</ul>
 							</div>
 						</div>
+						{{- if $t.Owned}}
+						<div class="jukebox-panel" id="jukeboxPanel" data-jukebox-panel="{{$t.Id}}" hidden>
+							<div class="jukebox-prep" role="status" data-jukebox-working hidden>
+								<span class="jukebox-spin" aria-hidden="true"></span>
+								<div class="flex-grow-1">{{t "Finding the soundtrack…"}}<div class="jukebox-stripes" aria-hidden="true"></div></div>
+							</div>
+							<div class="jukebox-none" data-hover-help data-jukebox-none hidden>
+								<span class="help-name"><span class="bi bi-volume-mute me-1" aria-hidden="true"></span><span data-jukebox-none-text>{{t "No music we can read in this game"}}</span></span>
+								<div class="form-text" data-jukebox-none-help>{{t "Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game."}}</div>
+							</div>
+							<div class="jukebox-mini" data-jukebox-mini hidden>
+								<button type="button" class="jukebox-pp" data-jukebox-mini-play title="{{t "Play or pause"}}"><span class="bi bi-play-fill" aria-hidden="true"></span><span class="visually-hidden">{{t "Play or pause"}}</span></button>
+								<div class="jukebox-mini-text">
+									<div class="jukebox-mini-name"><span data-jukebox-mini-track></span><span class="jukebox-chip jukebox-chip-loop" data-jukebox-mini-loop hidden><span class="bi bi-repeat" aria-hidden="true"></span> {{t "loop"}}</span></div>
+									<div class="jukebox-mini-meta" data-hover-help>
+										<span class="help-name" data-jukebox-mini-which>{{t "Main track"}}</span> · <button type="button" class="btn btn-link p-0 align-baseline jukebox-choose" data-jukebox-choose aria-expanded="false">{{t "Choose track"}}</button>
+										<div class="form-text" data-jukebox-format></div>
+									</div>
+									<div class="jukebox-bar" data-jukebox-mini-bar><div class="jukebox-bar-loop" data-jukebox-mini-loopbar hidden></div><div class="jukebox-bar-fill" data-jukebox-mini-fill></div></div>
+								</div>
+								<div class="jukebox-eq" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+								<div class="jukebox-mini-time" data-jukebox-mini-time>0:00</div>
+							</div>
+							<ol class="jukebox-tracks" data-jukebox-tracks hidden></ol>
+							<audio data-jukebox-mini-audio preload="none"></audio>
+						</div>
+						{{- end}}
 						{{- if or .Auth.Enabled .Demo}}
 						{{- /* what of the game is installed on the consoles of the user (see 24-net-push.js) */}}
 						<div class="net-on" data-net-on="{{$t.Id}}" hidden></div>

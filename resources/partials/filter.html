@@ -81,6 +81,13 @@
 				{{- /* the games of the list on a sheet to print or save as PDF, with the same filter */}}
 				<a class="btn btn-outline-secondary rounded-pill catalogue-link" href="/catalogue.html{{if eq .Page "missing"}}{{filterUrl .Filter "list" "missing" "per_page" ""}}{{else}}{{filterUrl .Filter "per_page" ""}}{{end}}" title="{{t "A catalogue of these games, to print or save as PDF"}}"><span class="bi bi-printer" aria-hidden="true"></span><span class="catalogue-word">{{t "Catalogue"}}</span></a>
 				{{- end}}
+				{{- if eq .Page "index"}}
+				{{- /* the music of the games of the list, one after another, with their covers (jukebox.go) */}}
+				<span class="jukebox-link-wrap" data-hover-help>
+					<a class="btn rounded-pill jukebox-link help-name" href="/jukebox.html{{filterUrl .Filter "per_page" ""}}"><span class="bi bi-music-note-beamed" aria-hidden="true"></span><span class="jukebox-word">{{t "Jukebox"}}</span></a>
+					<span class="form-text">{{t "Plays the music of the games shown, one after another, with their covers. Games with no music are skipped."}}</span>
+				</span>
+				{{- end}}
 				{{- /* the other filters of the Library and of the Missing games, beside the search */}}
 				{{- if eq .Page "index"}}
 				{{- template "filterPanel" (dict "Filter" .Filter "Facets" .Facets "Library" true "Count" .Pagination.NumItems)}}
