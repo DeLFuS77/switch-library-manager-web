@@ -3,7 +3,7 @@ package i18n
 // French interface translations; see translations.go.
 func init() {
 	Translations["fr"] = map[string]string{
-		// languages of the game files or of every region (#218)
+		// languages of the game files or of every region, and the pages in the eShop (#218)
 		"Languages from the game files first": "Les langues des fichiers du jeu d’abord",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "Avec vos clés, un jeu affiche les langues écrites dans les fichiers de sa dernière mise à jour de votre bibliothèque, sinon dans ceux du jeu, au lieu de celles de la base de titres. Le filtre Langue les suit.",
 		"Merge the languages of all regions": "Réunir les langues de toutes les régions",
@@ -12,6 +12,7 @@ func init() {
 		"from the game":     "du jeu",
 		"from the database": "de la base de données",
 		"from all regions":  "de toutes les régions",
+		"Nintendo eShop":    "Nintendo eShop",
 		// the study of the installers: choices of each game on each console, mods, checking all the
 		// games of a console, getting a console ready as another one, warnings before sending
 		"Asked a console to check all its games":      "A demandé à une console de vérifier tous ses jeux",

@@ -107,7 +107,7 @@ func TestLanguageSources(t *testing.T) {
 
 func TestLanguageSourceTextsAreTranslated(t *testing.T) {
 	texts := []string{"Languages from the game files first", "Merge the languages of all regions", "from the update", "from the game", "from the database",
-		"from all regions", "Simplified Chinese", "Traditional Chinese",
+		"from all regions", "Nintendo eShop", "Other regions", "Simplified Chinese", "Traditional Chinese",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.",
 		"A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on."}
 	for _, zone := range regionZones {

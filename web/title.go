@@ -137,7 +137,9 @@ type TitleDlc struct {
 	Owned   bool
 	Ignored bool
 	// a language pack in a language not chosen in Settings: not missing, as if ignored (#200)
-	LanguageHidden  bool
+	LanguageHidden bool
+	// its page in the eShop of the region the user prefers, when known (#218)
+	EshopUrl        string
 	File            *TitleFile
 	LatestVersion   int
 	UpdateAvailable bool
@@ -164,13 +166,15 @@ type TitleDetail struct {
 	// where the languages come from, when Settings asks for other ones than the database's
 	// (see languagesSource): "from the update"
 	LanguagesSource string
-	AgeRating       int
-	RatingContent   []string
-	Description     string
-	ReleaseDate     time.Time
-	ImageUrl        string
-	BannerUrl       string
-	Screenshots     []string
+	// its pages in the eShop of each region, when known (#218)
+	Eshop         *EshopLinks
+	AgeRating     int
+	RatingContent []string
+	Description   string
+	ReleaseDate   time.Time
+	ImageUrl      string
+	BannerUrl     string
+	Screenshots   []string
 
 	Owned bool
 	// the game is marked as owned without a file (see owned.go): the user has it, a cartridge
@@ -292,6 +296,9 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 		detail.Players = title.Attributes.Players
 		detail.Languages = title.Attributes.Languages
 		detail.LanguagesSource = languagesSource(title, settingsObj)
+		if regional, ok := switchDB.Regions.Get(title.Attributes.Id); ok {
+			detail.Eshop = eshopLinks(regional.Stores, settingsObj.PreferredRegion, title.Attributes.Region)
+		}
 		detail.AgeRating = title.Attributes.AgeRating
 		detail.RatingContent = title.Attributes.RatingContent
 		detail.Region = title.Attributes.Region
@@ -460,6 +467,11 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 				}
 				if latest, err := attributes.Version.Int64(); err == nil {
 					dlc.LatestVersion = int(latest)
+				}
+			}
+			if regional, ok := switchDB.Regions.Get(id); ok {
+				if links := eshopLinks(regional.Stores, settingsObj.PreferredRegion, title.Attributes.Region); links != nil {
+					dlc.EshopUrl = links.Main.Url
 				}
 			}
 		}
