@@ -153,6 +153,10 @@ func ValidTitleID(s string) bool { return titleIDPattern.MatchString(s) }
 func (m *Manager) gameDir(titleID string) string { return filepath.Join(m.dir, titleID) }
 
 func (m *Manager) readInfo(titleID string) *Info {
+	// the title ID comes from the address of a request: only one in the form of the cache
+	if !ValidTitleID(titleID) || strings.Contains(titleID, "..") {
+		return nil
+	}
 	b, err := os.ReadFile(filepath.Join(m.gameDir(titleID), "info.json"))
 	if err != nil {
 		return nil
