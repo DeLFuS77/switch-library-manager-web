@@ -234,7 +234,7 @@ func TestNetModsUploadedListedAndDeleted(t *testing.T) {
 	if code := admin.do("DELETE", "/api/mods/"+game+"/"+url.PathEscape("HD textures.zip"), nil).Code; code != http.StatusOK {
 		t.Fatalf("deleted: %d", code)
 	}
-	if len(web.netMods(game, netInstallMods)) != 0 || !noted(web, activity.ACTION_MOD_DELETE, "alice", game+": HD textures.zip") {
+	if len(web.netMods(game, netInstallMods, false, "")) != 0 || !noted(web, activity.ACTION_MOD_DELETE, "alice", game+": HD textures.zip") {
 		t.Fatal("gone, and noted")
 	}
 }

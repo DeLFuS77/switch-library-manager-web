@@ -1,4 +1,72 @@
 {
+  "2.0.36": {
+    "en": [
+      "Jukebox: the music of the games on their page and on a page of its own, with their covers.",
+      "Mod ZIP files next to the games are found on their own and can be sent to NXDock.",
+      "New settings for the name and the cover of each game in the interface language.",
+      "The eShop button opens a menu with the regions, and menus open in their place."
+    ],
+    "es": [
+      "Jukebox: la música de los juegos en su página y en una página propia, con sus carátulas.",
+      "Los mods en ZIP junto a los juegos se encuentran solos y se pueden enviar a NXDock.",
+      "Ajustes nuevos para el nombre y la carátula de cada juego en el idioma de la interfaz.",
+      "El botón de la eShop abre un menú con las regiones, y los menús se abren en su sitio."
+    ],
+    "de": [
+      "Jukebox: die Musik der Spiele auf ihrer Seite und auf einer eigenen Seite, mit ihren Covern.",
+      "Mod-ZIP-Dateien neben den Spielen werden von selbst gefunden und können an NXDock gesendet werden.",
+      "Neue Einstellungen für den Namen und das Cover jedes Spiels in der Sprache der Oberfläche.",
+      "Der eShop-Knopf öffnet ein Menü mit den Regionen, und Menüs öffnen sich an ihrem Platz."
+    ],
+    "fr": [
+      "Jukebox : la musique des jeux sur leur page et sur une page à part, avec leurs jaquettes.",
+      "Les fichiers ZIP de mods à côté des jeux sont trouvés tout seuls et peuvent être envoyés à NXDock.",
+      "Nouveaux réglages pour le nom et la jaquette de chaque jeu dans la langue de l'interface.",
+      "Le bouton eShop ouvre un menu avec les régions, et les menus s'ouvrent à leur place."
+    ],
+    "it": [
+      "Jukebox: la musica dei giochi nella loro pagina e in una pagina dedicata, con le copertine.",
+      "I file ZIP delle mod accanto ai giochi vengono trovati da soli e si possono inviare a NXDock.",
+      "Nuove impostazioni per il nome e la copertina di ogni gioco nella lingua dell'interfaccia.",
+      "Il pulsante eShop apre un menu con le regioni, e i menu si aprono al loro posto."
+    ],
+    "pt": [
+      "Jukebox: a música dos jogos na sua página e numa página própria, com as capas.",
+      "Os ficheiros ZIP de mods junto aos jogos são encontrados sozinhos e podem ser enviados para o NXDock.",
+      "Novas definições para o nome e a capa de cada jogo no idioma da interface.",
+      "O botão da eShop abre um menu com as regiões, e os menus abrem no seu lugar."
+    ],
+    "nl": [
+      "Jukebox: de muziek van de games op hun pagina en op een eigen pagina, met hun covers.",
+      "Mod-ZIP-bestanden naast de games worden vanzelf gevonden en kunnen naar NXDock worden gestuurd.",
+      "Nieuwe instellingen voor de naam en de cover van elk spel in de taal van de interface.",
+      "De eShop-knop opent een menu met de regio's, en menu's openen op hun plek."
+    ],
+    "ru": [
+      "Музыкальный автомат: музыка игр на их странице и на отдельной странице, с обложками.",
+      "ZIP-файлы модов рядом с играми находятся сами и могут быть отправлены в NXDock.",
+      "Новые настройки для названия и обложки каждой игры на языке интерфейса.",
+      "Кнопка eShop открывает меню с регионами, а меню открываются на своём месте."
+    ],
+    "ja": [
+      "ジュークボックス: ゲームの音楽をゲームのページと専用ページで、カバーと一緒に再生できます。",
+      "ゲームの隣にある MOD の ZIP ファイルが自動で見つかり、NXDock に送信できます。",
+      "各ゲームの名前とカバーをインターフェイスの言語で表示する新しい設定。",
+      "eShop ボタンで地域のメニューが開き、メニューは正しい位置に開きます。"
+    ],
+    "ko": [
+      "주크박스: 게임 페이지와 전용 페이지에서 커버와 함께 게임 음악을 들을 수 있습니다.",
+      "게임 옆에 있는 모드 ZIP 파일을 자동으로 찾고 NXDock으로 보낼 수 있습니다.",
+      "각 게임의 이름과 커버를 인터페이스 언어로 표시하는 새 설정.",
+      "eShop 버튼은 지역 메뉴를 열고, 메뉴는 제자리에서 열립니다."
+    ],
+    "zh": [
+      "点唱机：在游戏页面和单独页面中播放游戏音乐，并显示封面。",
+      "游戏旁边的模组 ZIP 文件会被自动找到，并可发送到 NXDock。",
+      "新设置：以界面语言显示每个游戏的名称和封面。",
+      "eShop 按钮会打开地区菜单，菜单也会在正确的位置打开。"
+    ]
+  },
   "2.0.35": {
     "en": [
       "Simplified and Traditional Chinese now show on the game page and in the filter.",

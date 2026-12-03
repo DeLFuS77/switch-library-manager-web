@@ -224,8 +224,16 @@
 		animation: slm-slide-in .3s ease both;
 	}
 
+	// Popper places the menus with transform: the animation uses scale and translate, which add to
+	// it, so a menu opens where it belongs instead of flying from a corner of the page
 	.dropdown-menu.show {
-		animation: slm-pop .16s ease-out both;
+		transform-origin: top center;
+		animation: slm-menu-in .16s ease-out both;
+	}
+
+	.dropdown-menu.show[data-popper-placement^="top"] {
+		transform-origin: bottom center;
+		animation-name: slm-menu-up;
 	}
 
 	.setup-step.is-done .setup-marker {
@@ -282,6 +290,22 @@
 	from {
 		opacity: 0;
 		transform: scale(.92);
+	}
+}
+
+@keyframes slm-menu-in {
+	from {
+		opacity: 0;
+		scale: .97;
+		translate: 0 -4px;
+	}
+}
+
+@keyframes slm-menu-up {
+	from {
+		opacity: 0;
+		scale: .97;
+		translate: 0 4px;
 	}
 }
 

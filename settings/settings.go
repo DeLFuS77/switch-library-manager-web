@@ -29,7 +29,7 @@ const (
 	TITLE_JSON_FILENAME    = "titles.json"
 	VERSIONS_JSON_FILENAME = "versions.json"
 	SLM_VERSION            = "1.4.0"
-	SLM_WEB_VERSION        = "2.0.35"
+	SLM_WEB_VERSION        = "2.0.36"
 	REPOSITORY_OWNER       = "DeLFuS77"
 	// the release where the "Update title data" workflow of this repository publishes the files
 	// it generates; next to each one it publishes the same file compressed (see CompressedFirst)
@@ -330,6 +330,12 @@ type AppSettings struct {
 	// the languages of a game come from the control data of its newest update in the library, else
 	// of the game, when it gives them, instead of the titles database (#218)
 	NacpLanguagesFirst bool `json:"nacp_languages_first,omitempty"`
+	// a game without a name in the interface language in the titles database takes the one of
+	// its own control data in that language, when it gives one (#218)
+	NacpNamesFirst bool `json:"nacp_names_first,omitempty"`
+	// the covers of the store of the interface language instead of the ones of the US store,
+	// when titles.<lang>.json gives one (#218)
+	CoversInLanguage bool `json:"covers_in_language,omitempty"`
 	// the languages of a game are the ones of every store together (titles.regions.json), not the
 	// ones of the store the titles database took it from (#218)
 	MergeRegionLanguages bool `json:"merge_region_languages,omitempty"`

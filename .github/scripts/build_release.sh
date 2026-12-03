@@ -61,6 +61,39 @@ if chosen windows-x64 || chosen windows-arm64; then
 		--original-filename "${name}.exe"
 fi
 
+# vgmstream-cli reads the music of the games for the jukebox (NOTICE.md): the official build of
+# its release, checked against its SHA-256, in a folder "vgmstream" next to the program. Windows
+# on ARM runs the x64 one. There is none for Linux on ARM; the one of macOS needs the libraries
+# of Homebrew, so a Mac uses "brew install vgmstream" instead (internal/jukebox/tools.go).
+vgmstream_version="r2168"
+# the file of the release for a system, and its SHA-256 (a case, as the bash of macOS has no maps)
+vgmstream_zip() {
+	case "$1" in
+	windows-x64 | windows-arm64) echo "vgmstream-win64.zip 692d45070852a35c1fa42726aa3c9de528e44eec925d37d99b1074256b99a229" ;;
+	linux-x64) echo "vgmstream-linux.zip 2dfdfddda68e0e36e62f20dc050a4e45f4bc3318c7efeadf8a063df646d57c84" ;;
+	esac
+}
+add_vgmstream() {
+	local system="$1" folder="$2"
+	local entry
+	entry="$(vgmstream_zip "${system}")"
+	if [ -z "${entry}" ]; then
+		return
+	fi
+	local file sum
+	read -r file sum <<<"${entry}"
+	mkdir -p dist/.vgmstream
+	if [ ! -f "dist/.vgmstream/${file}" ]; then
+		curl -fsSL --retry 3 -o "dist/.vgmstream/${file}" \
+			"https://github.com/vgmstream/vgmstream/releases/download/${vgmstream_version}/${file}"
+	fi
+	echo "${sum}  dist/.vgmstream/${file}" | sha256sum -c -
+	mkdir -p "${folder}/vgmstream"
+	unzip -q -o "dist/.vgmstream/${file}" -d "${folder}/vgmstream"
+	rm -f "${folder}/vgmstream/USAGE.md"
+	chmod +x "${folder}/vgmstream/vgmstream-cli"* || true
+}
+
 for target in "${targets[@]}"; do
 	read -r system goos goarch goarm zigtarget <<<"${target}"
 	if ! chosen "${system}"; then
@@ -98,6 +131,7 @@ for target in "${targets[@]}"; do
 		exit 1
 	fi
 	cp README.md LICENSE NOTICE.md CHANGELOG.md "${folder}/"
+	add_vgmstream "${system}" "${folder}"
 	(
 		cd "${stage}"
 		if [ "${goos}" = "windows" ]; then
@@ -110,6 +144,7 @@ for target in "${targets[@]}"; do
 	rm -rf "${stage}"
 done
 
+rm -rf dist/.vgmstream
 rm -f rsrc_windows_*.syso
 ls -l dist
 cd "${root}"

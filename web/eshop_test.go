@@ -20,6 +20,9 @@ func TestEshopLinks(t *testing.T) {
 	if got := eshopUrl(store("gb", "EN", 70010000012345)); got != "https://ec.nintendo.com/GB/en/titles/70010000012345" {
 		t.Fatalf("the address of a page: %s", got)
 	}
+	if got := eshopUrl(store("KR", "ko", 70010000028303)); got != "https://store.nintendo.co.kr/70010000028303" {
+		t.Fatalf("the store of Korea: %s", got)
+	}
 	stores := []db.EshopStore{store("DE", "de", 70010000000001), store("JP", "ja", 70010000000002), store("US", "en", 70010000000003), store("HK", "zh", 70010000000004)}
 	links := eshopLinks(stores, "JP,EU", "US")
 	if links.Main.Zone != "JP" || links.Main.Flag != "jp" || links.Main.Url != "https://ec.nintendo.com/JP/ja/titles/70010000000002" {
@@ -91,5 +94,27 @@ func TestEshopLinksOnTheGamePage(t *testing.T) {
 	web.router.ServeHTTP(response, httptest.NewRequest("GET", "/title/0100000000010000.html", nil))
 	if page := response.Body.String(); strings.Contains(page, "ec.nintendo.com") || strings.Contains(page, "Traditional Chinese") || !strings.Contains(page, "from the database") {
 		t.Error("without the file: no link, the languages of the database")
+	}
+}
+
+// The covers of the store of a language replace the ones of the US store when they differ.
+func TestCoversOfALanguage(t *testing.T) {
+	title := &db.SwitchTitle{}
+	title.Attributes.Id = "0100000000AB0000"
+	title.Attributes.IconUrl = "https://img.example/us.jpg"
+	switchDB := &db.SwitchTitlesDB{
+		TitlesMap: map[string]*db.SwitchTitle{"0100000000AB0": title},
+		Localized: map[string]map[string]db.LocalizedTitle{"ko": {"0100000000AB0000": {Name: "A", IconUrl: "https://img.example/ko.jpg"}}},
+	}
+	applyCoversOf(switchDB, "")
+	if switchDB.TitlesMap["0100000000AB0"].Attributes.IconUrl != "https://img.example/us.jpg" {
+		t.Fatal("without the setting the cover of the US store stays")
+	}
+	applyCoversOf(switchDB, "ko")
+	if got := switchDB.TitlesMap["0100000000AB0"].Attributes.IconUrl; got != "https://img.example/ko.jpg" {
+		t.Fatalf("the cover of Korea: %s", got)
+	}
+	if title.Attributes.IconUrl != "https://img.example/us.jpg" {
+		t.Fatal("the title read by pages is not changed, a copy is")
 	}
 }

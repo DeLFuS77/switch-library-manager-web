@@ -731,6 +731,8 @@
 						<input type="text" name="ignore_file_types" value="{{range $i, $e := $s.IgnoreFileTypes}}{{if $i}} {{end}}{{$e}}{{end}}">
 						<input type="checkbox" name="nacp_publisher_first" value="true"{{if $s.NacpPublisherFirst}} checked{{end}}>
 						<input type="checkbox" name="nacp_languages_first" value="true"{{if $s.NacpLanguagesFirst}} checked{{end}}>
+						<input type="checkbox" name="nacp_names_first" value="true"{{if $s.NacpNamesFirst}} checked{{end}}>
+						<input type="checkbox" name="covers_in_language" value="true"{{if $s.CoversInLanguage}} checked{{end}}>
 						<input type="checkbox" name="merge_region_languages" value="true"{{if $s.MergeRegionLanguages}} checked{{end}}>
 						<input type="checkbox" name="vault_enabled" value="true"{{if $s.Vault.Enabled}} checked{{end}}>
 						<input type="text" name="vault_user" value="{{$s.Vault.User}}">

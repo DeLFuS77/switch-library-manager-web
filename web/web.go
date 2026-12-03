@@ -7,6 +7,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
+	"github.com/dtrunk90/switch-library-manager-web/internal/jukebox"
 	"github.com/dtrunk90/switch-library-manager-web/internal/launch"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
 	"github.com/dtrunk90/switch-library-manager-web/internal/userdata"
@@ -299,7 +300,13 @@ type Web struct {
 	appSettings    *settings.AppSettings
 	dataFolder     string
 	localDbManager *db.LocalSwitchDBManager
-	sugarLogger    *zap.SugaredLogger
+	// the jukebox of the library (see jukebox.go)
+	jukeboxManager *jukebox.Manager
+	jukeboxOnce    sync.Once
+	// the songs each user likes in the jukebox
+	songStore   *userdata.SongStore
+	songOnce    sync.Once
+	sugarLogger *zap.SugaredLogger
 }
 
 type TitleItem struct {
@@ -907,6 +914,7 @@ func (web *Web) Start() {
 	// the names the games give themselves, for names the titles database has only in another script
 	lookup := web.libraryNacp
 	fileNacp.Store(&lookup)
+	nacpNamesFirst.Store(web.appSettings.NacpNamesFirst)
 	setStartingStep("Opening the local database...")
 	localDbManager, err := db.NewLocalSwitchDBManager(web.dataFolder)
 	if err != nil {
@@ -1004,6 +1012,7 @@ func (web *Web) Start() {
 	web.HandleNx2flow()
 	web.HandleNetSavesPage()
 	web.HandleConsoles()
+	web.HandleJukebox()
 	if !isDemoMode() {
 		web.StartScheduler()
 		web.startTelegramBot()
@@ -1139,6 +1148,7 @@ func (web *Web) loadSavedTitles() *db.SwitchTitlesDB {
 	web.applySwitch2Titles(switchDB)
 	web.applyRegionalTitles(switchDB)
 	switchDB.Localized = web.loadLocalizedTitles(false)
+	web.applyLanguageCovers(switchDB)
 	return switchDB
 }
 
@@ -1367,6 +1377,7 @@ func (web *Web) buildSwitchDb(current *db.SwitchTitlesDB) (*db.SwitchTitlesDB, e
 		web.applyCoverFallbacks(&unchanged)
 		web.applySwitch2Titles(&unchanged)
 		web.applyRegionalTitles(&unchanged)
+		web.applyLanguageCovers(&unchanged)
 		return &unchanged, notDownloaded
 	}
 
@@ -1391,6 +1402,7 @@ func (web *Web) buildSwitchDb(current *db.SwitchTitlesDB) (*db.SwitchTitlesDB, e
 		web.applyCoverFallbacks(switchTitleDB)
 		web.applySwitch2Titles(switchTitleDB)
 		web.applyRegionalTitles(switchTitleDB)
+		web.applyLanguageCovers(switchTitleDB)
 	}
 
 	web.UpdateProgress(3, 4, "Scanning library...")

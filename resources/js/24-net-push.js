@@ -652,6 +652,16 @@ function initNetSend() {
 		const chosen = form.querySelector('[data-nx2flow-files] input:checked');
 		const file = chosen && nx2.files.find(each => each.id === chosen.value);
 		form.querySelector('[data-nx2flow-loose]').hidden = !(file && file.loose);
+		showUnpacked('');
+	};
+	// nx2-flow has the game unpacked already: what Send found, until something else is chosen
+	const showUnpacked = message => {
+		const box = form.querySelector('[data-nx2flow-unpacked]');
+		if (!box) {
+			return;
+		}
+		box.querySelector('[data-nx2flow-unpacked-text]').textContent = message;
+		box.hidden = !message;
 	};
 	const fillNx2 = () => {
 		const choice = form.querySelector('[data-net-target-choice]');
@@ -669,6 +679,7 @@ function initNetSend() {
 		if (!address.value) {
 			address.value = nx2.address;
 		}
+		address.oninput = () => showUnpacked('');
 		const list = form.querySelector('[data-nx2flow-files]');
 		list.replaceChildren(...nx2.files.map((file, i) => {
 			const item = document.createElement('div');
@@ -714,7 +725,7 @@ function initNetSend() {
 			address.focus();
 		}
 	});
-	const sendToNx2 = () => {
+	const sendToNx2 = again => {
 		const address = form.querySelector('[data-nx2flow-address]');
 		const file = form.querySelector('[data-nx2flow-files] input:checked');
 		if (!address.value.trim()) {
@@ -723,11 +734,19 @@ function initNetSend() {
 			return;
 		}
 		showError('');
+		showUnpacked('');
 		const send = form.querySelector('[data-net-send-go]');
+		const anyway = form.querySelector('[data-nx2flow-again]');
 		send.disabled = true;
-		const body = { titleId, fileId: file ? file.value : '', address: address.value.trim(), cover: form.querySelector('[data-nx2flow-cover]').checked };
+		anyway.disabled = true;
+		const body = { titleId, fileId: file ? file.value : '', address: address.value.trim(), cover: form.querySelector('[data-nx2flow-cover]').checked, again: !!again };
 		apiFetch('/api/nx2flow/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 			.then(response => readJSON(response).then(json => {
+				if (response.status === 409 && json.unpacked) {
+					// not an error: the game is on the console already
+					showUnpacked(netErrorMessage(response, json));
+					return;
+				}
 				if (!response.ok) {
 					throw new Error(netErrorMessage(response, json));
 				}
@@ -738,12 +757,14 @@ function initNetSend() {
 			.catch(e => showError(e.message || t('Could not reach the server.')))
 			.finally(() => {
 				send.disabled = false;
+				anyway.disabled = false;
 			});
 	};
+	form.querySelector('[data-nx2flow-again]')?.addEventListener('click', () => sendToNx2(true));
 	form.addEventListener('submit', e => {
 		e.preventDefault();
 		if (target() === 'nx2flow') {
-			sendToNx2();
+			sendToNx2(false);
 			return;
 		}
 		const keyId = form.querySelector('[data-net-send-console]').value;
@@ -793,7 +814,8 @@ document.addEventListener('click', e => {
 });
 
 // Mods on the page of a game: the ZIP files kept in the library for NXDock, uploaded and deleted
-// by a user who may upload files
+// by a user who may upload files, and those the scan found next to the games, which are only
+// listed: the files of the library are never deleted from here
 function initMods() {
 	const section = document.querySelector('[data-mods]');
 	if (!section) {
@@ -827,7 +849,24 @@ function initMods() {
 			size.className = 'text-body-secondary small';
 			size.textContent = formatSize(mod.size);
 			item.append(icon, link, size);
-			if (canUpload) {
+			if (mod.library) {
+				const badge = document.createElement('span');
+				badge.className = 'badge rounded-pill text-bg-secondary';
+				badge.textContent = t('With the game files');
+				if (mod.folder) {
+					badge.title = mod.folder;
+				}
+				item.append(badge);
+			}
+			if (mod.warnings && mod.warnings.length) {
+				const warning = document.createElement('span');
+				warning.className = 'bi bi-exclamation-triangle-fill text-warning';
+				warning.title = mod.warnings.join(' ');
+				warning.setAttribute('role', 'img');
+				warning.setAttribute('aria-label', mod.warnings.join(' '));
+				item.append(warning);
+			}
+			if (canUpload && !mod.library) {
 				const remove = document.createElement('button');
 				remove.type = 'button';
 				remove.className = 'btn btn-sm btn-link text-body-secondary ms-auto';
@@ -888,7 +927,11 @@ function initMods() {
 				if (!response.ok) {
 					throw new Error(netErrorMessage(response, json));
 				}
-				showToast('alert-success', 'bi-check-circle-fill', '', t('The mod %v is in the library.', json.name));
+				if (json.warnings && json.warnings.length) {
+					showToast('alert-warning', 'bi-exclamation-triangle-fill', t('The mod %v is in the library.', json.name), json.warnings.join(' '));
+				} else {
+					showToast('alert-success', 'bi-check-circle-fill', '', t('The mod %v is in the library.', json.name));
+				}
 				load();
 			}))
 			.catch(e => showError(e.message || t('Could not reach the server.')))

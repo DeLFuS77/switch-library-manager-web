@@ -111,6 +111,42 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
 
+The jukebox reads the music of the games with [vgmstream](https://github.com/vgmstream/vgmstream) (`vgmstream-cli`),
+which the releases for Windows and Linux on x64 and the Docker image for amd64 include as its official build, in the
+folder `vgmstream` (Docker: `/usr/local/bin`). It is run as a separate program and is not part of this software.
+Its license:
+
+```
+Copyright (c) 2008-2025 Adam Gashlin, Fastelbja, Ronny Elfert, bnnm,
+                        Christopher Snowhill, NicknineTheEagle, bxaimc,
+                        Thealexbarney, CyberBotX, EdnessP, et al
+
+Portions Copyright (c) 2004-2008, Marko Kreen
+Portions Copyright 2001-2007  jagarl / Kazunori Ueno <jagarl@creator.club.ne.jp>
+Portions Copyright (c) 1998, Justin Frankel/Nullsoft Inc.
+Portions Copyright (C) 2006 Nullsoft, Inc.
+Portions Copyright (c) 2005-2007 Paul Hsieh
+Portions Copyright (C) 2000-2004 Leshade Entis, Entis-soft.
+Portions Public Domain originating with Sun Microsystems
+
+Permission to use, copy, modify, and distribute this software for any
+purpose with or without fee is hereby granted, provided that the above
+copyright notice and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES
+WITH REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF
+MERCHANTABILITY AND FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR
+ANY SPECIAL, DIRECT, INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES
+WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
+ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
+OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
+```
+
+The build of vgmstream for Windows comes with the libraries it uses, each under its own license: FFmpeg (LGPL-2.1 or
+later), mpg123 (LGPL-2.1), libvorbis (BSD), CELT and Speex (BSD). Their sources are at the links of the vgmstream
+project. The Docker image makes the Opus files of the jukebox with `opusenc` of
+[opus-tools](https://opus-codec.org/) (BSD), installed from Alpine Linux.
+
 The interface uses the [Inter](https://github.com/rsms/inter) font, under the SIL Open Font License 1.1.
 
 NSZ compression follows the file format of [nsz](https://github.com/nicoboss/nsz) so other tools can read the files;

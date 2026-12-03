@@ -158,6 +158,19 @@
 	padding-block: .4rem;
 }
 
+// the option under the mouse or the keyboard shows clearly, in the blue of work; the one chosen,
+// a little stronger
+.dropdown-menu {
+	--bs-dropdown-link-hover-bg: rgba(var(--slm-work-rgb), .16);
+	--bs-dropdown-link-hover-color: var(--bs-emphasis-color);
+	--bs-dropdown-link-active-bg: rgba(var(--slm-work-rgb), .3);
+	--bs-dropdown-link-active-color: var(--bs-emphasis-color);
+}
+
+.dropdown-item {
+	transition: background-color .1s;
+}
+
 .verify-choice {
 	display: flex;
 	align-items: flex-start;

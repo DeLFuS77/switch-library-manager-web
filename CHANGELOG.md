@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.0.36
+
+### Fixes
+
+- Menus open in their place, instead of flying in from a corner of the page
+- The Nintendo eShop link of Korea opens its own store. Thanks to @KimPig for reporting it (#218)
+- Send to nx2-flow writes the name of the game in plain letters, so a game with accents no longer stays hidden on the console, and tells when nx2-flow already unpacked a game
+
+### Improvements
+
+- Jukebox: the music of the games on their page, with loops and favorites, and a Jukebox page that plays the games of the Library with their covers. It needs vgmstream, included in the Windows, Linux x64 and Docker amd64 builds (on macOS, `brew install vgmstream`)
+- The Nintendo eShop button opens a menu with the preferred region first (#218)
+- New settings: the name of a game from its files when the database has none in the interface language, and the covers of the store of that language, which arrive with the next update of the title data (#218)
+- Mods: ZIP files of mods next to the games in the library are found on their own and can be sent to NXDock, and uploads are checked with the same rules as NXDock. Thanks to @KimPig for the idea (#220)
+- Send to nx2-flow warns before sending that nx2-flow deletes the NUP once it prepares the game; the original stays in the library
+
 ## 2.0.35
 
 ### Fixes

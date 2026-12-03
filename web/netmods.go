@@ -1,7 +1,6 @@
 package web
 
 import (
-	"archive/zip"
 	"errors"
 	"io"
 	"net/http"
@@ -13,9 +12,12 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
 	"github.com/dtrunk90/switch-library-manager-web/internal/diskfree"
 	"github.com/dtrunk90/switch-library-manager-web/internal/durable"
+	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
+	"github.com/dtrunk90/switch-library-manager-web/internal/modzip"
 	"github.com/gorilla/mux"
 )
 
@@ -29,6 +31,13 @@ import (
 //
 // A name is only the name of a file, ending with .zip: no folders, nothing that leads out of the
 // folder of the game.
+//
+// The ZIP files of mods kept next to the games in the library, which the scan finds (see
+// db.LibraryMod), are listed too, marked as in the library: they are given from where they are,
+// only those the scan found, and never deleted from here. A mod of the data folder with the same
+// name as one of the library is the one listed. Every mod is checked with the rules NXDock
+// follows (see modzip): an upload without a file NXDock would install is refused, one with files
+// left out is kept with a warning.
 
 const (
 	netInstallMods = NET_INSTALL_PREFIX + "mods/"
@@ -50,7 +59,30 @@ var (
 	errNetModSpace = errors.New("Not enough free space in the data folder for this mod.")
 	errNetModRole  = errors.New("Only a user who may upload files adds or deletes mods.")
 	errNetModGone  = errors.New("The mod is no longer there.")
+	// a ZIP without any file NXDock installs
+	errNetModNoFiles   = "The ZIP has no folder romfs, exefs or cheats for this game (atmosphere/contents/{title ID}/romfs/…): it is not a mod NXDock can install."
+	errNetModOtherGame = "The ZIP is a mod for another game (%v)."
+	errNetModMethod    = "The files of the mod are compressed with a method NXDock cannot read: make the ZIP again with Deflate."
 )
+
+// netModWarnings are the texts of the warnings of a mod (see modzip.Result.Warnings).
+var netModWarnings = map[string]string{
+	modzip.WarnOtherGame: "Some files of the ZIP are for another game and are left out.",
+	modzip.WarnMethod:    "Some files of the ZIP are compressed with a method NXDock cannot read and are left out.",
+	modzip.WarnNoFiles:   "No file of the ZIP goes to this game.",
+	modzip.WarnDamaged:   "The file is not a ZIP file that can be read.",
+}
+
+// netModWarningTexts are the warnings of a mod in a language.
+func netModWarningTexts(lang string, warnings []string) []string {
+	texts := []string{}
+	for _, warning := range warnings {
+		if text, ok := netModWarnings[warning]; ok {
+			texts = append(texts, i18n.Translate(lang, text))
+		}
+	}
+	return texts
+}
 
 // netModUploadPattern is the path a mod is uploaded to, and netModApiPattern the one of a mod.
 var (
@@ -96,32 +128,111 @@ type netMod struct {
 	Size  int64  `json:"size"`
 	Url   string `json:"url"`
 	Added int64  `json:"added,omitempty"`
+	// a mod of the library, next to the games: the folder it is in, for the page of the game
+	Library bool   `json:"library,omitempty"`
+	Folder  string `json:"folder,omitempty"`
+	// the issues of a mod of the library, for the page of the game
+	Warnings []string `json:"warnings,omitempty"`
 }
 
-// netMods lists the mods of a game, by name, with the address given under prefix.
-func (web *Web) netMods(titleId string, prefix string) []netMod {
+// netMods lists the mods of a game, by name, with the address given under prefix: those of the
+// data folder and those of the library. For the page of the game (page), the mods of the library
+// tell their folder and their warnings in the language lang.
+func (web *Web) netMods(titleId string, prefix string, page bool, lang string) []netMod {
 	mods := []netMod{}
-	entries, err := os.ReadDir(web.netModFolder(titleId))
-	if err != nil {
-		return mods
+	address := func(name string) string {
+		return prefix + strings.ToUpper(titleId) + "/" + url.PathEscape(name)
 	}
-	for _, entry := range entries {
-		name := entry.Name()
-		if !entry.Type().IsRegular() || netModName(name) != name {
+	taken := map[string]bool{}
+	if entries, err := os.ReadDir(web.netModFolder(titleId)); err == nil {
+		for _, entry := range entries {
+			name := entry.Name()
+			if !entry.Type().IsRegular() || netModName(name) != name {
+				continue
+			}
+			info, err := entry.Info()
+			if err != nil {
+				continue
+			}
+			taken[strings.ToLower(name)] = true
+			mods = append(mods, netMod{Name: name, Size: info.Size(), Added: info.ModTime().Unix(), Url: address(name)})
+		}
+	}
+	for _, mod := range web.libraryMods(titleId) {
+		name := netModName(filepath.Base(mod.Path))
+		// the mod of the data folder of the same name is the one listed
+		if taken[strings.ToLower(name)] {
 			continue
 		}
-		info, err := entry.Info()
-		if err != nil {
-			continue
+		taken[strings.ToLower(name)] = true
+		listed := netMod{Name: name, Size: mod.Size, Added: mod.ModTime, Url: address(name), Library: true}
+		if page {
+			listed.Folder = filepath.Dir(mod.Path)
+			if warnings := netModWarningTexts(lang, mod.Warnings); len(warnings) > 0 {
+				listed.Warnings = warnings
+			}
 		}
-		mods = append(mods, netMod{Name: name, Size: info.Size(), Added: info.ModTime().Unix(),
-			Url: prefix + strings.ToUpper(titleId) + "/" + url.PathEscape(name)})
+		mods = append(mods, listed)
 	}
 	sort.Slice(mods, func(i, j int) bool { return strings.ToLower(mods[i].Name) < strings.ToLower(mods[j].Name) })
 	return mods
 }
 
-// netModFile is the path of a mod of a game by its name, if it is there.
+// libraryMods are the mods of a game the last scan found in the library, whose names can be
+// given to the console, the first one of each name.
+func (web *Web) libraryMods(titleId string) []db.LibraryMod {
+	_, localDB := web.state.get()
+	if localDB == nil {
+		return nil
+	}
+	mods := []db.LibraryMod{}
+	names := map[string]bool{}
+	for _, mod := range localDB.Mods {
+		name := strings.ToLower(netModName(filepath.Base(mod.Path)))
+		if !strings.EqualFold(mod.TitleId, titleId) || name == "" || names[name] {
+			continue
+		}
+		names[name] = true
+		mods = append(mods, mod)
+	}
+	return mods
+}
+
+// netModServed is the path of a mod of a game by its name, if it is there: one of the data
+// folder, or else one the scan found in the library. The path of a mod of the library is the one
+// the scan found, never made from the name asked.
+func (web *Web) netModServed(titleId string, name string) (string, bool) {
+	if path, ok := web.netModFile(titleId, name); ok {
+		return path, true
+	}
+	if netModName(name) != name || web.dataModNamed(titleId, name) {
+		return "", false
+	}
+	for _, mod := range web.libraryMods(titleId) {
+		if netModName(filepath.Base(mod.Path)) != name {
+			continue
+		}
+		if info, err := os.Lstat(mod.Path); err != nil || !info.Mode().IsRegular() {
+			return "", false
+		}
+		return mod.Path, true
+	}
+	return "", false
+}
+
+// dataModNamed tells a mod of the data folder of a game with this name, in any case: it is the
+// one of the name, never a mod of the library.
+func (web *Web) dataModNamed(titleId string, name string) bool {
+	entries, _ := os.ReadDir(web.netModFolder(titleId))
+	for _, entry := range entries {
+		if strings.EqualFold(entry.Name(), name) && netModName(entry.Name()) == entry.Name() {
+			return true
+		}
+	}
+	return false
+}
+
+// netModFile is the path of a mod of the data folder of a game by its name, if it is there.
 func (web *Web) netModFile(titleId string, name string) (string, bool) {
 	if netModName(name) != name {
 		return "", false
@@ -135,7 +246,7 @@ func (web *Web) netModFile(titleId string, name string) (string, bool) {
 
 // serveNetMod gives a mod, with range requests.
 func (web *Web) serveNetMod(w http.ResponseWriter, r *http.Request) {
-	path, ok := web.netModFile(mux.Vars(r)["titleId"], mux.Vars(r)["name"])
+	path, ok := web.netModServed(mux.Vars(r)["titleId"], mux.Vars(r)["name"])
 	if !ok {
 		http.NotFound(w, r)
 		return
@@ -163,7 +274,7 @@ func (web *Web) handleNetModsList(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, web.netMods(mux.Vars(r)["titleId"], netInstallMods))
+	writeJSON(w, http.StatusOK, web.netMods(mux.Vars(r)["titleId"], netInstallMods, false, ""))
 }
 
 // handleNetModsFile gives the console a mod of a game.
@@ -184,7 +295,8 @@ func netModUploader(r *http.Request) bool {
 // handleModsPage gives the page of a game its mods, and whether the user may add them.
 func (web *Web) handleModsPage(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Cache-Control", "no-store")
-	writeJSON(w, http.StatusOK, map[string]any{"mods": web.netMods(mux.Vars(r)["titleId"], netModsApi), "canUpload": netModUploader(r)})
+	writeJSON(w, http.StatusOK, map[string]any{"mods": web.netMods(mux.Vars(r)["titleId"], netModsApi, true, web.requestLanguage(r)),
+		"canUpload": netModUploader(r)})
 }
 
 // handleModUpload keeps a ZIP file uploaded as a mod of a game, in place of one of the same name.
@@ -257,12 +369,20 @@ func (web *Web) handleModUpload(w http.ResponseWriter, r *http.Request) {
 		writeGlobalError(w, http.StatusBadRequest, lang, "The upload was cut short.")
 		return
 	}
-	// only a ZIP file NXDock can open
-	if archive, err := zip.OpenReader(temporary.Name()); err != nil {
-		writeGlobalError(w, http.StatusBadRequest, lang, errNetModZip.Error())
+	// only a ZIP file with files NXDock installs on the game
+	check := modzip.ReadFile(temporary.Name()).Check(titleId)
+	if !check.Valid() {
+		message := i18n.Translate(lang, errNetModNoFiles)
+		switch {
+		case check.Damaged:
+			message = i18n.Translate(lang, errNetModZip.Error())
+		case check.Method > 0:
+			message = i18n.Translate(lang, errNetModMethod)
+		case check.OtherGame > 0:
+			message = i18n.Translatef(lang, errNetModOtherGame, strings.Join(check.OtherTitles, ", "))
+		}
+		writeGlobalError(w, http.StatusBadRequest, lang, message)
 		return
-	} else {
-		archive.Close()
 	}
 	if err := durable.CommitFile(temporary.Name(), filepath.Join(folder, name)); err != nil {
 		web.sugarLogger.Warnf("Mods: %s could not take its name: %v", name, err)
@@ -273,7 +393,7 @@ func (web *Web) handleModUpload(w http.ResponseWriter, r *http.Request) {
 	web.sugarLogger.Infof("Mods: %s uploaded %s for %s (%d bytes)", principal.Name, name, titleId, written)
 	web.activities().Add(activity.Entry{Time: time.Now(), User: principal.Name, Action: activity.ACTION_MOD_UPLOAD,
 		Detail: titleId + ": " + name, IP: clientIp(r)})
-	writeJSON(w, http.StatusOK, map[string]any{"name": name, "size": written})
+	writeJSON(w, http.StatusOK, map[string]any{"name": name, "size": written, "warnings": netModWarningTexts(lang, check.Warnings())})
 }
 
 // handleModDelete deletes a mod of a game.

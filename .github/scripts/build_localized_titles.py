@@ -1,6 +1,9 @@
 """Builds a compact titles.<lang>.json (title ID -> name/description) from titledb regional files.
 
 Usage: build_localized_titles.py SOURCE TARGET [MORE_SOURCES...]
+With BASE_TITLES set to titles.json, a title whose cover in the store differs from the one of
+titles.json (the US store) keeps it as iconUrl, for covers in the language of the interface
+(#218); covers that are the same are left out, to keep the file small.
 A language sold in several stores (Chinese: mainland China, Hong Kong, Taiwan) takes the titles of
 all of them; a title found in several keeps the one of the first store.
 """
@@ -22,7 +25,21 @@ def preference(item):
     return (not entry.get("releaseDate"), store_id)
 
 
-def titles_of(path):
+def base_icons(path):
+    """The cover of each title of titles.json, by upper case title ID."""
+    if not path or not os.path.isfile(path):
+        return {}
+    with open(path, encoding="utf-8") as f:
+        titles = json.load(f)
+    icons = {}
+    for key, entry in titles.items():
+        if isinstance(entry, dict):
+            title_id = (entry.get("id") or key or "").upper()
+            icons[title_id] = (entry.get("iconUrl") or "").strip()
+    return icons
+
+
+def titles_of(path, icons=None):
     with open(path, encoding="utf-8") as f:
         regional = json.load(f)
     titles = {}
@@ -36,13 +53,17 @@ def titles_of(path):
         description = (entry.get("description") or "").strip()
         if description:
             item["description"] = description
+        icon = (entry.get("iconUrl") or "").strip()
+        if icons is not None and icon.startswith("https://") and icon != icons.get(title_id, ""):
+            item["iconUrl"] = icon
         titles[title_id] = item
     return titles
 
 
+icons = base_icons(os.environ.get("BASE_TITLES")) or None
 result = {}
 for path in sources:
-    titles = titles_of(path)
+    titles = titles_of(path, icons)
     added = 0
     for title_id, item in titles.items():
         if title_id not in result:
