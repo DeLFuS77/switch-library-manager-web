@@ -81,6 +81,15 @@ type SwitchTitlesDB struct {
 	// what the stores of every region tell of the titles (titles.regions.json): their languages
 	// together and their pages in the eShop; nil without the file
 	Regions RegionalTitles
+	// the cover and banner of titles.json of the titles given the ones of the store of another
+	// language, by key of TitlesMap: what they get back when the language or the setting changes
+	BaseCovers map[string]BaseCover
+}
+
+// BaseCover is the cover and banner of a title as titles.json has them.
+type BaseCover struct {
+	IconUrl   string
+	BannerUrl string
 }
 
 // EditedTitle is what the user changed of a game by hand; what is empty stays as it was.

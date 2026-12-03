@@ -84,8 +84,8 @@ var Translations = map[string]map[string]string{
 		// languages of the game files or of every region, and the pages in the eShop (#218)
 		"Names from the game files": "Los nombres de los archivos del juego",
 		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "Con tus claves, un juego que la base de datos no tiene con nombre en tu idioma muestra el nombre escrito en sus propios archivos en ese idioma, de su actualización más nueva de tu biblioteca.",
-		"Covers in your language": "Carátulas en tu idioma",
-		"A game shows the cover of the store of your language, when it is not the one of the US store. It changes with the next synchronization.": "Un juego muestra la carátula de la tienda de tu idioma, cuando no es la de la tienda de EE. UU. Cambia con la próxima sincronización.",
+		"Covers and banners in your language": "Carátulas y banners en tu idioma",
+		"A game shows the cover and banner of the store of your language, when they are not the ones of the US store.": "Un juego muestra la carátula y el banner de la tienda de tu idioma, cuando no son los de la tienda de EE. UU.",
 		"Languages from the game files first": "Los idiomas de los archivos del juego primero",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "Con tus claves, un juego muestra los idiomas escritos en los archivos de su actualización más reciente de tu biblioteca, o si no del juego, en vez de los de la base de datos de títulos. El filtro Idioma los sigue.",
 		"Merge the languages of all regions": "Juntar los idiomas de todas las regiones",

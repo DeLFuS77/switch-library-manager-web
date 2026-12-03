@@ -10,8 +10,10 @@ import (
 type LocalizedTitle struct {
 	Name        string `json:"name"`
 	Description string `json:"description,omitempty"`
-	// the cover of the store of the language, when it is not the one of titles.json (#218)
-	IconUrl string `json:"iconUrl,omitempty"`
+	// the cover and banner of the store of the language, when they are not the ones of
+	// titles.json (#218)
+	IconUrl   string `json:"iconUrl,omitempty"`
+	BannerUrl string `json:"bannerUrl,omitempty"`
 }
 
 // LoadLocalizedTitles reads a titles.<lang>.json file: title ID -> name and description.

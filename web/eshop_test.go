@@ -23,6 +23,9 @@ func TestEshopLinks(t *testing.T) {
 	if got := eshopUrl(store("KR", "ko", 70010000028303)); got != "https://store.nintendo.co.kr/70010000028303" {
 		t.Fatalf("the store of Korea: %s", got)
 	}
+	if got := eshopUrl(store("US", "en", 70050000039385)); got != "https://ec.nintendo.com/US/en/aocs/70050000039385" {
+		t.Fatalf("the page of a DLC: %s", got)
+	}
 	stores := []db.EshopStore{store("DE", "de", 70010000000001), store("JP", "ja", 70010000000002), store("US", "en", 70010000000003), store("HK", "zh", 70010000000004)}
 	links := eshopLinks(stores, "JP,EU", "US")
 	if links.Main.Zone != "JP" || links.Main.Flag != "jp" || links.Main.Url != "https://ec.nintendo.com/JP/ja/titles/70010000000002" {

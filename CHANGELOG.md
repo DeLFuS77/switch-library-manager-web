@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Covers in your language: after changing the language or turning the setting off, every game gets the right cover again, without waiting for a synchronization. Thanks to @KimPig for reporting it (#218)
+- The Nintendo eShop links of DLC open their page (#218)
+
+### Improvements
+
+- The setting now changes the banners too, and is called "Covers and banners in your language" (#218)
+
 ## 2.0.36
 
 ### Fixes

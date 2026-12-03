@@ -16,8 +16,8 @@ class LocalizedCoversTest(unittest.TestCase):
             store = os.path.join(folder, "KR.ko.json")
             with open(store, "w", encoding="utf-8") as f:
                 json.dump({
-                    "70010000000001": {"id": "0100000000AB0000", "name": "Game A", "iconUrl": "https://img.example/ko-a.jpg", "releaseDate": 20200101},
-                    "70010000000002": {"id": "0100000000CD0000", "name": "Game B", "iconUrl": "https://img.example/b.jpg", "releaseDate": 20200101},
+                    "70010000000001": {"id": "0100000000AB0000", "name": "Game A", "iconUrl": "https://img.example/ko-a.jpg", "bannerUrl": "https://img.example/ko-a-banner.jpg", "releaseDate": 20200101},
+                    "70010000000002": {"id": "0100000000CD0000", "name": "Game B", "iconUrl": "https://img.example/b.jpg", "bannerUrl": "https://img.example/b-banner.jpg", "releaseDate": 20200101},
                 }, f)
             env = dict(os.environ)
             env.pop("BASE_TITLES", None)
@@ -33,15 +33,18 @@ class LocalizedCoversTest(unittest.TestCase):
 
     def test_covers_that_differ(self):
         result = self.run_script({
-            "1": {"id": "0100000000AB0000", "iconUrl": "https://img.example/us-a.jpg"},
-            "2": {"id": "0100000000CD0000", "iconUrl": "https://img.example/b.jpg"},
+            "1": {"id": "0100000000AB0000", "iconUrl": "https://img.example/us-a.jpg", "bannerUrl": "https://img.example/us-a-banner.jpg"},
+            "2": {"id": "0100000000CD0000", "iconUrl": "https://img.example/b.jpg", "bannerUrl": "https://img.example/b-banner.jpg"},
         })
         self.assertEqual(result["0100000000AB0000"]["iconUrl"], "https://img.example/ko-a.jpg")
+        self.assertEqual(result["0100000000AB0000"]["bannerUrl"], "https://img.example/ko-a-banner.jpg")
         self.assertNotIn("iconUrl", result["0100000000CD0000"])
+        self.assertNotIn("bannerUrl", result["0100000000CD0000"])
 
     def test_no_covers_without_base(self):
         result = self.run_script(None)
         self.assertNotIn("iconUrl", result["0100000000AB0000"])
+        self.assertNotIn("bannerUrl", result["0100000000AB0000"])
 
 
 if __name__ == "__main__":
