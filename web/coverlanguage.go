@@ -1,98 +1,121 @@
 package web
 
 import (
+	"path/filepath"
 	"strings"
+	"sync"
+	"sync/atomic"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
+	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 )
 
-// The covers of the store of the interface language instead of the ones of the US store, with
-// the setting for it (#218). titles.<lang>.json gives the covers that differ.
+// The covers and banners of the store of the language of each page instead of the ones of the
+// US store, with the setting for it (#218). titles.<lang>.json gives the ones that differ; they
+// are chosen when a page is made, like the names, so every language shows its own at once.
 
-// coverLanguage is the language of the covers: the one chosen in Settings, else the first
-// other than English the interface was shown in; "" for the covers of the US store.
-func (web *Web) coverLanguage() string {
+// coversInLanguage is the setting that shows the covers and banners of the store of the
+// language of the page.
+var coversInLanguage atomic.Bool
+
+// pagelessCoverLanguage is the language of the covers where no page asks (the icon of a NUP,
+// installing over the network, the thumbnails made in advance): the one chosen in Settings,
+// else the first other than English the interface was shown in.
+var pagelessCoverLanguage atomic.Value
+
+// languageImages are the file names of the images of the stores of other languages that are
+// in the image cache: a page shows one only once it is there.
+var languageImages = struct {
+	sync.RWMutex
+	names map[string]bool
+}{names: map[string]bool{}}
+
+func noteLanguageImage(url string) {
+	languageImages.Lock()
+	languageImages.names[filepath.Base(url)] = true
+	languageImages.Unlock()
+}
+
+func languageImageReady(url string) bool {
+	languageImages.RLock()
+	defer languageImages.RUnlock()
+	return languageImages.names[filepath.Base(url)]
+}
+
+// noteCoverLanguage keeps the setting and the language of the covers where no page asks.
+func (web *Web) noteCoverLanguage() {
 	settingsObj := settings.ReadSettings(web.dataFolder)
-	if !settingsObj.CoversInLanguage {
+	coversInLanguage.Store(settingsObj.CoversInLanguage)
+	lang := settingsObj.Language
+	if lang == "" {
+		if languages := web.titleLanguages(); len(languages) > 0 {
+			lang = languages[0]
+		}
+	}
+	pagelessCoverLanguage.Store(lang)
+}
+
+func defaultCoverLanguage() string {
+	lang, _ := pagelessCoverLanguage.Load().(string)
+	return lang
+}
+
+// languageImage is the file of the cover (or the banner) of the store of lang of the game of
+// prefix, when the setting is on, the store of that language has its own and it is downloaded;
+// "" otherwise, for the one of the US store.
+func languageImage(switchDB *db.SwitchTitlesDB, prefix string, lang string, banner bool) string {
+	if !coversInLanguage.Load() || switchDB == nil || lang == "" || lang == i18n.DEFAULT_LANGUAGE {
 		return ""
 	}
-	if settingsObj.Language != "" {
-		return settingsObj.Language
+	localized, ok := switchDB.Localized[lang][strings.ToUpper(prefix)+"000"]
+	if !ok {
+		return ""
 	}
-	if languages := web.titleLanguages(); len(languages) > 0 {
-		return languages[0]
+	url := localized.IconUrl
+	if banner {
+		url = localized.BannerUrl
 	}
-	return ""
+	if url == "" || !languageImageReady(url) {
+		return ""
+	}
+	return filepath.Base(url)
 }
 
-// applyLanguageCovers gives the titles the cover and banner of the store of the language of the
-// covers, when titles.<lang>.json has them, and the ones of titles.json back to the others.
-func (web *Web) applyLanguageCovers(switchDB *db.SwitchTitlesDB) {
-	if switchDB == nil {
-		return
+// languageImageUrls are the covers and banners of the stores of the languages in use that the
+// games of the library have and the image cache does not; the ones it has are noted as ready,
+// and noted tells whether there were any.
+func (web *Web) languageImageUrls(switchDB *db.SwitchTitlesDB, localDB *db.LocalSwitchFilesDB) (urls []string, noted bool) {
+	if !coversInLanguage.Load() || switchDB == nil || localDB == nil {
+		return nil, false
 	}
-	applyCoversOf(switchDB, web.coverLanguage())
-}
-
-// applyCoversOf gives each title the cover and banner of the store of lang ("" for the US
-// store). The ones of titles.json are kept in BaseCovers, so another language, or the setting
-// turned off, gets them back also on a database that was given the covers of a language before.
-func applyCoversOf(switchDB *db.SwitchTitlesDB, lang string) {
-	var titles map[string]db.LocalizedTitle
-	if lang != "" {
-		titles = switchDB.Localized[lang]
-	}
-	if len(titles) == 0 && len(switchDB.BaseCovers) == 0 {
-		return
-	}
-	// a new map: the one of the database may be read by pages at the same time
-	base := make(map[string]db.BaseCover, len(switchDB.BaseCovers))
-	for id, title := range switchDB.TitlesMap {
-		original, given := switchDB.BaseCovers[id]
-		if !given {
-			original = db.BaseCover{IconUrl: title.Attributes.IconUrl, BannerUrl: title.Attributes.BannerUrl}
-		}
-		wanted := original
-		if localized, ok := titles[strings.ToUpper(title.Attributes.Id)]; ok {
-			if localized.IconUrl != "" {
-				wanted.IconUrl = localized.IconUrl
-			}
-			if localized.BannerUrl != "" {
-				wanted.BannerUrl = localized.BannerUrl
-			}
-		}
-		if wanted != original {
-			base[id] = original
-		}
-		if wanted.IconUrl == title.Attributes.IconUrl && wanted.BannerUrl == title.Attributes.BannerUrl {
+	seen := map[string]bool{}
+	for _, lang := range web.titleLanguages() {
+		titles := switchDB.Localized[lang]
+		if len(titles) == 0 {
 			continue
 		}
-		// a copy of the title: the one in the map may be read by pages at the same time
-		copied := *title
-		copied.Attributes.IconUrl, copied.Attributes.BannerUrl = wanted.IconUrl, wanted.BannerUrl
-		switchDB.TitlesMap[id] = &copied
-	}
-	switchDB.BaseCovers = base
-}
-
-// applyCoverLanguage gives the titles of the database in use the covers of the language of the
-// covers at once, when the setting or the language changes, without waiting for a synchronization.
-func (web *Web) applyCoverLanguage() {
-	changed := web.state.update(func(current *db.SwitchTitlesDB, _ *db.LocalSwitchFilesDB) *db.SwitchTitlesDB {
-		if current == nil {
-			return nil
+		for prefix, local := range localDB.TitlesMap {
+			if !local.BaseExist {
+				continue
+			}
+			localized, ok := titles[strings.ToUpper(prefix)+"000"]
+			if !ok {
+				continue
+			}
+			for _, url := range []string{localized.IconUrl, localized.BannerUrl} {
+				if url == "" || seen[url] || languageImageReady(url) {
+					continue
+				}
+				seen[url] = true
+				if db.CoverCached(web.dataFolder, url) {
+					noteLanguageImage(url)
+					noted = true
+				} else {
+					urls = append(urls, url)
+				}
+			}
 		}
-		// a copy with its own map, so pages reading the current database are not affected
-		copied := *current
-		copied.TitlesMap = make(map[string]*db.SwitchTitle, len(current.TitlesMap))
-		for id, title := range current.TitlesMap {
-			copied.TitlesMap[id] = title
-		}
-		web.applyLanguageCovers(&copied)
-		return &copied
-	})
-	if changed {
-		web.invalidateDerived()
 	}
+	return urls, noted
 }

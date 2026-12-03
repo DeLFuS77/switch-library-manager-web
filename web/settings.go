@@ -497,9 +497,11 @@ func (web *Web) saveSettings(form *SettingsForm, lang string) SuccessResponse {
 		form.MergeRegionLanguages != before.MergeRegionLanguages || form.NacpNamesFirst != before.NacpNamesFirst {
 		web.applyTitleOverrides()
 	}
-	// the covers and banners of the store of the language, or of the US store again (#218)
-	if form.CoversInLanguage != before.CoversInLanguage || form.Language != before.Language {
-		web.applyCoverLanguage()
+	// the covers and banners of the store of the language of each page, downloaded when the
+	// setting is turned on or the language changes (#218)
+	web.noteCoverLanguage()
+	if form.CoversInLanguage && (!before.CoversInLanguage || form.Language != before.Language) {
+		web.startCoverDownloads()
 	}
 	if form.LowPriority != wasLowPriority {
 		web.applyPriority(form.LowPriority)

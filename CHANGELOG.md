@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Covers and banners in your language follow the language of each page, also with Auto and after changing it on the page, without a synchronization (#218)
+- The Nintendo eShop button is gone from DLC, many of them sold only in packs or expansion passes; the button of the game stays (#218)
+
 ## 2.0.37
 
 ### Fixes

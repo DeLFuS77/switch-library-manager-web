@@ -202,13 +202,32 @@ func editedCover(switchDB *db.SwitchTitlesDB, titleId string) string {
 	return ""
 }
 
-// gameIcon is the file of the cover of a game of the library: the one the user chose, else the
-// one found for it; "" when it has none yet.
+// gameIcon is the file of the cover of a game of the library where no page asks: see
+// gameIconIn, in the language of the covers of Settings.
 func gameIcon(switchDB *db.SwitchTitlesDB, prefix string, local *db.SwitchGameFiles) string {
+	return gameIconIn(switchDB, prefix, local, defaultCoverLanguage())
+}
+
+// gameIconIn is the file of the cover of a game of the library for a page in lang: the one the
+// user chose, else the one of the store of lang (see languageImage), else the one found for it;
+// "" when it has none yet.
+func gameIconIn(switchDB *db.SwitchTitlesDB, prefix string, local *db.SwitchGameFiles, lang string) string {
 	if edited, ok := switchDB.EditedTitle(strings.ToUpper(prefix) + "000"); ok && edited.Cover != "" {
 		return edited.Cover
 	}
+	if image := languageImage(switchDB, prefix, lang, false); image != "" {
+		return image
+	}
 	return local.Icon
+}
+
+// gameBannerIn is the file of the banner of a game of the library for a page in lang: the one of
+// the store of lang (see languageImage), else the one found for it; "" when it has none yet.
+func gameBannerIn(switchDB *db.SwitchTitlesDB, prefix string, local *db.SwitchGameFiles, lang string) string {
+	if image := languageImage(switchDB, prefix, lang, true); image != "" {
+		return image
+	}
+	return local.Banner
 }
 
 func (web *Web) overrideCoverPath(name string) string {

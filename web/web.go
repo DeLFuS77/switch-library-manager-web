@@ -915,6 +915,7 @@ func (web *Web) Start() {
 	lookup := web.libraryNacp
 	fileNacp.Store(&lookup)
 	nacpNamesFirst.Store(web.appSettings.NacpNamesFirst)
+	web.noteCoverLanguage()
 	setStartingStep("Opening the local database...")
 	localDbManager, err := db.NewLocalSwitchDBManager(web.dataFolder)
 	if err != nil {
@@ -1148,7 +1149,6 @@ func (web *Web) loadSavedTitles() *db.SwitchTitlesDB {
 	web.applySwitch2Titles(switchDB)
 	web.applyRegionalTitles(switchDB)
 	switchDB.Localized = web.loadLocalizedTitles(false)
-	web.applyLanguageCovers(switchDB)
 	return switchDB
 }
 
@@ -1377,7 +1377,6 @@ func (web *Web) buildSwitchDb(current *db.SwitchTitlesDB) (*db.SwitchTitlesDB, e
 		web.applyCoverFallbacks(&unchanged)
 		web.applySwitch2Titles(&unchanged)
 		web.applyRegionalTitles(&unchanged)
-		web.applyLanguageCovers(&unchanged)
 		return &unchanged, notDownloaded
 	}
 
@@ -1402,7 +1401,6 @@ func (web *Web) buildSwitchDb(current *db.SwitchTitlesDB) (*db.SwitchTitlesDB, e
 		web.applyCoverFallbacks(switchTitleDB)
 		web.applySwitch2Titles(switchTitleDB)
 		web.applyRegionalTitles(switchTitleDB)
-		web.applyLanguageCovers(switchTitleDB)
 	}
 
 	web.UpdateProgress(3, 4, "Scanning library...")

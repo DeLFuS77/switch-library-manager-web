@@ -187,6 +187,19 @@ func (web *Web) downloadMissingCovers() {
 			need(prefix, banner, false)
 		}
 	}
+	// the covers and banners of the stores of the languages in use (#218): pages take them
+	// once they are in the image cache
+	languageUrls, languageReady := web.languageImageUrls(switchDB, localDB)
+	language := make(map[string]bool, len(languageUrls))
+	for _, url := range languageUrls {
+		language[url] = true
+		if _, ok := waiting[url]; !ok {
+			urls = append(urls, url)
+		}
+	}
+	if languageReady {
+		web.invalidateDerived()
+	}
 	if len(ready) > 0 {
 		web.state.applyCovers(ready)
 	}
@@ -209,7 +222,7 @@ func (web *Web) downloadMissingCovers() {
 	var mutex sync.Mutex
 	batch := map[string]coverUpdate{}
 	lastFlush := time.Now()
-	downloaded := 0
+	downloaded, languageDownloaded := 0, 0
 	flush := func() {
 		if len(batch) > 0 {
 			web.state.applyCovers(batch)
@@ -225,6 +238,10 @@ func (web *Web) downloadMissingCovers() {
 			defer mutex.Unlock()
 			downloaded++
 			web.taskLog().Progress(taskId, downloaded, len(urls), "Downloading covers")
+			if language[url] {
+				noteLanguageImage(url)
+				languageDownloaded++
+			}
 			for _, target := range waiting[url] {
 				update := batch[target.prefix]
 				if target.icon {
@@ -241,6 +258,9 @@ func (web *Web) downloadMissingCovers() {
 	mutex.Lock()
 	flush()
 	mutex.Unlock()
+	if languageDownloaded > 0 {
+		web.invalidateDerived()
+	}
 	web.sugarLogger.Infof("[%d covers downloaded]", downloaded)
 	web.taskLog().SetResult(taskId, 0, downloaded)
 	offline := errors.Is(coversErr, db.ErrNoConnection)

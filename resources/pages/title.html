@@ -477,9 +477,6 @@
 							{{- else}}
 							<span class="chip chip-info"><span class="bi bi-puzzle" aria-hidden="true"></span>{{t "Missing"}}</span>
 							{{- end}}
-							{{- with .EshopUrl}}
-							<a class="btn btn-sm btn-outline-secondary" href="{{.}}" target="_blank" rel="noopener noreferrer" title="{{t "Nintendo eShop"}}"><span class="bi bi-bag" aria-hidden="true"></span><span class="visually-hidden">{{t "Nintendo eShop"}}</span></a>
-							{{- end}}
 							{{- if .File}}
 							<a class="btn btn-sm btn-outline-secondary" href="{{.File.DownloadUrl}}" title="{{t "Download %v" .File.FileName}}"><span class="bi bi-download" aria-hidden="true"></span><span class="visually-hidden">{{t "Download %v" .File.FileName}}</span></a>
 							{{- else if or (not $t.Owned) .ComesOut}}
