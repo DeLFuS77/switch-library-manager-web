@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -50,6 +51,34 @@ type JukeboxStartPageData struct {
 	Songs int
 	// the collections that have games of the folders, with how many
 	Collections []jukeboxCollection
+	// the games looked at whose music the jukebox cannot read, by cause; how many are not looked
+	// at yet (or still being looked at), and how far the look at them has gone
+	NoMusic []jukeboxCause
+	// the same games in the order of their names
+	NoMusicGames []jukeboxNoMusic
+	Unlooked     int
+	Looking      jukebox.Looking
+}
+
+// jukeboxCause is a reason the jukebox cannot read the music of some games, with those games.
+type jukeboxCause struct {
+	// Cause is jukebox.CauseUnknown, jukebox.CauseNoFiles or the kind of package
+	Cause string
+	Games []jukeboxNoMusic
+}
+
+type jukeboxNoMusic struct {
+	Cause string
+	Id    string
+	Name  string
+	Cover string
+	Files []jukeboxFile
+}
+
+type jukeboxFile struct {
+	Ext  string
+	Size int64
+	Note string
 }
 
 type jukeboxCollection struct {
@@ -80,6 +109,10 @@ type jukeboxState struct {
 	Error  string         `json:"error,omitempty"`
 	Audio  string         `json:"audio,omitempty"`
 	Format *jukeboxFormat `json:"format,omitempty"`
+	// More: more songs are still being looked for; Unread: the biggest files of a game whose
+	// music was not found
+	More   bool             `json:"more,omitempty"`
+	Unread []jukebox.Unread `json:"unread,omitempty"`
 }
 
 type jukeboxTrack struct {
@@ -158,7 +191,10 @@ func (web *Web) openJukeboxGame(ctx context.Context, titleID string) (*switchfs.
 }
 
 func jukeboxStateOf(s jukebox.State, titleID string, favorites map[string]bool) jukeboxState {
-	out := jukeboxState{Status: s.Status, Error: s.Error}
+	out := jukeboxState{Status: s.Status, Error: s.Error, More: s.More}
+	if s.Info != nil && s.Status == jukebox.StatusNone {
+		out.Unread = s.Info.Unread
+	}
 	main := -1
 	if cur := s.Info.Current(); cur != nil {
 		main = cur.ID
@@ -188,7 +224,7 @@ func jukeboxStateOf(s jukebox.State, titleID string, favorites map[string]bool) 
 }
 
 func jukeboxTrackOf(t jukebox.Track) jukeboxTrack {
-	file := t.Source.Path
+	file := t.Source.File()
 	if i := strings.LastIndex(file, "/"); i >= 0 {
 		file = file[i+1:]
 	}
@@ -296,8 +332,23 @@ func (web *Web) HandleJukebox() {
 			player.ServeHTTP(w, r)
 			return
 		}
-		web.render(w, r, start, web.jukeboxStartPage(playUser(r)))
+		web.render(w, r, start, web.jukeboxStartPage(playUser(r), web.requestLanguage(r)))
 	}).Methods("GET")
+
+	// the look at the games not looked at yet, to know which have no music: how far it has gone,
+	// and to start it
+	web.router.HandleFunc("/api/jukebox-look", func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost {
+			var ids []string
+			for id := range web.jukeboxBases() {
+				ids = append(ids, id)
+			}
+			sort.Strings(ids)
+			web.jukebox().LookAll(ids)
+		}
+		w.Header().Set("Cache-Control", "no-store")
+		writeJSON(w, http.StatusOK, web.jukebox().Looking())
+	}).Methods("GET", "POST")
 }
 
 // jukeboxBases are the title IDs of the games whose base game is in the folders: the music is read
@@ -315,15 +366,25 @@ func (web *Web) jukeboxBases() map[string]bool {
 }
 
 // jukeboxStartPage counts what there is to listen to.
-func (web *Web) jukeboxStartPage(user string) JukeboxStartPageData {
-	data := JukeboxStartPageData{GlobalPageData: web.globalPageData("jukebox")}
+func (web *Web) jukeboxStartPage(user, lang string) JukeboxStartPageData {
+	data := JukeboxStartPageData{GlobalPageData: web.globalPageData("jukebox"), Looking: web.jukebox().Looking()}
 	bases := web.jukeboxBases()
 	data.Games = len(bases)
+	causes := map[string]string{}
 	for id := range bases {
-		if info := web.jukebox().Info(id); info != nil && info.Current() != nil {
+		info := web.jukebox().Info(id)
+		switch {
+		case info != nil && info.Current() != nil:
 			data.WithMusic++
+		case info == nil || info.More:
+			data.Unlooked++
+		default:
+			if cause := jukebox.NoMusicCause(info); cause != "" {
+				causes[id] = cause
+			}
 		}
 	}
+	data.NoMusic, data.NoMusicGames = web.jukeboxNoMusic(causes, lang)
 	for _, song := range web.songs().All(user) {
 		if bases[song.TitleID] {
 			data.Songs++
@@ -343,6 +404,53 @@ func (web *Web) jukeboxStartPage(user string) JukeboxStartPageData {
 		}
 	}
 	return data
+}
+
+// jukeboxNoMusic groups the games without music by cause, the most common first, each in the order
+// of their names.
+func (web *Web) jukeboxNoMusic(causes map[string]string, lang string) ([]jukeboxCause, []jukeboxNoMusic) {
+	if len(causes) == 0 {
+		return nil, nil
+	}
+	all := TitleItemFilter{WithMissing: "0"}
+	all.Normalize()
+	all.Page, all.PerPage = 1, math.MaxInt32
+	items, _, _ := web.getLibraryWithFacets(&all, lang)
+	byCause := map[string]*jukeboxCause{}
+	var out []*jukeboxCause
+	var games []jukeboxNoMusic
+	for _, item := range items {
+		id := strings.ToUpper(item.Id)
+		cause, ok := causes[id]
+		if !ok {
+			continue
+		}
+		delete(causes, id)
+		group := byCause[cause]
+		if group == nil {
+			group = &jukeboxCause{Cause: cause}
+			byCause[cause] = group
+			out = append(out, group)
+		}
+		game := jukeboxNoMusic{Cause: cause, Id: id, Name: item.Name, Cover: item.ImageUrl}
+		if info := web.jukebox().Info(id); info != nil {
+			for _, u := range info.Unread {
+				game.Files = append(game.Files, jukeboxFile{Ext: u.Ext, Size: int64(u.Size), Note: u.Note})
+			}
+		}
+		group.Games = append(group.Games, game)
+		games = append(games, game)
+	}
+	sort.SliceStable(out, func(i, j int) bool { return len(out[i].Games) > len(out[j].Games) })
+	groups := make([]jukeboxCause, len(out))
+	for i, g := range out {
+		groups[i] = *g
+		sort.SliceStable(groups[i].Games, func(a, b int) bool {
+			return strings.ToLower(groups[i].Games[a].Name) < strings.ToLower(groups[i].Games[b].Name)
+		})
+	}
+	sort.SliceStable(games, func(a, b int) bool { return strings.ToLower(games[a].Name) < strings.ToLower(games[b].Name) })
+	return groups, games
 }
 
 // jukeboxPage lists the games of a list of the Library that are in it, in its order, and the songs

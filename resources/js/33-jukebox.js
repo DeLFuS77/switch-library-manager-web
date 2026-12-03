@@ -383,10 +383,16 @@ function initJukeboxTitle() {
 			}
 			paint();
 			prepareNext();
+			watchMore(state);
 			return;
 		}
 		const text = panel.querySelector('[data-jukebox-none-text]');
 		const help = panel.querySelector('[data-jukebox-none-help]');
+		// the biggest files of the game: they tell which package the jukebox does not read yet
+		const files = (state.unread || []).map(u => u.ext + ' · ' + formatSize(u.size) + (u.note ? ' · ' + u.note : '')).join('; ');
+		if (state.status === 'none' && files) {
+			help.textContent = t('Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.') + ' ' + t('Biggest files of the game: %v', files);
+		}
 		if (state.status === 'off') {
 			text.textContent = t('The jukebox is not available');
 			help.textContent = t('It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.');
@@ -395,6 +401,39 @@ function initJukeboxTitle() {
 			help.textContent = state.error || '';
 		}
 		showOnly(none);
+	};
+
+	// while the server looks at more of the game, the lists grow: asked again every few seconds,
+	// the song playing stays as it is
+	const moreHint = panel.querySelector('[data-jukebox-more]');
+	let moreTimer = 0;
+	const watchMore = state => {
+		clearTimeout(moreTimer);
+		moreHint.hidden = !state.more;
+		if (!state.more) {
+			return;
+		}
+		moreTimer = setTimeout(async () => {
+			let next;
+			try {
+				next = await jukeboxState(id, -1, false);
+			} catch {
+				watchMore(state);
+				return;
+			}
+			if (playing && next.songs) {
+				const playingId = playing.state.track.id;
+				takeLists(next);
+				const index = lists[playing.list].findIndex(track => track.id === playingId);
+				if (index >= 0) {
+					playing.index = index;
+				}
+				const list = lists[playing.list];
+				which.textContent = repeatOne ? t('Track %v of %v · loops this one', playing.index + 1, list.length) : t('Track %v of %v · plays them in order', playing.index + 1, list.length);
+				paint();
+			}
+			watchMore(next);
+		}, 5000);
 	};
 
 	const load = async autoplay => {
@@ -976,8 +1015,90 @@ function initJukeboxStart() {
 	}
 }
 
+// The games without music, on the page of the jukebox: the card opens their list, grouped by cause
+// or by game; the games not looked at yet can be looked at, one after another, and the page comes
+// back with what was found.
+function initJukeboxNoMusic() {
+	const section = document.querySelector('[data-jukebox-nomusic]');
+	const open = document.querySelector('[data-jukebox-nomusic-open]');
+	if (!section || !open) {
+		return;
+	}
+	const KEY = 'slm-jukebox-nomusic';
+	const show = on => {
+		section.hidden = !on;
+		open.setAttribute('aria-expanded', String(on));
+		sessionStorage.setItem(KEY, on ? '1' : '');
+	};
+	open.addEventListener('click', () => {
+		show(section.hidden);
+		if (!section.hidden) {
+			section.scrollIntoView({ block: 'nearest', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+		}
+	});
+	const by = section.querySelector('[data-jukebox-nomusic-by]');
+	if (by) {
+		by.addEventListener('click', event => {
+			const button = event.target.closest('button[data-value]');
+			if (!button) {
+				return;
+			}
+			by.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+			section.querySelectorAll('[data-jukebox-nomusic-list]').forEach(list => {
+				list.hidden = list.dataset.jukeboxNomusicList !== button.dataset.value;
+			});
+		});
+	}
+	const look = section.querySelector('[data-jukebox-look]');
+	const text = look && look.querySelector('[data-jukebox-look-text]');
+	const spin = look && look.querySelector('[data-jukebox-look-spin]');
+	const start = look && look.querySelector('[data-jukebox-look-start]');
+	const watch = async () => {
+		for (;;) {
+			let state;
+			try {
+				const response = await fetch('/api/jukebox-look', { headers: { Accept: 'application/json' } });
+				state = await response.json();
+			} catch {
+				return;
+			}
+			if (!state.running) {
+				sessionStorage.setItem(KEY, '1');
+				window.location.reload();
+				return;
+			}
+			text.textContent = t('Looking at %v of %v games…', state.done.toLocaleString(document.documentElement.lang || undefined), state.total.toLocaleString(document.documentElement.lang || undefined));
+			await new Promise(resolve => setTimeout(resolve, 3000));
+		}
+	};
+	if (start) {
+		start.addEventListener('click', async () => {
+			start.hidden = true;
+			spin.hidden = false;
+			try {
+				const response = await fetch('/api/jukebox-look', { method: 'POST', headers: { Accept: 'application/json' } });
+				const state = await response.json();
+				if (!state.running) {
+					window.location.reload();
+					return;
+				}
+			} catch {
+				start.hidden = false;
+				spin.hidden = true;
+				return;
+			}
+			watch();
+		});
+	}
+	if (look && look.dataset.running === 'true') {
+		watch();
+	}
+	show(sessionStorage.getItem(KEY) === '1');
+}
+
 function initJukebox() {
 	initJukeboxTitle();
 	initJukeboxPage();
 	initJukeboxStart();
+	initJukeboxNoMusic();
 }

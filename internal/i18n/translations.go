@@ -4,6 +4,21 @@ package i18n
 // Translate() calls and in web.js; "%v" placeholders are kept in the translation.
 var Translations = map[string]map[string]string{
 	"es": {
+		"Without music":                   "Sin música",
+		"%v games · %v not looked at yet": "%v juegos · %v sin mirar",
+		"Games without music":             "Juegos sin música",
+		"Games whose music is kept in a way the jukebox cannot read yet, with the cause and their biggest files, to know which format is missing. Nothing is wrong with the games.": "Juegos cuya música está guardada de una forma que el jukebox aún no sabe leer, con la causa y sus archivos más grandes, para saber qué formato falta. Los juegos no tienen ningún problema.",
+		"Group":                      "Agrupar",
+		"By cause":                   "Por causa",
+		"By game":                    "Por juego",
+		"Unknown format":             "Formato desconocido",
+		"No files of its own":        "Sin archivos propios",
+		"Looking at %v of %v games…": "Mirando %v de %v juegos…",
+		"%v games not looked at yet: whether a game has music is known once it is looked at.": "%v juegos aún sin mirar: solo se sabe si un juego tiene música cuando se ha mirado.",
+		"Look at them": "Mirarlos",
+		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "Su música está guardada de una forma que el jukebox aún no sabe leer. Al juego no le pasa nada.",
+		"Biggest files of the game: %v":                                         "Archivos más grandes del juego: %v",
+		"Looking for more songs in the game…":                                   "Buscando más canciones en el juego…",
 		"The music of your games, with their covers. Choose what to listen to.": "La música de tus juegos, con sus carátulas. Elige qué escuchar.",
 		"All my games":                      "Todos mis juegos",
 		"%v games · %v with music":          "%v juegos · %v con música",
@@ -53,10 +68,9 @@ var Translations = map[string]map[string]string{
 		"Play soundtrack":                   "Escuchar la banda sonora",
 		"Finding the soundtrack…":           "Buscando la banda sonora…",
 		"No music we can read in this game": "No hay música que podamos leer en este juego",
-		"Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game.": "Su música está guardada de una forma que el jukebox aún no sabe leer (Unreal, paquetes de Unity y otras). Al juego no le pasa nada.",
-		"Format: %v (%v).":              "Formato: %v (%v).",
-		"From the file %v of the game.": "Del archivo %v del juego.",
-		"In the order of the list":      "En el orden de la lista",
+		"Format: %v (%v).":                  "Formato: %v (%v).",
+		"From the file %v of the game.":     "Del archivo %v del juego.",
+		"In the order of the list":          "En el orden de la lista",
 		"It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.": "Necesita vgmstream-cli junto a SLMW, y prod.keys, para leer la música de los juegos.",
 		"No music we can read in these games":                                                 "No hay música que podamos leer en estos juegos",
 		"No music we can read in this game: next one":                                         "No hay música que podamos leer en este juego: al siguiente",
@@ -2935,4 +2949,6 @@ var JSTexts = []string{
 	// the jukebox (33-jukebox.js)
 	"Format: %v (%v).", "From the file %v of the game.", "In the order of the list", "It needs vgmstream-cli next to SLMW, and prod.keys, to read the music of the games.", "No music we can read in these games", "No music we can read in this game: next one", "Preparing the music…", "Press play to start", "Shuffle on", "Soundtrack", "The jukebox is not available", "The music of this game could not be read", "Jukebox",
 	"Each song loops twice and then the next one plays. Turn on ⟲ to keep one song looping.", "Play %v", "Prepared when it plays", "main", "Show %v short sounds", "Hide the short sounds", "Track %v of %v · loops this one", "Track %v of %v · plays them in order", "song %v of %v", "Added to your favorite songs", "Removed from your favorite songs", "You have no favorite songs among these games yet", "Ready", "loop", "Favorite song",
+	"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.", "Biggest files of the game: %v",
+	"Looking at %v of %v games…",
 }

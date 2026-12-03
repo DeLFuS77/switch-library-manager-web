@@ -120,7 +120,7 @@
 							</div>
 							<div class="jukebox-none" data-hover-help data-jukebox-none hidden>
 								<span class="help-name"><span class="bi bi-volume-mute me-1" aria-hidden="true"></span><span data-jukebox-none-text>{{t "No music we can read in this game"}}</span></span>
-								<div class="form-text" data-jukebox-none-help>{{t "Its music is packed in a way the jukebox cannot read yet (Unreal, Unity bundles and others). Nothing is wrong with the game."}}</div>
+								<div class="form-text" data-jukebox-none-help>{{t "Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game."}}</div>
 							</div>
 							<div class="jukebox-mini" data-jukebox-mini hidden>
 								<button type="button" class="jukebox-pp" data-jukebox-mini-play title="{{t "Play or pause"}}"><span class="bi bi-play-fill" aria-hidden="true"></span><span class="visually-hidden">{{t "Play or pause"}}</span></button>
@@ -138,6 +138,7 @@
 								<div class="jukebox-mini-time" data-jukebox-mini-time>0:00</div>
 							</div>
 							<ol class="jukebox-tracks" data-jukebox-tracks aria-label="{{t "Songs"}}" hidden></ol>
+							<p class="form-text mb-1 jukebox-more" role="status" data-jukebox-more hidden><span class="jukebox-spin is-small" aria-hidden="true"></span>{{t "Looking for more songs in the game…"}}</p>
 							<button type="button" class="btn btn-link btn-sm p-0 jukebox-sounds" data-jukebox-sounds hidden></button>
 							<ol class="jukebox-tracks is-sounds" data-jukebox-sound-list aria-label="{{t "Short sounds"}}" hidden></ol>
 							<audio data-jukebox-mini-audio preload="none"></audio>

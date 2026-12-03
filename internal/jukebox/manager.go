@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
@@ -34,10 +35,17 @@ type Info struct {
 	Error   string    `json:"error,omitempty"`
 	Scanned time.Time `json:"scanned"`
 	Format  int       `json:"format"`
+	// More: there are sources still to look at; Probed: how many were looked at; Copied: the
+	// bytes written for vgmstream
+	More   bool   `json:"more,omitempty"`
+	Probed int    `json:"probed,omitempty"`
+	Copied uint64 `json:"copied,omitempty"`
+	// Unread: the biggest files of a game whose music was not found
+	Unread []Unread `json:"unread,omitempty"`
 }
 
-// the format of info.json: a new one makes the games be looked at again
-const infoFormat = 2
+// the format of info.json and sources.json: a new one makes the games be looked at again
+const infoFormat = 3
 
 // Current is the track played: the chosen one, or the best.
 func (i *Info) Current() *Track {
@@ -105,6 +113,8 @@ type State struct {
 	Error  string `json:"error,omitempty"`
 	// Ready are the IDs of the tracks of the game that are in the cache
 	Ready map[int]bool `json:"-"`
+	// More: the game is still being looked at for more tracks
+	More bool `json:"-"`
 }
 
 // Opener opens the RomFS of the base game of a title ID in the library.
@@ -124,6 +134,10 @@ type Manager struct {
 	mu   sync.Mutex
 	jobs map[string]context.CancelFunc
 	sem  chan struct{}
+	// waiting counts the jobs waiting for their turn: the longer look of a game gives them way
+	waiting atomic.Int32
+	// looking: the look at the games not looked at yet (LookAll)
+	looking Looking
 }
 
 // NewManager keeps its cache in dir, up to limit bytes of tracks.
@@ -162,6 +176,36 @@ func (m *Manager) writeInfo(i *Info) error {
 	return os.Rename(tmp, filepath.Join(m.gameDir(i.TitleID), "info.json"))
 }
 
+// the sources of a game, kept for the longer look
+type sourceList struct {
+	Format  int      `json:"format"`
+	Sources []Source `json:"sources"`
+}
+
+func (m *Manager) readSources(titleID string) []Source {
+	b, err := os.ReadFile(filepath.Join(m.gameDir(titleID), "sources.json"))
+	if err != nil {
+		return nil
+	}
+	var l sourceList
+	if json.Unmarshal(b, &l) != nil || l.Format != infoFormat {
+		return nil
+	}
+	return l.Sources
+}
+
+func (m *Manager) writeSources(titleID string, sources []Source) error {
+	if err := os.MkdirAll(m.gameDir(titleID), 0o755); err != nil {
+		return err
+	}
+	b, _ := json.Marshal(sourceList{Format: infoFormat, Sources: sources})
+	tmp := filepath.Join(m.gameDir(titleID), "sources.json.tmp")
+	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(tmp, filepath.Join(m.gameDir(titleID), "sources.json"))
+}
+
 // audioFile is the file of a track in the cache, if it is there.
 func (m *Manager) audioFile(titleID string, t *Track) string {
 	for _, ext := range []string{".opus", ".wav"} {
@@ -198,11 +242,18 @@ func (m *Manager) Get(titleID string, trackID int, start bool) State {
 		return State{Status: StatusOff}
 	}
 	info := m.readInfo(titleID)
+	if info != nil && info.More && start {
+		// the longer look stopped with the program: it goes on
+		m.startMore(titleID)
+	}
 	if info != nil {
 		if info.Error != "" {
 			return State{Status: StatusError, Info: info, Error: info.Error}
 		}
 		if info.Current() == nil {
+			if info.More {
+				return State{Status: StatusWorking, Info: info, More: true}
+			}
 			return State{Status: StatusNone, Info: info}
 		}
 		t := info.Track(trackID)
@@ -213,7 +264,7 @@ func (m *Manager) Get(titleID string, trackID int, start bool) State {
 		if p := m.audioFile(titleID, t); p != "" {
 			now := time.Now()
 			os.Chtimes(p, now, now) // played: the last to go
-			return State{Status: StatusReady, Info: info, Track: t, Audio: p, Ready: m.ready(titleID, info)}
+			return State{Status: StatusReady, Info: info, Track: t, Audio: p, Ready: m.ready(titleID, info), More: info.More}
 		}
 	}
 	key := jobKey(titleID, trackID)
@@ -229,6 +280,7 @@ func (m *Manager) Get(titleID string, trackID int, start bool) State {
 	state := State{Status: StatusIdle, Info: info, Ready: m.ready(titleID, info)}
 	if info != nil {
 		state.Track = info.Track(trackID)
+		state.More = info.More
 	}
 	if running || scanning || start {
 		state.Status = StatusWorking
@@ -262,9 +314,12 @@ func (m *Manager) startJob(titleID string, trackID int) {
 			delete(m.jobs, key)
 			m.mu.Unlock()
 		}()
+		m.waiting.Add(1)
 		select {
 		case m.sem <- struct{}{}:
+			m.waiting.Add(-1)
 		case <-ctx.Done():
+			m.waiting.Add(-1)
 			return
 		}
 		defer func() { <-m.sem }()
@@ -304,7 +359,14 @@ func (m *Manager) work(ctx context.Context, titleID string, trackID int) {
 	}
 	defer g.Close()
 	if info == nil {
-		tracks, err := Scan(ctx, g, tools, work)
+		sources := gameSources(g)
+		start := time.Now()
+		var copied uint64
+		// a short look first, so the music plays soon; the longer one comes after
+		tracks, next, err := probe(ctx, g, tools, work, sources, 0, &copied, maxProbeBytes, func(next, songs int) bool {
+			spent := time.Since(start)
+			return spent > quickMaxTime || songs > 0 && (next >= quickProbes || spent > quickTime)
+		})
 		if err != nil {
 			return
 		}
@@ -313,10 +375,29 @@ func (m *Manager) work(ctx context.Context, titleID string, trackID int) {
 		for _, p := range old {
 			os.Remove(p)
 		}
-		info = &Info{TitleID: titleID, Tracks: tracks, Chosen: -1, Scanned: time.Now(), Format: infoFormat}
+		info = &Info{TitleID: titleID, Tracks: addTracks(nil, tracks), Chosen: -1, Scanned: time.Now(), Format: infoFormat,
+			Probed: next, Copied: copied, More: next < len(sources) && next < maxProbed}
+		// the track it plays first stays the same while more are found
+		if cur := info.Current(); cur != nil {
+			info.Chosen = cur.ID
+		}
+		if !info.More && len(info.Tracks) == 0 {
+			info.Unread = unreadFiles(g.Files(), g)
+		}
+		if info.More {
+			if err := m.writeSources(titleID, sources); err != nil {
+				info.More = false
+			}
+		}
 		if err := m.writeInfo(info); err != nil {
 			return
 		}
+		if info.More {
+			m.startMore(titleID)
+		}
+	}
+	if trackID == lookOnly {
+		return
 	}
 	cur := info.Track(trackID)
 	if cur == nil || m.audioFile(titleID, cur) != "" {
@@ -340,6 +421,110 @@ func (m *Manager) work(ctx context.Context, titleID string, trackID int) {
 		return
 	}
 	m.trim()
+}
+
+// startMore looks at the rest of the sources of a game, a little at a time, giving way to the other
+// jobs.
+func (m *Manager) startMore(titleID string) {
+	key := jobKey(titleID, -2)
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Minute)
+	m.mu.Lock()
+	if _, ok := m.jobs[key]; ok {
+		m.mu.Unlock()
+		cancel()
+		return
+	}
+	m.jobs[key] = cancel
+	m.mu.Unlock()
+	go func() {
+		defer func() {
+			cancel()
+			m.mu.Lock()
+			delete(m.jobs, key)
+			m.mu.Unlock()
+		}()
+		for {
+			select {
+			case m.sem <- struct{}{}:
+			case <-ctx.Done():
+				return
+			}
+			for m.Busy != nil && m.Busy() && ctx.Err() == nil {
+				select {
+				case <-time.After(5 * time.Second):
+				case <-ctx.Done():
+				}
+			}
+			done := ctx.Err() != nil || m.more(ctx, titleID)
+			<-m.sem
+			if done {
+				return
+			}
+			// the others first
+			select {
+			case <-time.After(2 * time.Second):
+			case <-ctx.Done():
+				return
+			}
+		}
+	}()
+}
+
+// more looks at more sources of a game, for a while or until another job waits; it tells whether
+// the game is done.
+func (m *Manager) more(ctx context.Context, titleID string) bool {
+	info := m.readInfo(titleID)
+	if info == nil || !info.More || info.Error != "" {
+		return true
+	}
+	sources := m.readSources(titleID)
+	if sources == nil {
+		return true
+	}
+	if err := os.MkdirAll(m.dir, 0o755); err != nil {
+		return true
+	}
+	work, err := os.MkdirTemp(m.dir, ".work-")
+	if err != nil {
+		return true
+	}
+	defer os.RemoveAll(work)
+	g, err := m.open(ctx, titleID)
+	if err != nil {
+		return true
+	}
+	defer g.Close()
+	start := time.Now()
+	copied := info.Copied
+	tracks, next, err := probe(ctx, g, m.tools(), work, sources, info.Probed, &copied, deepBytes, func(next, _ int) bool {
+		return next >= maxProbed || m.waiting.Load() > 0 || time.Since(start) > 20*time.Second
+	})
+	if err != nil {
+		return true
+	}
+	// read again: the game may have been forgotten meanwhile
+	info = m.readInfo(titleID)
+	if info == nil {
+		return true
+	}
+	info.Tracks = addTracks(info.Tracks, tracks)
+	if info.Chosen < 0 {
+		if cur := info.Current(); cur != nil {
+			info.Chosen = cur.ID
+		}
+	}
+	info.Probed, info.Copied = next, copied
+	info.More = next < len(sources) && next < maxProbed && copied < deepBytes
+	if !info.More && len(info.Tracks) == 0 {
+		info.Unread = unreadFiles(g.Files(), g)
+	}
+	if m.writeInfo(info) != nil {
+		return true
+	}
+	if !info.More {
+		os.Remove(filepath.Join(m.gameDir(titleID), "sources.json"))
+	}
+	return !info.More
 }
 
 // trim removes the oldest played tracks while the cache is over its limit.
