@@ -595,7 +595,11 @@ function initJukeboxPage() {
 	const at = k => items()[order[((k % order.length) + order.length) % order.length]];
 	// the game at a place of the order, in either mode
 	const gameAt = k => (mode === 'fav' ? gameById.get(at(k)?.game) : at(k));
-	const coverOf = game => game?.cover || '/resources/static/noimage.png';
+	// a cover of the app or of the cover server only, never another kind of address
+	const coverOf = game => {
+		const cover = String(game?.cover || '');
+		return /^(\/(?!\/)|https:\/\/)/.test(cover) && !cover.includes('\\') ? cover : '/resources/static/noimage.png';
+	};
 	// how many songs of a game play before the next game
 	const songsOf = state => {
 		const all = state?.songs?.length || 0;
