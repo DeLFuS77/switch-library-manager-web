@@ -80,6 +80,8 @@ func init() {
 		"The jukebox is not available":                                                        "ジュークボックスは利用できません",
 		"The music of this game could not be read":                                            "このゲームの音楽を読み取れませんでした",
 		// languages of the game files or of every region, and the pages in the eShop (#218)
+		"Names from the game files": "ゲームのファイルの名前",
+		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "キーがあれば、タイトルデータベースにあなたの言語の名前がないゲームは、ライブラリにある最新のアップデートから、その言語でゲーム自身のファイルに書かれた名前を表示します。",
 		"Languages from the game files first": "ゲームのファイルの言語を優先",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "キーがあれば、タイトルデータベースのものではなく、ライブラリにある最新のアップデートのファイル（なければゲームのファイル）に書かれた言語を表示します。言語の絞り込みもこれに従います。",
 		"Merge the languages of all regions": "すべての地域の言語をまとめる",

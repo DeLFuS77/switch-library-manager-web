@@ -28,7 +28,11 @@ type EshopLinks struct {
 }
 
 // eshopUrl is the page of a title in a store: https://ec.nintendo.com/GB/en/titles/70010000012345.
+// Korea has a store of its own: https://store.nintendo.co.kr/70010000012345.
 func eshopUrl(store db.EshopStore) string {
+	if store.Country() == "KR" {
+		return "https://store.nintendo.co.kr/" + strconv.FormatUint(store.NsuId, 10)
+	}
 	return "https://ec.nintendo.com/" + store.Country() + "/" + store.Language() + "/titles/" +
 		strconv.FormatUint(store.NsuId, 10)
 }

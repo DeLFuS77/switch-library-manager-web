@@ -914,6 +914,7 @@ func (web *Web) Start() {
 	// the names the games give themselves, for names the titles database has only in another script
 	lookup := web.libraryNacp
 	fileNacp.Store(&lookup)
+	nacpNamesFirst.Store(web.appSettings.NacpNamesFirst)
 	setStartingStep("Opening the local database...")
 	localDbManager, err := db.NewLocalSwitchDBManager(web.dataFolder)
 	if err != nil {

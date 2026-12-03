@@ -80,6 +80,8 @@ func init() {
 		"The jukebox is not available":                                                        "Il jukebox non è disponibile",
 		"The music of this game could not be read":                                            "Non è stato possibile leggere la musica di questo gioco",
 		// languages of the game files or of every region, and the pages in the eShop (#218)
+		"Names from the game files": "I nomi dai file del gioco",
+		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "Con le tue chiavi, un gioco senza nome nella tua lingua nel database dei titoli mostra il nome scritto nei suoi file in quella lingua, dal suo aggiornamento più recente nella tua libreria.",
 		"Languages from the game files first": "Prima le lingue dei file del gioco",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "Con le tue chiavi, un gioco mostra le lingue scritte nei file del suo aggiornamento più recente nella tua libreria, altrimenti in quelli del gioco, invece di quelle del database dei titoli. Il filtro Lingua le segue.",
 		"Merge the languages of all regions": "Unisci le lingue di tutte le regioni",

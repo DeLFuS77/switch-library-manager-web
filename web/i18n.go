@@ -132,10 +132,19 @@ func (web *Web) requestLanguage(r *http.Request) string {
 // titles database has no translation. A fallback in a script of another language (the
 // Japanese name of a game the database knows from the Japanese store only) gives way to the
 // name the game gives itself in the interface language or in English, when it has one, and
-// so does a placeholder such as "-".
+// so does a placeholder such as "-". With the setting of the names of the game files, any name
+// missing in the interface language gives way to the one the game gives itself in it.
 func titleName(switchDB *db.SwitchTitlesDB, lang string, titleId string, fallback string) string {
 	if localized, ok := switchDB.LocalizedTitle(lang, titleId); ok && usableName(localized.Name) {
 		return localized.Name
+	}
+	// the database has no name in this language: the one the game gives itself in it (#218)
+	if nacpNamesFirst.Load() {
+		if lookup := fileNacp.Load(); lookup != nil {
+			if name := nacpNameInLanguage((*lookup)(titleId), lang); name != "" {
+				return name
+			}
+		}
 	}
 	// a placeholder such as "-" gives way too
 	if !fitsLanguage(lang, fallback) || (fallback != "" && !usableName(fallback)) {

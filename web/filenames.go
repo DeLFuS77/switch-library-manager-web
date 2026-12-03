@@ -33,6 +33,9 @@ var nacpLanguages = map[string][]string{
 	"pt": {"Portuguese", "BrazilianPortuguese"},
 	"nl": {"Dutch"},
 	"ru": {"Russian"},
+	"ja": {"Japanese"},
+	"ko": {"Korean"},
+	"zh": {"Chinese", "Taiwanese"},
 }
 
 // nacpName is the name a game gives itself in the interface language, else in English, if
@@ -48,6 +51,24 @@ func nacpName(nacp *switchfs.Nacp, lang string) string {
 	}
 	return ""
 }
+
+// nacpNameInLanguage is the name a game gives itself in the interface language only, without
+// English, or "".
+func nacpNameInLanguage(nacp *switchfs.Nacp, lang string) string {
+	if nacp == nil || lang == "en" {
+		return ""
+	}
+	for _, language := range nacpLanguages[lang] {
+		if name := strings.TrimSpace(nacp.TitleName[language].Title); usableName(name) && fitsLanguage(lang, name) {
+			return name
+		}
+	}
+	return ""
+}
+
+// nacpNamesFirst is the setting that takes the name a game gives itself in the interface
+// language when the titles database has none in that language (#218).
+var nacpNamesFirst atomic.Bool
 
 // fileNacp gives the names a game of the library gives itself, by its title ID; set by the
 // app when it starts.
