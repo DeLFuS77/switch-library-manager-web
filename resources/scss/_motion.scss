@@ -224,8 +224,10 @@
 		animation: slm-slide-in .3s ease both;
 	}
 
+	// a menu is placed with transform by Popper: its own pop scales with scale, which adds to that
+	// transform, or the menu would fly in from the corner of the page while it plays
 	.dropdown-menu.show {
-		animation: slm-pop .16s ease-out both;
+		animation: slm-pop-menu .16s ease-out both;
 	}
 
 	.setup-step.is-done .setup-marker {
@@ -282,6 +284,13 @@
 	from {
 		opacity: 0;
 		transform: scale(.92);
+	}
+}
+
+@keyframes slm-pop-menu {
+	from {
+		opacity: 0;
+		scale: .92;
 	}
 }
 

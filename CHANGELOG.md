@@ -4,6 +4,7 @@
 
 ### Fixes
 
+- Menus open in their place, instead of flying in from a corner of the page
 - The Nintendo eShop link of Korea opens its own store, and a game the database lacks in Japanese, Korean or Chinese can take its name from its files. Thanks to @KimPig for reporting it (#218)
 - Send to nx2-flow writes the name of the game in plain letters, so a game with accents or other symbols in its name no longer stays hidden on the console
 - Send to nx2-flow tells when nx2-flow already unpacked a game, instead of offering to send it again
