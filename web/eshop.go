@@ -27,13 +27,19 @@ type EshopLinks struct {
 	Others []EshopLink
 }
 
-// eshopUrl is the page of a title in a store: https://ec.nintendo.com/GB/en/titles/70010000012345.
+// eshopUrl is the page of a title in a store: https://ec.nintendo.com/GB/en/titles/70010000012345,
+// or https://ec.nintendo.com/GB/en/aocs/70050000012345 for a DLC.
 // Korea has a store of its own: https://store.nintendo.co.kr/70010000012345.
 func eshopUrl(store db.EshopStore) string {
 	if store.Country() == "KR" {
 		return "https://store.nintendo.co.kr/" + strconv.FormatUint(store.NsuId, 10)
 	}
-	return "https://ec.nintendo.com/" + store.Country() + "/" + store.Language() + "/titles/" +
+	page := "/titles/"
+	// a DLC (its store ID starts with 7005) has its page under aocs, not titles (#218)
+	if store.NsuId/10_000_000_000 == 7005 {
+		page = "/aocs/"
+	}
+	return "https://ec.nintendo.com/" + store.Country() + "/" + store.Language() + page +
 		strconv.FormatUint(store.NsuId, 10)
 }
 

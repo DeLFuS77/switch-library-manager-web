@@ -5,6 +5,7 @@
 ### Fixes
 
 - Covers in your language: after changing the language or turning the setting off, every game gets the right cover again, without waiting for a synchronization. Thanks to @KimPig for reporting it (#218)
+- The Nintendo eShop links of DLC open their page (#218)
 
 ### Improvements
 
