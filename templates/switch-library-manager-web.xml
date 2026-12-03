@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.36
+  <Changes>### 2.0.37
+- Covers and banners in your language, and eShop links of DLC
+### 2.0.36
 - Jukebox, mods next to the games, names and covers in the interface language, region menu of the eShop, and fixes of menus and Send to nx2-flow
 ### 2.0.35
 - Chinese languages, languages from the game files or every region, eShop links, and NXDock choices, mods and checks on the console card

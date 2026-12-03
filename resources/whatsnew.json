@@ -1,4 +1,50 @@
 {
+  "2.0.37": {
+    "en": [
+      "Covers and banners in the interface language, which go back to the ones before when it changes.",
+      "The eShop links of DLC open their page."
+    ],
+    "es": [
+      "Carátulas y banners en el idioma de la interfaz, que vuelven a los de antes al cambiarlo.",
+      "Los enlaces de la eShop de los DLC abren su página."
+    ],
+    "de": [
+      "Cover und Banner in der Sprache der Oberfläche, die beim Wechsel wieder zu den vorherigen werden.",
+      "Die eShop-Links von DLC öffnen ihre Seite."
+    ],
+    "fr": [
+      "Jaquettes et bannières dans la langue de l'interface, qui reviennent aux précédentes quand elle change.",
+      "Les liens eShop des DLC ouvrent leur page."
+    ],
+    "it": [
+      "Copertine e banner nella lingua dell'interfaccia, che tornano a quelli di prima quando cambia.",
+      "I link eShop dei DLC aprono la loro pagina."
+    ],
+    "pt": [
+      "Capas e banners no idioma da interface, que voltam aos anteriores quando ele muda.",
+      "As ligações da eShop dos DLC abrem a sua página."
+    ],
+    "nl": [
+      "Covers en banners in de taal van de interface, die bij een wissel terugkeren naar de vorige.",
+      "De eShop-links van DLC openen hun pagina."
+    ],
+    "ru": [
+      "Обложки и баннеры на языке интерфейса, которые возвращаются к прежним при его смене.",
+      "Ссылки eShop на DLC открывают их страницу."
+    ],
+    "ja": [
+      "インターフェイスの言語のカバーとバナー。言語を変えると元に戻ります。",
+      "DLC の eShop リンクがそのページを開きます。"
+    ],
+    "ko": [
+      "인터페이스 언어의 커버와 배너. 언어를 바꾸면 이전 것으로 돌아갑니다.",
+      "DLC의 eShop 링크가 해당 페이지를 엽니다."
+    ],
+    "zh": [
+      "界面语言的封面和横幅，切换语言时会恢复为之前的。",
+      "DLC 的 eShop 链接会打开其页面。"
+    ]
+  },
   "2.0.36": {
     "en": [
       "Jukebox: the music of the games on their page and on a page of its own, with their covers.",
