@@ -83,8 +83,8 @@ func init() {
 		// languages of the game files or of every region, and the pages in the eShop (#218)
 		"Names from the game files": "Namen aus den Spieldateien",
 		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "Mit deinen Schlüsseln zeigt ein Spiel, für das die Titeldatenbank keinen Namen in deiner Sprache hat, den Namen aus seinen eigenen Dateien in dieser Sprache, aus seinem neuesten Update in deiner Bibliothek.",
-		"Covers in your language": "Cover in deiner Sprache",
-		"A game shows the cover of the store of your language, when it is not the one of the US store. It changes with the next synchronization.": "Ein Spiel zeigt das Cover des Shops deiner Sprache, wenn es nicht das des US-Shops ist. Es ändert sich mit der nächsten Synchronisierung.",
+		"Covers and banners in your language": "Cover und Banner in deiner Sprache",
+		"A game shows the cover and banner of the store of your language, when they are not the ones of the US store.": "Ein Spiel zeigt Cover und Banner des Shops deiner Sprache, wenn sie nicht die des US-Shops sind.",
 		"Languages from the game files first": "Sprachen aus den Spieldateien zuerst",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "Mit deinen Schlüsseln zeigt ein Spiel die Sprachen aus den Dateien seines neuesten Updates in deiner Bibliothek, sonst aus denen des Spiels, statt der der Titeldatenbank. Der Sprachfilter folgt ihnen.",
 		"Merge the languages of all regions": "Sprachen aller Regionen zusammenführen",

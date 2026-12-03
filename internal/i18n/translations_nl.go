@@ -83,8 +83,8 @@ func init() {
 		// languages of the game files or of every region, and the pages in the eShop (#218)
 		"Names from the game files": "Namen uit de spelbestanden",
 		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "Met je sleutels toont een spel zonder naam in jouw taal in de titeldatabase de naam uit zijn eigen bestanden in die taal, uit zijn nieuwste update in je bibliotheek.",
-		"Covers in your language": "Covers in jouw taal",
-		"A game shows the cover of the store of your language, when it is not the one of the US store. It changes with the next synchronization.": "Een spel toont de cover van de winkel van jouw taal, als die niet die van de Amerikaanse winkel is. Het verandert bij de volgende synchronisatie.",
+		"Covers and banners in your language": "Covers en banners in jouw taal",
+		"A game shows the cover and banner of the store of your language, when they are not the ones of the US store.": "Een spel toont de cover en banner van de winkel van jouw taal, als die niet die van de Amerikaanse winkel zijn.",
 		"Languages from the game files first": "Eerst de talen uit de spelbestanden",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "Met je sleutels toont een spel de talen uit de bestanden van zijn nieuwste update in je bibliotheek, anders uit die van het spel, in plaats van die uit de titeldatabase. Het taalfilter volgt die.",
 		"Merge the languages of all regions": "De talen van alle regio’s samenvoegen",

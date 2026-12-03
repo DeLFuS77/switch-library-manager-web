@@ -1,9 +1,9 @@
 """Builds a compact titles.<lang>.json (title ID -> name/description) from titledb regional files.
 
 Usage: build_localized_titles.py SOURCE TARGET [MORE_SOURCES...]
-With BASE_TITLES set to titles.json, a title whose cover in the store differs from the one of
-titles.json (the US store) keeps it as iconUrl, for covers in the language of the interface
-(#218); covers that are the same are left out, to keep the file small.
+With BASE_TITLES set to titles.json, a title whose cover or banner in the store differs from the
+one of titles.json (the US store) keeps it as iconUrl or bannerUrl, for covers and banners in the
+language of the interface (#218); the ones that are the same are left out, to keep the file small.
 A language sold in several stores (Chinese: mainland China, Hong Kong, Taiwan) takes the titles of
 all of them; a title found in several keeps the one of the first store.
 """
@@ -25,8 +25,8 @@ def preference(item):
     return (not entry.get("releaseDate"), store_id)
 
 
-def base_icons(path):
-    """The cover of each title of titles.json, by upper case title ID."""
+def base_images(path):
+    """The cover and banner of each title of titles.json, by upper case title ID."""
     if not path or not os.path.isfile(path):
         return {}
     with open(path, encoding="utf-8") as f:
@@ -35,7 +35,7 @@ def base_icons(path):
     for key, entry in titles.items():
         if isinstance(entry, dict):
             title_id = (entry.get("id") or key or "").upper()
-            icons[title_id] = (entry.get("iconUrl") or "").strip()
+            icons[title_id] = ((entry.get("iconUrl") or "").strip(), (entry.get("bannerUrl") or "").strip())
     return icons
 
 
@@ -53,14 +53,17 @@ def titles_of(path, icons=None):
         description = (entry.get("description") or "").strip()
         if description:
             item["description"] = description
-        icon = (entry.get("iconUrl") or "").strip()
-        if icons is not None and icon.startswith("https://") and icon != icons.get(title_id, ""):
-            item["iconUrl"] = icon
+        if icons is not None:
+            base = icons.get(title_id, ("", ""))
+            for index, field in enumerate(("iconUrl", "bannerUrl")):
+                image = (entry.get(field) or "").strip()
+                if image.startswith("https://") and image != base[index]:
+                    item[field] = image
         titles[title_id] = item
     return titles
 
 
-icons = base_icons(os.environ.get("BASE_TITLES")) or None
+icons = base_images(os.environ.get("BASE_TITLES")) or None
 result = {}
 for path in sources:
     titles = titles_of(path, icons)

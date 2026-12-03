@@ -83,8 +83,8 @@ func init() {
 		// languages of the game files or of every region, and the pages in the eShop (#218)
 		"Names from the game files": "ゲームのファイルの名前",
 		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "キーがあれば、タイトルデータベースにあなたの言語の名前がないゲームは、ライブラリにある最新のアップデートから、その言語でゲーム自身のファイルに書かれた名前を表示します。",
-		"Covers in your language": "あなたの言語のカバー",
-		"A game shows the cover of the store of your language, when it is not the one of the US store. It changes with the next synchronization.": "アメリカのストアと違う場合、ゲームはあなたの言語のストアのカバーを表示します。次の同期で変わります。",
+		"Covers and banners in your language": "あなたの言語のカバーとバナー",
+		"A game shows the cover and banner of the store of your language, when they are not the ones of the US store.": "アメリカのストアと違う場合、ゲームはあなたの言語のストアのカバーとバナーを表示します。",
 		"Languages from the game files first": "ゲームのファイルの言語を優先",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "キーがあれば、タイトルデータベースのものではなく、ライブラリにある最新のアップデートのファイル（なければゲームのファイル）に書かれた言語を表示します。言語の絞り込みもこれに従います。",
 		"Merge the languages of all regions": "すべての地域の言語をまとめる",

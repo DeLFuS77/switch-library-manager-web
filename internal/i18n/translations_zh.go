@@ -83,8 +83,8 @@ func init() {
 		// languages of the game files or of every region, and the pages in the eShop (#218)
 		"Names from the game files": "游戏文件中的名称",
 		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "有密钥时，标题数据库中没有你所用语言名称的游戏，会显示其自身文件中该语言的名称，取自你库中最新的更新。",
-		"Covers in your language": "你所用语言的封面",
-		"A game shows the cover of the store of your language, when it is not the one of the US store. It changes with the next synchronization.": "游戏显示你所用语言商店的封面（与美国商店不同时）。下次同步时生效。",
+		"Covers and banners in your language": "你所用语言的封面和横幅",
+		"A game shows the cover and banner of the store of your language, when they are not the ones of the US store.": "游戏显示你所用语言商店的封面和横幅（与美国商店不同时）。",
 		"Languages from the game files first": "优先使用游戏文件中的语言",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "有密钥时，游戏显示库中其最新更新的文件（没有则为游戏文件）中写的语言，而不是标题数据库中的。语言筛选也随之变化。",
 		"Merge the languages of all regions": "合并所有地区的语言",
