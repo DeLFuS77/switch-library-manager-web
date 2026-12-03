@@ -1,4 +1,50 @@
 {
+  "2.0.38": {
+    "en": [
+      "Covers and banners follow the language of each page, also with Auto.",
+      "DLC no longer have an eShop button; the one of the game stays."
+    ],
+    "es": [
+      "Las carátulas y los banners siguen el idioma de cada página, también con «Auto».",
+      "Los DLC ya no tienen botón de la eShop; el del juego se queda."
+    ],
+    "de": [
+      "Cover und Banner folgen der Sprache jeder Seite, auch mit Automatisch.",
+      "DLC haben keinen eShop-Knopf mehr; der des Spiels bleibt."
+    ],
+    "fr": [
+      "Les jaquettes et les bannières suivent la langue de chaque page, aussi en Auto.",
+      "Les DLC n'ont plus de bouton eShop ; celui du jeu reste."
+    ],
+    "it": [
+      "Copertine e banner seguono la lingua di ogni pagina, anche con Automatico.",
+      "I DLC non hanno più il pulsante eShop; quello del gioco resta."
+    ],
+    "pt": [
+      "As capas e os banners seguem o idioma de cada página, também com Automático.",
+      "Os DLC já não têm botão da eShop; o do jogo fica."
+    ],
+    "nl": [
+      "Covers en banners volgen de taal van elke pagina, ook met Automatisch.",
+      "DLC hebben geen eShop-knop meer; die van het spel blijft."
+    ],
+    "ru": [
+      "Обложки и баннеры следуют языку каждой страницы, также в режиме «Авто».",
+      "У DLC больше нет кнопки eShop; кнопка игры остаётся."
+    ],
+    "ja": [
+      "カバーとバナーは各ページの言語に合わせて表示されます（自動でも）。",
+      "DLC の eShop ボタンはなくなりました。ゲームのボタンは残ります。"
+    ],
+    "ko": [
+      "커버와 배너가 각 페이지의 언어를 따릅니다(자동에서도).",
+      "DLC에는 더 이상 eShop 버튼이 없습니다. 게임 버튼은 그대로입니다."
+    ],
+    "zh": [
+      "封面和横幅会跟随每个页面的语言，自动模式下也一样。",
+      "DLC 不再有 eShop 按钮；游戏的按钮保留。"
+    ]
+  },
   "2.0.37": {
     "en": [
       "Covers and banners in the interface language, which go back to the ones before when it changes.",
