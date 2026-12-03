@@ -179,8 +179,8 @@ func (web *Web) HandleApi() {
 					}
 
 					if item, ok1 := items[titleId]; ok1 {
-						if v.Banner != "" {
-							item.BannerUrl = "/i/" + v.Banner
+						if banner := gameBannerIn(switchDB, k, v, defaultCoverLanguage()); banner != "" {
+							item.BannerUrl = "/i/" + banner
 						}
 
 						if icon := gameIcon(switchDB, k, v); icon != "" {

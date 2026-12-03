@@ -656,10 +656,10 @@ func (web *Web) buildLibrary(lang string) []TitleItem {
 			item.FirmwareTooNew = true
 		}
 
-		if icon := gameIcon(switchDB, k, v); icon != "" {
+		if icon := gameIconIn(switchDB, k, v, lang); icon != "" {
 			item.ImageUrl = "/i/" + icon
-		} else if v.Banner != "" {
-			item.ImageUrl = "/i/" + v.Banner
+		} else if banner := gameBannerIn(switchDB, k, v, lang); banner != "" {
+			item.ImageUrl = "/i/" + banner
 		}
 
 		item.VersionsUnknown = db.Switch2(k) && (title == nil || len(title.Updates) == 0)

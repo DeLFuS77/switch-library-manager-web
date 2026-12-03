@@ -137,9 +137,7 @@ type TitleDlc struct {
 	Owned   bool
 	Ignored bool
 	// a language pack in a language not chosen in Settings: not missing, as if ignored (#200)
-	LanguageHidden bool
-	// its page in the eShop of the region the user prefers, when known (#218)
-	EshopUrl        string
+	LanguageHidden  bool
 	File            *TitleFile
 	LatestVersion   int
 	UpdateAvailable bool
@@ -322,11 +320,11 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 		detail.Base = newTitleFile(local.File, strings.ToUpper(getType(local)), "/api/titles/"+baseId)
 		detail.Base.Emulators = nupEmulators(local.File, lang)
 		detail.Base.Works = fileWorks(local.File, mergedUpdate(local) > 0)
-		if local.Icon != "" {
-			detail.ImageUrl = "/i/" + local.Icon
+		if icon := gameIconIn(switchDB, prefix, local, lang); icon != "" {
+			detail.ImageUrl = "/i/" + icon
 		}
-		if local.Banner != "" {
-			detail.BannerUrl = "/i/" + local.Banner
+		if banner := gameBannerIn(switchDB, prefix, local, lang); banner != "" {
+			detail.BannerUrl = "/i/" + banner
 		}
 
 		inUse := process.FilesInUse(localDB)
@@ -467,11 +465,6 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 				}
 				if latest, err := attributes.Version.Int64(); err == nil {
 					dlc.LatestVersion = int(latest)
-				}
-			}
-			if regional, ok := switchDB.Regions.Get(id); ok {
-				if links := eshopLinks(regional.Stores, settingsObj.PreferredRegion, title.Attributes.Region); links != nil {
-					dlc.EshopUrl = links.Main.Url
 				}
 			}
 		}

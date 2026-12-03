@@ -82,6 +82,11 @@ func (web *Web) addTitleLanguage(lang string) {
 	}
 	web.state.addLocalized(lang, titles)
 	web.invalidateDerived()
+	// and its covers and banners, when the setting asks for them (#218)
+	web.noteCoverLanguage()
+	if coversInLanguage.Load() {
+		web.startCoverDownloads()
+	}
 }
 
 // addPendingTitleLanguages adds the title names of the languages asked for during the

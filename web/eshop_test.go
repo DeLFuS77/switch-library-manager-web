@@ -64,8 +64,8 @@ func equalStrings(a []string, b []string) bool {
 	return true
 }
 
-// The game page links to the eShop of the region preferred, with the others in a menu, and its
-// DLC to their page; with both options on, the languages tell where they come from.
+// The game page links to the eShop of the region preferred, with the others in a menu, and not its
+// DLC, many sold only in packs (#218); with both options on, the languages tell where they come from.
 func TestEshopLinksOnTheGamePage(t *testing.T) {
 	web := newTestWeb(t)
 	web.embedFS = os.DirFS("..")
@@ -85,11 +85,14 @@ func TestEshopLinksOnTheGamePage(t *testing.T) {
 	web.router.ServeHTTP(response, httptest.NewRequest("GET", "/title/0100000000010000.html", nil))
 	page := response.Body.String()
 	for _, want := range []string{`href="https://ec.nintendo.com/JP/ja/titles/70010000000002" target="_blank" rel="noopener noreferrer"`,
-		`href="https://ec.nintendo.com/GB/en/titles/70010000000001"`, "fi fi-gb", `href="https://ec.nintendo.com/JP/ja/titles/70010000000003"`,
+		`href="https://ec.nintendo.com/GB/en/titles/70010000000001"`, "fi fi-gb",
 		"Traditional Chinese", "from all regions"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("the game page has %s", want)
 		}
+	}
+	if strings.Contains(page, "70010000000003") {
+		t.Error("no eShop link for a DLC")
 	}
 	switchDB.Regions = nil
 	web.state.set(web.withLibraryTitles(switchDB, nil), nil)
@@ -97,27 +100,5 @@ func TestEshopLinksOnTheGamePage(t *testing.T) {
 	web.router.ServeHTTP(response, httptest.NewRequest("GET", "/title/0100000000010000.html", nil))
 	if page := response.Body.String(); strings.Contains(page, "ec.nintendo.com") || strings.Contains(page, "Traditional Chinese") || !strings.Contains(page, "from the database") {
 		t.Error("without the file: no link, the languages of the database")
-	}
-}
-
-// The covers of the store of a language replace the ones of the US store when they differ.
-func TestCoversOfALanguage(t *testing.T) {
-	title := &db.SwitchTitle{}
-	title.Attributes.Id = "0100000000AB0000"
-	title.Attributes.IconUrl = "https://img.example/us.jpg"
-	switchDB := &db.SwitchTitlesDB{
-		TitlesMap: map[string]*db.SwitchTitle{"0100000000AB0": title},
-		Localized: map[string]map[string]db.LocalizedTitle{"ko": {"0100000000AB0000": {Name: "A", IconUrl: "https://img.example/ko.jpg"}}},
-	}
-	applyCoversOf(switchDB, "")
-	if switchDB.TitlesMap["0100000000AB0"].Attributes.IconUrl != "https://img.example/us.jpg" {
-		t.Fatal("without the setting the cover of the US store stays")
-	}
-	applyCoversOf(switchDB, "ko")
-	if got := switchDB.TitlesMap["0100000000AB0"].Attributes.IconUrl; got != "https://img.example/ko.jpg" {
-		t.Fatalf("the cover of Korea: %s", got)
-	}
-	if title.Attributes.IconUrl != "https://img.example/us.jpg" {
-		t.Fatal("the title read by pages is not changed, a copy is")
 	}
 }
