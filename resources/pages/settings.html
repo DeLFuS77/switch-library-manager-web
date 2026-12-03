@@ -114,6 +114,11 @@
 								<div class="form-text" id="nacpNamesFirstHelp">{{t "With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library."}}</div>
 							</div>
 							<div class="form-check form-switch mt-3">
+								<input class="form-check-input" type="checkbox" role="switch" id="covers_in_language" name="covers_in_language" value="true" aria-describedby="coversInLanguageHelp"{{if .Settings.CoversInLanguage}} checked{{end}}>
+								<label class="form-check-label" for="covers_in_language">{{t "Covers in your language"}}</label>
+								<div class="form-text" id="coversInLanguageHelp">{{t "A game shows the cover of the store of your language, when it is not the one of the US store. It changes with the next synchronization."}}</div>
+							</div>
+							<div class="form-check form-switch mt-3">
 								<input class="form-check-input" type="checkbox" role="switch" id="merge_region_languages" name="merge_region_languages" value="true" aria-describedby="mergeRegionLanguagesHelp"{{if .Settings.MergeRegionLanguages}} checked{{end}}>
 								<label class="form-check-label" for="merge_region_languages">{{t "Merge the languages of all regions"}}</label>
 								<div class="form-text" id="mergeRegionLanguagesHelp">{{t "A game shows the languages it has in the stores of every region together, not only the ones of the store the titles database took it from. The languages of the game files come first when that option is on."}}</div>

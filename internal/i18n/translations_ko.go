@@ -82,6 +82,8 @@ func init() {
 		// languages of the game files or of every region, and the pages in the eShop (#218)
 		"Names from the game files": "게임 파일의 이름",
 		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "키가 있으면 타이틀 데이터베이스에 내 언어로 된 이름이 없는 게임은 라이브러리에 있는 최신 업데이트에서 그 언어로 게임 파일에 적힌 이름을 표시합니다.",
+		"Covers in your language": "내 언어의 커버",
+		"A game shows the cover of the store of your language, when it is not the one of the US store. It changes with the next synchronization.": "미국 스토어와 다르면 게임은 내 언어 스토어의 커버를 표시합니다. 다음 동기화 때 바뀝니다.",
 		"Languages from the game files first": "게임 파일의 언어 우선",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "키가 있으면 타이틀 데이터베이스 대신 라이브러리에 있는 최신 업데이트의 파일(없으면 게임 파일)에 적힌 언어를 보여 줍니다. 언어 필터도 이를 따릅니다.",
 		"Merge the languages of all regions": "모든 지역의 언어 합치기",

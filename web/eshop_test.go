@@ -96,3 +96,25 @@ func TestEshopLinksOnTheGamePage(t *testing.T) {
 		t.Error("without the file: no link, the languages of the database")
 	}
 }
+
+// The covers of the store of a language replace the ones of the US store when they differ.
+func TestCoversOfALanguage(t *testing.T) {
+	title := &db.SwitchTitle{}
+	title.Attributes.Id = "0100000000AB0000"
+	title.Attributes.IconUrl = "https://img.example/us.jpg"
+	switchDB := &db.SwitchTitlesDB{
+		TitlesMap: map[string]*db.SwitchTitle{"0100000000AB0": title},
+		Localized: map[string]map[string]db.LocalizedTitle{"ko": {"0100000000AB0000": {Name: "A", IconUrl: "https://img.example/ko.jpg"}}},
+	}
+	applyCoversOf(switchDB, "")
+	if switchDB.TitlesMap["0100000000AB0"].Attributes.IconUrl != "https://img.example/us.jpg" {
+		t.Fatal("without the setting the cover of the US store stays")
+	}
+	applyCoversOf(switchDB, "ko")
+	if got := switchDB.TitlesMap["0100000000AB0"].Attributes.IconUrl; got != "https://img.example/ko.jpg" {
+		t.Fatalf("the cover of Korea: %s", got)
+	}
+	if title.Attributes.IconUrl != "https://img.example/us.jpg" {
+		t.Fatal("the title read by pages is not changed, a copy is")
+	}
+}

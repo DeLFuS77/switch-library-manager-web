@@ -92,6 +92,7 @@ type SettingsForm struct {
 	NacpPublisherFirst    bool     `in:"form=nacp_publisher_first"`
 	NacpLanguagesFirst    bool     `in:"form=nacp_languages_first"`
 	NacpNamesFirst        bool     `in:"form=nacp_names_first"`
+	CoversInLanguage      bool     `in:"form=covers_in_language"`
 	MergeRegionLanguages  bool     `in:"form=merge_region_languages"`
 	PreferredRegion       string   `in:"form=preferred_region"`
 	PreferredRegion2      string   `in:"form=preferred_region_2"`
@@ -547,6 +548,7 @@ func (form *SettingsForm) apply(appSettings *settings.AppSettings) {
 	appSettings.NacpPublisherFirst = form.NacpPublisherFirst
 	appSettings.NacpLanguagesFirst = form.NacpLanguagesFirst
 	appSettings.NacpNamesFirst = form.NacpNamesFirst
+	appSettings.CoversInLanguage = form.CoversInLanguage
 	appSettings.MergeRegionLanguages = form.MergeRegionLanguages
 	// the zones in order, each once: "EU,US,JP"
 	appSettings.PreferredRegion = strings.Join(preferredZones(strings.ToUpper(strings.Join([]string{form.PreferredRegion, form.PreferredRegion2, form.PreferredRegion3}, ","))), ",")

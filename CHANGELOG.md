@@ -11,6 +11,7 @@
 ### Improvements
 
 - The Nintendo eShop button is one button, with the other regions in its arrow, and a new setting takes the name of a game from its files when the database has none in your language (#218)
+- New setting to show the covers of the store of your language, with the next update of the title data (#218)
 - Jukebox: listen to the music of your games. The page of a game lists its songs, which loop like in the game and can be marked as favorites, and the Jukebox page plays the games of the Library one after another with their covers. It needs vgmstream, included in the Windows, Linux x64 and Docker amd64 builds (on macOS, `brew install vgmstream`)
 - Send to nx2-flow says before sending that nx2-flow deletes the NUP once it prepares the game; the original stays in the library
 

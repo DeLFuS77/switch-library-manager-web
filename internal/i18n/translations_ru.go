@@ -82,6 +82,8 @@ func init() {
 		// languages of the game files or of every region, and the pages in the eShop (#218)
 		"Names from the game files": "Названия из файлов игры",
 		"With your keys, a game the titles database has no name for in your language shows the name written in its own files in that language, from its newest update in your library.": "С вашими ключами игра, у которой в базе названий нет имени на вашем языке, показывает название из собственных файлов на этом языке, из самого нового обновления в вашей библиотеке.",
+		"Covers in your language": "Обложки на вашем языке",
+		"A game shows the cover of the store of your language, when it is not the one of the US store. It changes with the next synchronization.": "Игра показывает обложку магазина вашего языка, если она отличается от обложки магазина США. Меняется при следующей синхронизации.",
 		"Languages from the game files first": "Сначала языки из файлов игры",
 		"With your keys, a game shows the languages written in the files of its newest update in your library, else of the game, instead of the ones of the titles database. The Language filter follows it.": "С вашими ключами игра показывает языки, записанные в файлах её последнего обновления в вашей библиотеке (или самой игры), а не из базы названий. Фильтр «Язык» следует им.",
 		"Merge the languages of all regions": "Объединить языки всех регионов",

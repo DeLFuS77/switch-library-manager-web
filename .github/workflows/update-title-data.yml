@@ -120,6 +120,9 @@ jobs:
 
       # names and descriptions for the translated interface languages
       - name: Generate localized titles
+        # and the covers of each store that differ from the ones of titles.json (#218)
+        env:
+          BASE_TITLES: generated-data/titles.json
         run: |
           python .github/scripts/build_localized_titles.py nut/titledb/ES.es.json generated-data/titles.es.json
           python .github/scripts/build_localized_titles.py nut/titledb/FR.fr.json generated-data/titles.fr.json
