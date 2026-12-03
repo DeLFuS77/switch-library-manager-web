@@ -259,7 +259,7 @@ jobs:
           NOTES: >-
             Rolling `titles.json` in US English, generated from blawar/titledb or borntohonk/titledb (the one updated last) using blawar/nut;
             `versions.json`, with the versions of blawar/titledb, borntohonk/titledb and 16BitWonder/nx-versions;
-            `titles.<lang>.json` with names and descriptions in Spanish, French, German, Italian, Portuguese,
+            `titles.<lang>.json` with names, descriptions and the covers that differ from the US store in Spanish, French, German, Italian, Portuguese,
             Dutch, Russian, Japanese, Korean and Chinese; and `titles.switch2.json`, the games of the
             Nintendo Switch 2 from the title list of switchbrew, with their game on IGDB and release date from Wikidata; and `titles.dlc.json`,
             the DLC of each game from `titles.json`, with their name and release date; and `titles.regions.json`, the languages of every
