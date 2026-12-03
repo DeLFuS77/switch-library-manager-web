@@ -136,6 +136,8 @@ type Manager struct {
 	sem  chan struct{}
 	// waiting counts the jobs waiting for their turn: the longer look of a game gives them way
 	waiting atomic.Int32
+	// looking: the look at the games not looked at yet (LookAll)
+	looking Looking
 }
 
 // NewManager keeps its cache in dir, up to limit bytes of tracks.
@@ -393,6 +395,9 @@ func (m *Manager) work(ctx context.Context, titleID string, trackID int) {
 		if info.More {
 			m.startMore(titleID)
 		}
+	}
+	if trackID == lookOnly {
+		return
 	}
 	cur := info.Track(trackID)
 	if cur == nil || m.audioFile(titleID, cur) != "" {

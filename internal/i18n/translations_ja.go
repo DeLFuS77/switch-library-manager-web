@@ -3,6 +3,18 @@ package i18n
 // Japanese interface translations; see translations.go.
 func init() {
 	Translations["ja"] = map[string]string{
+		"Without music":                   "音楽なし",
+		"%v games · %v not looked at yet": "%v本 · 未確認 %v本",
+		"Games without music":             "音楽のないゲーム",
+		"Games whose music is kept in a way the jukebox cannot read yet, with the cause and their biggest files, to know which format is missing. Nothing is wrong with the games.": "ジュークボックスがまだ読めない形式で音楽が保存されているゲームです。原因と最大のファイルを表示し、どの形式が足りないかがわかります。ゲームに問題はありません。",
+		"Group":                      "グループ化",
+		"By cause":                   "原因別",
+		"By game":                    "ゲーム別",
+		"Unknown format":             "不明な形式",
+		"No files of its own":        "独自のファイルなし",
+		"Looking at %v of %v games…": "%v / %v本を確認中…",
+		"%v games not looked at yet: whether a game has music is known once it is looked at.": "未確認のゲームが%v本あります。音楽があるかどうかは確認するまでわかりません。",
+		"Look at them": "確認する",
 		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "このゲームの音楽は、ジュークボックスがまだ読み取れない形式で格納されています。ゲームに問題はありません。",
 		"Biggest files of the game: %v":                                         "ゲームの最大のファイル: %v",
 		"Looking for more songs in the game…":                                   "ゲーム内の他の曲を探しています…",

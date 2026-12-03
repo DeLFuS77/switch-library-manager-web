@@ -3,6 +3,18 @@ package i18n
 // Korean interface translations; see translations.go.
 func init() {
 	Translations["ko"] = map[string]string{
+		"Without music":                   "음악 없음",
+		"%v games · %v not looked at yet": "게임 %v개 · %v개 미확인",
+		"Games without music":             "음악이 없는 게임",
+		"Games whose music is kept in a way the jukebox cannot read yet, with the cause and their biggest files, to know which format is missing. Nothing is wrong with the games.": "주크박스가 아직 읽을 수 없는 방식으로 음악이 저장된 게임입니다. 원인과 가장 큰 파일을 보여 주어 어떤 형식이 빠졌는지 알 수 있습니다. 게임에는 문제가 없습니다.",
+		"Group":                      "그룹",
+		"By cause":                   "원인별",
+		"By game":                    "게임별",
+		"Unknown format":             "알 수 없는 형식",
+		"No files of its own":        "자체 파일 없음",
+		"Looking at %v of %v games…": "게임 %v/%v개 확인 중…",
+		"%v games not looked at yet: whether a game has music is known once it is looked at.": "아직 확인하지 않은 게임 %v개: 게임에 음악이 있는지는 확인해야 알 수 있습니다.",
+		"Look at them": "확인하기",
 		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "이 게임의 음악은 주크박스가 아직 읽을 수 없는 방식으로 담겨 있습니다. 게임에는 문제가 없습니다.",
 		"Biggest files of the game: %v":                                         "게임의 가장 큰 파일: %v",
 		"Looking for more songs in the game…":                                   "게임에서 노래를 더 찾는 중…",

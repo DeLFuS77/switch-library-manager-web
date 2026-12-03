@@ -3,6 +3,18 @@ package i18n
 // French interface translations; see translations.go.
 func init() {
 	Translations["fr"] = map[string]string{
+		"Without music":                   "Sans musique",
+		"%v games · %v not looked at yet": "%v jeux · %v pas encore examinés",
+		"Games without music":             "Jeux sans musique",
+		"Games whose music is kept in a way the jukebox cannot read yet, with the cause and their biggest files, to know which format is missing. Nothing is wrong with the games.": "Jeux dont la musique est stockée d'une façon que le jukebox ne sait pas encore lire, avec la cause et leurs plus gros fichiers, pour savoir quel format manque. Les jeux n'ont aucun problème.",
+		"Group":                      "Regrouper",
+		"By cause":                   "Par cause",
+		"By game":                    "Par jeu",
+		"Unknown format":             "Format inconnu",
+		"No files of its own":        "Aucun fichier propre",
+		"Looking at %v of %v games…": "Examen de %v sur %v jeux…",
+		"%v games not looked at yet: whether a game has music is known once it is looked at.": "%v jeux pas encore examinés : on ne sait si un jeu a de la musique qu'une fois examiné.",
+		"Look at them": "Les examiner",
 		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "Sa musique est rangée d’une façon que le jukebox ne sait pas encore lire. Le jeu n’a aucun problème.",
 		"Biggest files of the game: %v":                                         "Plus gros fichiers du jeu : %v",
 		"Looking for more songs in the game…":                                   "Recherche d'autres chansons dans le jeu…",

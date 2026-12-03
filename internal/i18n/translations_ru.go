@@ -3,6 +3,18 @@ package i18n
 // Russian interface translations; see translations.go.
 func init() {
 	Translations["ru"] = map[string]string{
+		"Without music":                   "Без музыки",
+		"%v games · %v not looked at yet": "Игр: %v · не просмотрено: %v",
+		"Games without music":             "Игры без музыки",
+		"Games whose music is kept in a way the jukebox cannot read yet, with the cause and their biggest files, to know which format is missing. Nothing is wrong with the games.": "Игры, музыка которых хранится так, что музыкальный автомат пока не умеет её читать, с причиной и самыми большими файлами, чтобы понять, какого формата не хватает. С играми всё в порядке.",
+		"Group":                      "Группировать",
+		"By cause":                   "По причине",
+		"By game":                    "По игре",
+		"Unknown format":             "Неизвестный формат",
+		"No files of its own":        "Нет собственных файлов",
+		"Looking at %v of %v games…": "Просмотр %v из %v игр…",
+		"%v games not looked at yet: whether a game has music is known once it is looked at.": "Не просмотрено игр: %v. Есть ли в игре музыка, известно только после просмотра.",
+		"Look at them": "Просмотреть",
 		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "Её музыка упакована так, что автомат пока не умеет её читать. С игрой всё в порядке.",
 		"Biggest files of the game: %v":                                         "Самые большие файлы игры: %v",
 		"Looking for more songs in the game…":                                   "Ищем другие песни в игре…",

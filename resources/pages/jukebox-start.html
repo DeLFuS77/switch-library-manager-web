@@ -1,3 +1,14 @@
+{{define "jukeboxCause"}}{{if eq . "unknown"}}{{t "Unknown format"}}{{else if eq . "nofiles"}}{{t "No files of its own"}}{{else}}{{.}}{{end}}{{end}}
+{{define "jukeboxNoMusicGame"}}
+						<div class="jukebox-nomusic-game">
+							<a href="/title/{{.Id}}.html" tabindex="-1" aria-hidden="true"><img src="{{if eq .Cover ""}}/resources/static/noimage.png{{else}}{{thumb .Cover}}{{end}}" class="jukebox-nomusic-cover" alt="" loading="lazy" decoding="async"></a>
+							<div class="min-w-0 flex-grow-1">
+								<a class="link-body-emphasis text-decoration-none fw-semibold text-truncate d-block" href="/title/{{.Id}}.html">{{.Name}}</a>
+								<div class="small text-body-secondary">{{range $i, $f := .Files}}{{if $i}}; {{end}}{{$f.Ext}} · {{formatSize $f.Size}}{{if $f.Note}} · {{$f.Note}}{{end}}{{end}}</div>
+							</div>
+							<span class="jukebox-cause flex-shrink-0" data-jukebox-cause-chip>{{template "jukeboxCause" .Cause}}</span>
+						</div>
+{{end}}
 {{define "title"}}{{t "Jukebox"}}{{end}}
 {{define "main"}}
 			{{- /* what to listen to in the jukebox: all the games, the songs the user likes, a collection or the list of the Library (jukebox.go, 33-jukebox.js) */}}
@@ -32,7 +43,52 @@
 					<span class="jukebox-card-name">{{t "What the Library shows"}}</span>
 					<span class="jukebox-card-sub">{{t "With the filters you have there"}}</span>
 				</a>
+				{{- if or .NoMusicGames .Unlooked}}
+				<button type="button" class="surface jukebox-card is-quiet" data-jukebox-nomusic-open aria-expanded="false" aria-controls="jukeboxNoMusic">
+					<span class="jukebox-card-icon bi bi-volume-mute" aria-hidden="true"></span>
+					<span class="jukebox-card-name">{{t "Without music"}}</span>
+					<span class="jukebox-card-sub">{{if .Unlooked}}{{t "%v games · %v not looked at yet" (num (len .NoMusicGames)) (num .Unlooked)}}{{else}}{{t "%v games" (num (len .NoMusicGames))}}{{end}}</span>
+				</button>
+				{{- end}}
 			</div>
+			{{- if or .NoMusicGames .Unlooked}}
+			{{- /* the games whose music the jukebox cannot read, and why: to know which formats it is missing */}}
+			<section class="surface jukebox-nomusic mt-3" id="jukeboxNoMusic" data-jukebox-nomusic hidden aria-labelledby="jukeboxNoMusicTitle">
+				<div class="jukebox-nomusic-head">
+					<div data-hover-help>
+						<h2 class="h6 mb-0 help-name" id="jukeboxNoMusicTitle">{{t "Games without music"}} <span class="text-body-secondary fw-normal">{{num (len .NoMusicGames)}}</span></h2>
+						<div class="form-text">{{t "Games whose music is kept in a way the jukebox cannot read yet, with the cause and their biggest files, to know which format is missing. Nothing is wrong with the games."}}</div>
+					</div>
+					{{- if .NoMusicGames}}
+					<div class="jukebox-seg is-page ms-auto" role="group" aria-label="{{t "Group"}}" data-jukebox-nomusic-by>
+						<button type="button" data-value="cause" aria-pressed="true">{{t "By cause"}}</button><button type="button" data-value="game" aria-pressed="false">{{t "By game"}}</button>
+					</div>
+					{{- end}}
+				</div>
+				{{- if .NoMusicGames}}
+				<div data-jukebox-nomusic-list="cause">
+					{{- range .NoMusic}}
+					<details class="jukebox-nomusic-group" open>
+						<summary><span class="bi bi-chevron-right" aria-hidden="true"></span><span class="jukebox-cause">{{template "jukeboxCause" .Cause}}</span><span class="text-body-secondary small">{{num (len .Games)}}</span></summary>
+						{{- range .Games}}{{template "jukeboxNoMusicGame" .}}{{end}}
+					</details>
+					{{- end}}
+				</div>
+				<div data-jukebox-nomusic-list="game" hidden>
+					{{- range .NoMusicGames}}{{template "jukeboxNoMusicGame" .}}{{end}}
+				</div>
+				{{- end}}
+				{{- if .Unlooked}}
+				<div class="jukebox-nomusic-pending" data-jukebox-look data-running="{{.Looking.Running}}">
+					<span class="jukebox-spin is-small" aria-hidden="true" data-jukebox-look-spin{{if not .Looking.Running}} hidden{{end}}></span>
+					<span role="status" data-jukebox-look-text>{{if .Looking.Running}}{{t "Looking at %v of %v games…" (num .Looking.Done) (num .Looking.Total)}}{{else}}{{t "%v games not looked at yet: whether a game has music is known once it is looked at." (num .Unlooked)}}{{end}}</span>
+					{{- if .Auth.IsAdmin}}
+					<button type="button" class="btn btn-sm btn-glass rounded-pill ms-auto jukebox-look-btn" data-jukebox-look-start{{if .Looking.Running}} hidden{{end}}><span class="bi bi-search me-1" aria-hidden="true"></span>{{t "Look at them"}}</button>
+					{{- end}}
+				</div>
+				{{- end}}
+			</section>
+			{{- end}}
 			<div class="jukebox-start-help mt-3" data-hover-help>
 				<span class="help-name small text-body-secondary"><span class="bi bi-hdd me-1" aria-hidden="true"></span>{{t "Where the music comes from"}}</span>
 				<div class="form-text">{{t "The music is taken from your own games when it plays and kept in a small cache of 500 MB in the data folder. Nothing is uploaded anywhere."}}</div>

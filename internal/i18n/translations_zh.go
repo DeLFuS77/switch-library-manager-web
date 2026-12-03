@@ -3,6 +3,18 @@ package i18n
 // Simplified Chinese interface translations; see translations.go.
 func init() {
 	Translations["zh"] = map[string]string{
+		"Without music":                   "无音乐",
+		"%v games · %v not looked at yet": "%v 个游戏 · %v 个尚未查看",
+		"Games without music":             "无音乐的游戏",
+		"Games whose music is kept in a way the jukebox cannot read yet, with the cause and their biggest files, to know which format is missing. Nothing is wrong with the games.": "这些游戏的音乐以点唱机暂时无法读取的方式保存。这里列出原因和最大的文件，便于了解缺少哪种格式。游戏本身没有问题。",
+		"Group":                      "分组",
+		"By cause":                   "按原因",
+		"By game":                    "按游戏",
+		"Unknown format":             "未知格式",
+		"No files of its own":        "没有自己的文件",
+		"Looking at %v of %v games…": "正在查看 %v / %v 个游戏…",
+		"%v games not looked at yet: whether a game has music is known once it is looked at.": "还有 %v 个游戏尚未查看：只有查看后才知道游戏是否有音乐。",
+		"Look at them": "查看",
 		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "它的音乐以点唱机暂时还无法读取的方式打包。游戏本身没有问题。",
 		"Biggest files of the game: %v":                                         "游戏中最大的文件：%v",
 		"Looking for more songs in the game…":                                   "正在游戏中寻找更多歌曲…",

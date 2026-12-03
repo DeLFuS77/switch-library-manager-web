@@ -3,6 +3,18 @@ package i18n
 // Dutch interface translations; see translations.go.
 func init() {
 	Translations["nl"] = map[string]string{
+		"Without music":                   "Zonder muziek",
+		"%v games · %v not looked at yet": "%v games · %v nog niet bekeken",
+		"Games without music":             "Games zonder muziek",
+		"Games whose music is kept in a way the jukebox cannot read yet, with the cause and their biggest files, to know which format is missing. Nothing is wrong with the games.": "Games waarvan de muziek is opgeslagen op een manier die de jukebox nog niet kan lezen, met de oorzaak en hun grootste bestanden, om te weten welk formaat ontbreekt. Er is niets mis met de games.",
+		"Group":                      "Groeperen",
+		"By cause":                   "Per oorzaak",
+		"By game":                    "Per game",
+		"Unknown format":             "Onbekend formaat",
+		"No files of its own":        "Geen eigen bestanden",
+		"Looking at %v of %v games…": "Bekijkt %v van %v games…",
+		"%v games not looked at yet: whether a game has music is known once it is looked at.": "%v games nog niet bekeken: of een game muziek heeft, weet je pas als hij bekeken is.",
+		"Look at them": "Bekijken",
 		"Its music is packed in a way the jukebox cannot read yet. Nothing is wrong with the game.": "De muziek is verpakt op een manier die de jukebox nog niet kan lezen. Er is niets mis met de game.",
 		"Biggest files of the game: %v":                                         "Grootste bestanden van de game: %v",
 		"Looking for more songs in the game…":                                   "Zoekt naar meer nummers in de game…",
