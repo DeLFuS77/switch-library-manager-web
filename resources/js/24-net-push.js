@@ -814,7 +814,8 @@ document.addEventListener('click', e => {
 });
 
 // Mods on the page of a game: the ZIP files kept in the library for NXDock, uploaded and deleted
-// by a user who may upload files
+// by a user who may upload files, and those the scan found next to the games, which are only
+// listed: the files of the library are never deleted from here
 function initMods() {
 	const section = document.querySelector('[data-mods]');
 	if (!section) {
@@ -848,7 +849,24 @@ function initMods() {
 			size.className = 'text-body-secondary small';
 			size.textContent = formatSize(mod.size);
 			item.append(icon, link, size);
-			if (canUpload) {
+			if (mod.library) {
+				const badge = document.createElement('span');
+				badge.className = 'badge rounded-pill text-bg-secondary';
+				badge.textContent = t('With the game files');
+				if (mod.folder) {
+					badge.title = mod.folder;
+				}
+				item.append(badge);
+			}
+			if (mod.warnings && mod.warnings.length) {
+				const warning = document.createElement('span');
+				warning.className = 'bi bi-exclamation-triangle-fill text-warning';
+				warning.title = mod.warnings.join(' ');
+				warning.setAttribute('role', 'img');
+				warning.setAttribute('aria-label', mod.warnings.join(' '));
+				item.append(warning);
+			}
+			if (canUpload && !mod.library) {
 				const remove = document.createElement('button');
 				remove.type = 'button';
 				remove.className = 'btn btn-sm btn-link text-body-secondary ms-auto';
@@ -909,7 +927,11 @@ function initMods() {
 				if (!response.ok) {
 					throw new Error(netErrorMessage(response, json));
 				}
-				showToast('alert-success', 'bi-check-circle-fill', '', t('The mod %v is in the library.', json.name));
+				if (json.warnings && json.warnings.length) {
+					showToast('alert-warning', 'bi-exclamation-triangle-fill', t('The mod %v is in the library.', json.name), json.warnings.join(' '));
+				} else {
+					showToast('alert-success', 'bi-check-circle-fill', '', t('The mod %v is in the library.', json.name));
+				}
 				load();
 			}))
 			.catch(e => showError(e.message || t('Could not reach the server.')))

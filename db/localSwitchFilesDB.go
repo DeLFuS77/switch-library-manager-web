@@ -46,7 +46,7 @@ const (
 const (
 	// bump when the structure or keys of the cached local library change,
 	// so caches written by older versions are rebuilt instead of misread
-	LIBRARY_SCHEMA_VERSION = "3"
+	LIBRARY_SCHEMA_VERSION = "4"
 	DB_KEY_LIBRARY_SCHEMA  = "library_schema"
 	// fingerprint of the keys the cached library was scanned with
 	DB_KEY_LIBRARY_KEYS = "library_keys"
@@ -243,6 +243,8 @@ type LocalSwitchFilesDB struct {
 	// folders found by the walk with nothing in them but files Windows or macOS leave
 	// (SystemFile): deleted by the cleanup with the folders it empties, when asked
 	EmptyFolders []string
+	// the ZIP files of mods found next to the games (see LibraryMod)
+	Mods []LibraryMod
 }
 
 // LeftoverFile is a hidden temporary file the app writes next to a game before it takes its
@@ -264,6 +266,7 @@ func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(switchDB *SwitchTitles
 	titles := map[string]*SwitchGameFiles{}
 	skipped := map[ExtendedFileInfo]SkippedFile{}
 	files := []ExtendedFileInfo{}
+	mods := []LibraryMod{}
 	ldb.titles = switchDB
 
 	if !ignoreCache {
@@ -274,11 +277,15 @@ func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(switchDB *SwitchTitles
 		if err == nil {
 			err = ldb.db.GetEntry(DB_TABLE_LOCAL_LIBRARY, "titles", &titles)
 		}
+		if err == nil {
+			err = ldb.db.GetEntry(DB_TABLE_LOCAL_LIBRARY, "mods", &mods)
+		}
 		if err != nil {
 			zap.S().Warnf("Failed to read local library cache, rescanning - %v", err)
 			titles = map[string]*SwitchGameFiles{}
 			skipped = map[ExtendedFileInfo]SkippedFile{}
 			files = []ExtendedFileInfo{}
+			mods = []LibraryMod{}
 		}
 	}
 
@@ -335,8 +342,9 @@ func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(switchDB *SwitchTitles
 
 		files = distinctFiles(files)
 		ldb.processLocalFiles(switchDB, dataFolder, files, progress, titles, skipped)
+		mods = ldb.findLibraryMods(files, titles, skipped)
 
-		if err := ldb.db.AddEntries(DB_TABLE_LOCAL_LIBRARY, map[string]interface{}{"files": files, "skipped": skipped, "titles": titles}); err != nil {
+		if err := ldb.db.AddEntries(DB_TABLE_LOCAL_LIBRARY, map[string]interface{}{"files": files, "skipped": skipped, "titles": titles, "mods": mods}); err != nil {
 			return nil, err
 		}
 	}
@@ -346,7 +354,8 @@ func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(switchDB *SwitchTitles
 	}
 	ldb.lastFileCount = len(files)
 
-	return &LocalSwitchFilesDB{TitlesMap: titles, Skipped: skipped, NumFiles: len(files), Leftovers: ldb.leftovers, EmptyFolders: ldb.emptyFolders}, nil
+	return &LocalSwitchFilesDB{TitlesMap: titles, Skipped: skipped, NumFiles: len(files), Leftovers: ldb.leftovers, EmptyFolders: ldb.emptyFolders,
+		Mods: mods}, nil
 }
 
 // distinctFolders leaves out a folder listed twice and, when the folders are scanned with their

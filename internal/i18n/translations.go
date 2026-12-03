@@ -129,8 +129,17 @@ var Translations = map[string]map[string]string{
 		"A ZIP file with the folders of the mod as they go on the SD card (atmosphere/contents/…). NXDock installs it from the library.": "Un archivo ZIP con las carpetas del mod tal como van en la tarjeta SD (atmosphere/contents/…). NXDock lo instala desde la biblioteca.",
 		"Uploading the mod": "Subiendo el mod",
 		"No mods yet.":      "Aún no hay mods.",
-		"Asked: the console asks before repairing each game.": "Pedido: la consola pregunta antes de reparar cada juego.",
-		"Sent: open NXDock on %v to get it ready.":            "Enviado: abre NXDock en %v para prepararla.",
+		// mods of the library and the checks of a mod (#220)
+		"The ZIP has no folder romfs, exefs or cheats for this game (atmosphere/contents/{title ID}/romfs/…): it is not a mod NXDock can install.": "El ZIP no tiene ninguna carpeta romfs, exefs o cheats para este juego (atmosphere/contents/{title ID}/romfs/…): no es un mod que NXDock pueda instalar.",
+		"The ZIP is a mod for another game (%v).": "El ZIP es un mod de otro juego (%v).",
+		"The files of the mod are compressed with a method NXDock cannot read: make the ZIP again with Deflate.": "Los archivos del mod están comprimidos con un método que NXDock no sabe leer: vuelve a crear el ZIP con Deflate.",
+		"Some files of the ZIP are for another game and are left out.":                                           "Algunos archivos del ZIP son de otro juego y se dejan fuera.",
+		"Some files of the ZIP are compressed with a method NXDock cannot read and are left out.":                "Algunos archivos del ZIP están comprimidos con un método que NXDock no sabe leer y se dejan fuera.",
+		"No file of the ZIP goes to this game.":                                                                  "Ningún archivo del ZIP va a este juego.",
+		"With the game files":                                                                                    "Con los archivos del juego",
+		"ZIP files of mods kept next to the games in the library are found when it is scanned, and listed here.": "Los ZIP de mods guardados junto a los juegos en la biblioteca se encuentran al escanearla y salen aquí.",
+		"Asked: the console asks before repairing each game.":                                                    "Pedido: la consola pregunta antes de reparar cada juego.",
+		"Sent: open NXDock on %v to get it ready.":                                                               "Enviado: abre NXDock en %v para prepararla.",
 		"as the console": "como la consola",
 		"Language: %v":   "Idioma: %v",
 		"Cheats on: %v":  "Trucos activados: %v",
@@ -2913,7 +2922,7 @@ var Translations = map[string]map[string]string{
 
 // texts used by web.js, sent to the browser in the page language
 var JSTexts = []string{
-	"Asked: the console asks before checking its games.", "Asked: the console asks before repairing each game.", "Sent: open NXDock on %v to get it ready.", "as the console", "Language: %v", "Cheats on: %v", "No cheats on", "The game needs firmware %v or newer: this console has %v.", "This console has no sigpatches: the game installs, but without them it does not start.", "Not enough room on the SD card: %v to install, %v free.", "Send anyway", "Delete the mod %v? It cannot be undone.", "The mod %v is in the library.", "Send",
+	"Asked: the console asks before checking its games.", "Asked: the console asks before repairing each game.", "Sent: open NXDock on %v to get it ready.", "as the console", "Language: %v", "Cheats on: %v", "No cheats on", "The game needs firmware %v or newer: this console has %v.", "This console has no sigpatches: the game installs, but without them it does not start.", "Not enough room on the SD card: %v to install, %v free.", "Send anyway", "Delete the mod %v? It cannot be undone.", "The mod %v is in the library.", "With the game files", "Send",
 	"Type the address of the console, as the Transfer screen of nx2-flow shows it (for example 192.168.1.50).", "Sending to nx2-flow: the progress shows in Tasks.",
 	"1 file", "1 file, %v", "Delete 1 file", "Move “%v” (%v) to the quarantine? You can put it back from Settings, Quarantine.", "Delete “%v” (%v)? It cannot be recovered.",
 	"Nothing chosen", "%v files, %v", "Delete %v files", "%v files", "No file can be deleted from here now.", "Move %v files (%v) to the quarantine? You can put them back from Settings, Quarantine.", "Delete %v files (%v)? This cannot be undone.",
