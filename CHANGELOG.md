@@ -4,16 +4,17 @@
 
 ### Fixes
 
-- Menus open in their place, instead of flying in from a corner of the page
+- Menus open in their place, instead of flying in from a corner of the page, and the option under the mouse shows clearly
 - The Nintendo eShop link of Korea opens its own store, and a game the database lacks in Japanese, Korean or Chinese can take its name from its files. Thanks to @KimPig for reporting it (#218)
 - Send to nx2-flow writes the name of the game in plain letters, so a game with accents or other symbols in its name no longer stays hidden on the console
 - Send to nx2-flow tells when nx2-flow already unpacked a game, instead of offering to send it again
 
 ### Improvements
 
-- The Nintendo eShop button is one button, with the other regions in its arrow, and a new setting takes the name of a game from its files when the database has none in your language (#218)
+- The Nintendo eShop button is one button that opens a menu with your region first and then the others, and a new setting takes the name of a game from its files when the database has none in your language (#218)
 - New setting to show the covers of the store of your language, with the next update of the title data (#218)
 - Jukebox: listen to the music of your games. The page of a game lists its songs, which loop like in the game and can be marked as favorites, and the Jukebox page plays the games of the Library one after another with their covers. It needs vgmstream, included in the Windows, Linux x64 and Docker amd64 builds (on macOS, `brew install vgmstream`)
+- Jukebox: more games have music (Unreal, Unity bundles, FromSoftware and Spike Chunsoft packages), and the Jukebox page lists the games whose music cannot be read yet, with the reason
 - Send to nx2-flow says before sending that nx2-flow deletes the NUP once it prepares the game; the original stays in the library
 - Mods: ZIP files of mods next to the games in the library are found by the scan and listed on the game page and for NXDock, and uploads are checked with the rules NXDock uses. Thanks to @KimPig for the idea (#220)
 

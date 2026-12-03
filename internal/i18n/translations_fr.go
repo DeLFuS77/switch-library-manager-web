@@ -3,6 +3,7 @@ package i18n
 // French interface translations; see translations.go.
 func init() {
 	Translations["fr"] = map[string]string{
+		"your region":                     "ta région",
 		"Without music":                   "Sans musique",
 		"%v games · %v not looked at yet": "%v jeux · %v pas encore examinés",
 		"Games without music":             "Jeux sans musique",

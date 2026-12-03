@@ -3,6 +3,7 @@ package i18n
 // Russian interface translations; see translations.go.
 func init() {
 	Translations["ru"] = map[string]string{
+		"your region":                     "ваш регион",
 		"Without music":                   "Без музыки",
 		"%v games · %v not looked at yet": "Игр: %v · не просмотрено: %v",
 		"Games without music":             "Игры без музыки",

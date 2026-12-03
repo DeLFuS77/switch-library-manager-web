@@ -3,6 +3,7 @@ package i18n
 // Dutch interface translations; see translations.go.
 func init() {
 	Translations["nl"] = map[string]string{
+		"your region":                     "jouw regio",
 		"Without music":                   "Zonder muziek",
 		"%v games · %v not looked at yet": "%v games · %v nog niet bekeken",
 		"Games without music":             "Games zonder muziek",

@@ -3,6 +3,7 @@ package i18n
 // Japanese interface translations; see translations.go.
 func init() {
 	Translations["ja"] = map[string]string{
+		"your region":                     "あなたの地域",
 		"Without music":                   "音楽なし",
 		"%v games · %v not looked at yet": "%v本 · 未確認 %v本",
 		"Games without music":             "音楽のないゲーム",

@@ -3,6 +3,7 @@ package i18n
 // Simplified Chinese interface translations; see translations.go.
 func init() {
 	Translations["zh"] = map[string]string{
+		"your region":                     "你的地区",
 		"Without music":                   "无音乐",
 		"%v games · %v not looked at yet": "%v 个游戏 · %v 个尚未查看",
 		"Games without music":             "无音乐的游戏",
