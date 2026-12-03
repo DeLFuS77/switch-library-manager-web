@@ -86,17 +86,20 @@
 							{{- end}}
 							{{- /* its page in the eShop of the region preferred, and of the other regions in the menu (#218) */}}
 							{{- with $t.Eshop}}
-							<div class="btn-group eshop-split">
-								<a class="btn btn-glass rounded-pill" href="{{.Main.Url}}" target="_blank" rel="noopener noreferrer" title="{{t "Nintendo eShop"}} ({{t .Main.ZoneName}})"><span class="bi bi-bag action-icon" aria-hidden="true"></span><span class="action-label">{{t "Nintendo eShop"}}</span><span class="fi fi-{{.Main.Flag}} ms-2" aria-hidden="true"></span><span class="visually-hidden"> ({{t .Main.ZoneName}})</span></a>
-								{{- if .Others}}
-								<button type="button" class="btn btn-glass rounded-pill dropdown-toggle dropdown-toggle-split" data-bs-toggle="dropdown" aria-expanded="false" title="{{t "Other regions"}}"><span class="visually-hidden">{{t "Other regions"}}</span></button>
+							{{- if .Others}}
+							<div class="dropdown eshop-menu">
+								<button type="button" class="btn btn-glass rounded-pill dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" title="{{t "Nintendo eShop"}} ({{t .Main.ZoneName}})"><span class="bi bi-bag action-icon" aria-hidden="true"></span><span class="action-label">{{t "Nintendo eShop"}}</span><span class="fi fi-{{.Main.Flag}} ms-2" aria-hidden="true"></span><span class="visually-hidden"> ({{t .Main.ZoneName}})</span></button>
 								<ul class="dropdown-menu dropdown-menu-end">
+									<li><a class="dropdown-item eshop-main" href="{{.Main.Url}}" target="_blank" rel="noopener noreferrer"><span class="fi fi-{{.Main.Flag}} me-2" aria-hidden="true"></span><span class="fw-semibold">{{t .Main.ZoneName}}</span><span class="small text-body-secondary ms-auto ps-3">{{t "your region"}}</span></a></li>
+									<li><hr class="dropdown-divider"></li>
 									{{- range .Others}}
 									<li><a class="dropdown-item" href="{{.Url}}" target="_blank" rel="noopener noreferrer"><span class="fi fi-{{.Flag}} me-2" aria-hidden="true"></span>{{t .ZoneName}}</a></li>
 									{{- end}}
 								</ul>
-								{{- end}}
 							</div>
+							{{- else}}
+							<a class="btn btn-glass rounded-pill" href="{{.Main.Url}}" target="_blank" rel="noopener noreferrer" title="{{t "Nintendo eShop"}} ({{t .Main.ZoneName}})"><span class="bi bi-bag action-icon" aria-hidden="true"></span><span class="action-label">{{t "Nintendo eShop"}}</span><span class="fi fi-{{.Main.Flag}} ms-2" aria-hidden="true"></span><span class="visually-hidden"> ({{t .Main.ZoneName}})</span></a>
+							{{- end}}
 							{{- end}}
 							{{- /* what is used less: editing how the app shows the game, and combining its files */}}
 							<div class="dropdown admin-only">

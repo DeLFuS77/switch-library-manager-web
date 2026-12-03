@@ -293,17 +293,10 @@
 }
 
 // the page of the game in the eShop, with the other regions in the menu of its arrow (#218)
-.title-actions .eshop-split {
-	> .btn:first-child:not(:last-child) {
-		border-radius: 50rem 0 0 50rem;
-		padding-inline-end: .9rem;
-	}
-
-	> .dropdown-toggle-split {
-		padding-inline: .6rem .8rem;
-		border-left: 1px solid var(--bs-border-color-translucent);
-		border-radius: 0 50rem 50rem 0;
-	}
+// the eShop of the region chosen first, then those of the other regions (#218)
+.eshop-menu .dropdown-item {
+	display: flex;
+	align-items: center;
 }
 
 // where the languages of the game come from, under them

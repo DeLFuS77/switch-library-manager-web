@@ -4,6 +4,7 @@ package i18n
 // Translate() calls and in web.js; "%v" placeholders are kept in the translation.
 var Translations = map[string]map[string]string{
 	"es": {
+		"your region":                     "tu región",
 		"Without music":                   "Sin música",
 		"%v games · %v not looked at yet": "%v juegos · %v sin mirar",
 		"Games without music":             "Juegos sin música",

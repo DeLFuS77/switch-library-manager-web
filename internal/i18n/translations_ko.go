@@ -3,6 +3,7 @@ package i18n
 // Korean interface translations; see translations.go.
 func init() {
 	Translations["ko"] = map[string]string{
+		"your region":                     "내 지역",
 		"Without music":                   "음악 없음",
 		"%v games · %v not looked at yet": "게임 %v개 · %v개 미확인",
 		"Games without music":             "음악이 없는 게임",
