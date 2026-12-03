@@ -48,3 +48,28 @@ func TestNameInTheScriptOfTheInterface(t *testing.T) {
 		t.Errorf("no other name: %q", got)
 	}
 }
+
+// With the setting of the names of the game files, a game without a name in the interface
+// language in the database takes the one it gives itself in that language, never in English.
+func TestNamesOfTheGameFilesFirst(t *testing.T) {
+	nacp := &switchfs.Nacp{TitleName: map[string]switchfs.NacpTitle{
+		"AmericanEnglish": {Title: "Lantern Valley"},
+		"Korean":          {Title: "랜턴 밸리"},
+		"Chinese":         {Title: "灯笼谷"},
+	}}
+	lookup := func(id string) *switchfs.Nacp { return nacp }
+	previous := fileNacp.Load()
+	fileNacp.Store(&lookup)
+	t.Cleanup(func() { fileNacp.Store(previous); nacpNamesFirst.Store(false) })
+
+	switchDB := &db.SwitchTitlesDB{TitlesMap: map[string]*db.SwitchTitle{}}
+	if got := titleName(switchDB, "ko", "0100000000AB0000", "Lantern Valley"); got != "Lantern Valley" {
+		t.Errorf("off: the name of the database: %q", got)
+	}
+	nacpNamesFirst.Store(true)
+	for lang, want := range map[string]string{"ko": "랜턴 밸리", "zh": "灯笼谷", "es": "Lantern Valley", "en": "Lantern Valley"} {
+		if got := titleName(switchDB, lang, "0100000000AB0000", "Lantern Valley"); got != want {
+			t.Errorf("%s: %q, want %q", lang, got, want)
+		}
+	}
+}

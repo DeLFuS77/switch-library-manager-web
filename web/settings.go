@@ -91,6 +91,8 @@ type SettingsForm struct {
 	HasSwitch2            bool     `in:"form=has_switch2"`
 	NacpPublisherFirst    bool     `in:"form=nacp_publisher_first"`
 	NacpLanguagesFirst    bool     `in:"form=nacp_languages_first"`
+	NacpNamesFirst        bool     `in:"form=nacp_names_first"`
+	CoversInLanguage      bool     `in:"form=covers_in_language"`
 	MergeRegionLanguages  bool     `in:"form=merge_region_languages"`
 	PreferredRegion       string   `in:"form=preferred_region"`
 	PreferredRegion2      string   `in:"form=preferred_region_2"`
@@ -489,8 +491,10 @@ func (web *Web) saveSettings(form *SettingsForm, lang string) SuccessResponse {
 	}
 	// the publishers of the game files, or of the database again, show at once (#211)
 	// and so do the languages of the game files or of every region (#218)
+	// and the names of the game files (#218)
+	nacpNamesFirst.Store(form.NacpNamesFirst)
 	if form.NacpPublisherFirst != before.NacpPublisherFirst || form.NacpLanguagesFirst != before.NacpLanguagesFirst ||
-		form.MergeRegionLanguages != before.MergeRegionLanguages {
+		form.MergeRegionLanguages != before.MergeRegionLanguages || form.NacpNamesFirst != before.NacpNamesFirst {
 		web.applyTitleOverrides()
 	}
 	if form.LowPriority != wasLowPriority {
@@ -543,6 +547,8 @@ func (form *SettingsForm) apply(appSettings *settings.AppSettings) {
 	appSettings.HasSwitch2 = form.HasSwitch2
 	appSettings.NacpPublisherFirst = form.NacpPublisherFirst
 	appSettings.NacpLanguagesFirst = form.NacpLanguagesFirst
+	appSettings.NacpNamesFirst = form.NacpNamesFirst
+	appSettings.CoversInLanguage = form.CoversInLanguage
 	appSettings.MergeRegionLanguages = form.MergeRegionLanguages
 	// the zones in order, each once: "EU,US,JP"
 	appSettings.PreferredRegion = strings.Join(preferredZones(strings.ToUpper(strings.Join([]string{form.PreferredRegion, form.PreferredRegion2, form.PreferredRegion3}, ","))), ",")

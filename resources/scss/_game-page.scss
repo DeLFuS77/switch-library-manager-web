@@ -295,14 +295,15 @@
 // the page of the game in the eShop, with the other regions in the menu of its arrow (#218)
 .title-actions .eshop-split {
 	> .btn:first-child:not(:last-child) {
-		border-radius: 50rem 0 0 50rem;
+		// rounded-pill rounds each half with !important; one pill split in two
+		border-radius: 50rem 0 0 50rem !important;
 		padding-inline-end: .9rem;
 	}
 
 	> .dropdown-toggle-split {
 		padding-inline: .6rem .8rem;
 		border-left: 1px solid var(--bs-border-color-translucent);
-		border-radius: 0 50rem 50rem 0;
+		border-radius: 0 50rem 50rem 0 !important;
 	}
 }
 
