@@ -1,4 +1,39 @@
 {
+  "2.0.39": {
+    "en": [
+      "The Korean translation reads more naturally, thanks to KimPig."
+    ],
+    "es": [
+      "La traducción al coreano suena más natural, gracias a KimPig."
+    ],
+    "de": [
+      "Die koreanische Übersetzung klingt natürlicher, dank KimPig."
+    ],
+    "fr": [
+      "La traduction coréenne est plus naturelle, grâce à KimPig."
+    ],
+    "it": [
+      "La traduzione coreana suona più naturale, grazie a KimPig."
+    ],
+    "pt": [
+      "A tradução para coreano soa mais natural, graças a KimPig."
+    ],
+    "nl": [
+      "De Koreaanse vertaling klinkt natuurlijker, dankzij KimPig."
+    ],
+    "ru": [
+      "Корейский перевод звучит естественнее — спасибо KimPig."
+    ],
+    "ja": [
+      "韓国語の翻訳がより自然になりました（KimPig さんに感謝）。"
+    ],
+    "ko": [
+      "KimPig 님 덕분에 한국어 번역이 더 자연스러워졌습니다."
+    ],
+    "zh": [
+      "韩语翻译更自然了，感谢 KimPig。"
+    ]
+  },
   "2.0.38": {
     "en": [
       "Covers and banners follow the language of each page, also with Auto.",
