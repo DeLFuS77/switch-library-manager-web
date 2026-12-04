@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.39
+
+### Improvements
+
+- The Korean translation of the interface reads more naturally. Thanks to @KimPig (#224)
+
 ## 2.0.38
 
 ### Fixes
