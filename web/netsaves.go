@@ -30,7 +30,8 @@ import (
 //     paths), with ?note=, ?version= (the version of the game installed) and ?account= (the
 //     profile of the console). It answers {"id", "when", "size"}.
 //   - GET /install/saves (?title= for one game) lists the saves of the user, newest first, and
-//     GET /install/saves/{titleId}/{id} gives one back, as the ZIP it was.
+//     GET /install/saves/{titleId}/{id} gives one back, as the ZIP it was, and DELETE deletes it
+//     (a console only, never a save that is pinned: 409).
 //   - On the web, the page Saves (/saves) lists them for the user signed in, who writes a note,
 //     pins, downloads and deletes them (/api/saves).
 //
@@ -62,11 +63,18 @@ var (
 	netSaveIdPattern = regexp.MustCompile(`^[0-9a-f]{16}$`)
 	// the path a console uploads a save to
 	netSaveUploadPattern = regexp.MustCompile(`^` + netInstallSaves + `/[0-9A-Fa-f]{16}$`)
+	// the path of one save, which a console may delete
+	netSaveOnePattern = regexp.MustCompile(`^` + netInstallSaves + `/[0-9A-Fa-f]{16}/[0-9a-f]{16}$`)
 )
 
 // netSaveUploadPath tells the path of the upload of a save, which a console may ask.
 func netSaveUploadPath(path string) bool {
 	return netSaveUploadPattern.MatchString(path)
+}
+
+// netSaveDeletePath tells the path of one save, which a console may delete.
+func netSaveDeletePath(path string) bool {
+	return netSaveOnePattern.MatchString(path)
 }
 
 var (
@@ -615,34 +623,73 @@ func (web *Web) handleNetSaveDelete(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	titleId, id := strings.ToUpper(mux.Vars(r)["titleId"]), mux.Vars(r)["id"]
+	switch web.deleteNetSave(principal.Name, titleId, id, false) {
+	case http.StatusOK:
+		writeJSON(w, http.StatusOK, map[string]any{"deleted": true})
+	case http.StatusNotFound:
+		writeGlobalError(w, http.StatusNotFound, lang, errNetSaveGone.Error())
+	default:
+		writeGlobalError(w, http.StatusInternalServerError, lang, "Error!")
+	}
+}
+
+// handleNetSaveConsoleDelete deletes a save from the console, for the user of its key: never one
+// that is pinned, which is unpinned on the page Saves first (409).
+func (web *Web) handleNetSaveConsoleDelete(w http.ResponseWriter, r *http.Request) {
+	if _, ok := web.netInstallGate(w, r); !ok {
+		return
+	}
+	key, ok := netSaveKey(w, r)
+	if !ok {
+		return
+	}
+	if key.Role != ROLE_CONSOLE {
+		http.Error(w, "only the key of a console", http.StatusForbidden)
+		return
+	}
+	titleId, id := strings.ToUpper(mux.Vars(r)["titleId"]), mux.Vars(r)["id"]
+	switch status := web.deleteNetSave(key.Name, titleId, id, true); status {
+	case http.StatusOK:
+		writeJSON(w, http.StatusOK, map[string]any{"deleted": true})
+	case http.StatusConflict:
+		writeJSON(w, http.StatusConflict, map[string]string{"error": "pinned"})
+	case http.StatusNotFound:
+		writeJSON(w, http.StatusNotFound, map[string]string{"error": "gone"})
+	default:
+		writeJSON(w, status, map[string]string{"error": "the save cannot be deleted"})
+	}
+}
+
+// deleteNetSave deletes a save of a user, and the folder of its game when it was the last one. It
+// gives 200, 404 when there is no such save, 409 when it is pinned and keepPinned is true, or 500.
+func (web *Web) deleteNetSave(user string, titleId string, id string, keepPinned bool) int {
 	web.netSaves.Lock()
 	defer web.netSaves.Unlock()
-	saves, err := web.readNetSaves(principal.Name)
+	saves, err := web.readNetSaves(user)
 	if err != nil {
-		writeGlobalError(w, http.StatusInternalServerError, lang, "Error!")
-		return
+		return http.StatusInternalServerError
 	}
 	for i, save := range saves {
 		if save.TitleId != titleId || save.Id != id {
 			continue
 		}
-		path := web.netSavePath(principal.Name, titleId, id)
+		if keepPinned && save.Pinned {
+			return http.StatusConflict
+		}
+		path := web.netSavePath(user, titleId, id)
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
-			writeGlobalError(w, http.StatusInternalServerError, lang, "Error!")
-			return
+			return http.StatusInternalServerError
 		}
 		saves = append(saves[:i], saves[i+1:]...)
-		if err := web.writeNetSaves(principal.Name, saves); err != nil {
-			writeGlobalError(w, http.StatusInternalServerError, lang, "Error!")
-			return
+		if err := web.writeNetSaves(user, saves); err != nil {
+			return http.StatusInternalServerError
 		}
 		// the folder of a game without saves goes too
 		os.Remove(filepath.Dir(path))
-		web.sugarLogger.Infof("NXDock saves: %s deleted the save %s of %s", principal.Name, id, titleId)
-		writeJSON(w, http.StatusOK, map[string]any{"deleted": true})
-		return
+		web.sugarLogger.Infof("NXDock saves: %s deleted the save %s of %s", user, id, titleId)
+		return http.StatusOK
 	}
-	writeGlobalError(w, http.StatusNotFound, lang, errNetSaveGone.Error())
+	return http.StatusNotFound
 }
 
 // handleNetSaves adds the paths of the saves, of the console and of the web.
@@ -651,6 +698,7 @@ func (web *Web) handleNetSaves() {
 	web.router.HandleFunc(netInstallSaves, web.handleNetSaveList).Methods(http.MethodGet)
 	web.router.HandleFunc(netInstallSaves+"/{titleId:[0-9A-Fa-f]{16}}", web.handleNetSaveUpload).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallSaves+saveOf, web.handleNetSaveDownload).Methods(http.MethodGet, http.MethodHead)
+	web.router.HandleFunc(netInstallSaves+saveOf, web.handleNetSaveConsoleDelete).Methods(http.MethodDelete)
 	web.router.HandleFunc(netSavesApi, web.handleNetSavesApi).Methods(http.MethodGet)
 	web.router.HandleFunc(netSavesApi+saveOf, web.handleNetSaveGet).Methods(http.MethodGet, http.MethodHead)
 	web.router.HandleFunc(netSavesApi+saveOf, web.handleNetSaveChange).Methods(http.MethodPatch)
