@@ -1,4 +1,39 @@
 {
+  "2.0.40": {
+    "en": [
+      "NXDock can delete the copies of saves kept here from its Saves page; pinned copies stay."
+    ],
+    "es": [
+      "NXDock puede borrar desde su página Partidas las copias de partidas guardadas aquí; las fijadas se quedan."
+    ],
+    "de": [
+      "NXDock kann die hier gespeicherten Kopien von Spielständen auf seiner Seite Spielstände löschen; angeheftete bleiben."
+    ],
+    "fr": [
+      "NXDock peut supprimer depuis sa page Sauvegardes les copies de sauvegardes gardées ici ; les épinglées restent."
+    ],
+    "it": [
+      "NXDock può eliminare dalla sua pagina Salvataggi le copie dei salvataggi tenute qui; quelle fissate restano."
+    ],
+    "pt": [
+      "O NXDock pode apagar na sua página Jogos guardados as cópias guardadas aqui; as fixadas ficam."
+    ],
+    "nl": [
+      "NXDock kan de hier bewaarde kopieën van opslagbestanden wissen vanaf zijn pagina Opslagbestanden; vastgezette blijven."
+    ],
+    "ru": [
+      "NXDock может удалять со своей страницы «Сохранения» копии сохранений, хранящиеся здесь; закреплённые остаются."
+    ],
+    "ja": [
+      "NXDock の「セーブ」ページから、ここに保管したセーブのコピーを削除できます。固定したものは残ります。"
+    ],
+    "ko": [
+      "NXDock의 세이브 페이지에서 여기에 보관한 세이브 사본을 삭제할 수 있습니다. 고정한 사본은 남습니다."
+    ],
+    "zh": [
+      "NXDock 可以在其“存档”页面删除保存在这里的存档副本；已固定的会保留。"
+    ]
+  },
   "2.0.39": {
     "en": [
       "The Korean translation reads more naturally, thanks to KimPig."

@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.39
+  <Changes>### 2.0.40
+- NXDock deletes copies of saves from the console
+### 2.0.39
 - Better Korean translation
 ### 2.0.38
 - Covers and banners in the language of each page, and no eShop button on DLC
