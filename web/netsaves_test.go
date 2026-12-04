@@ -227,8 +227,8 @@ func TestNetSavesOnTheWeb(t *testing.T) {
 	if code := console.do("GET", "/api/saves", nil, "Authorization", auth).Code; code == http.StatusOK {
 		t.Fatalf("a console key on the web: %d", code)
 	}
-	if code := console.do("DELETE", "/install/saves/0100000000010000/"+answer.Id, nil, "Authorization", auth).Code; code == http.StatusOK {
-		t.Fatalf("a console deletes nothing: %d", code)
+	if code := console.do("DELETE", "/install/saves/0100000000010000/"+answer.Id, nil, "Authorization", auth).Code; code != http.StatusConflict {
+		t.Fatalf("a console never deletes a pinned save: %d", code)
 	}
 
 	if deleted := bob.do("DELETE", path, nil); deleted.Code != http.StatusOK {
@@ -238,6 +238,31 @@ func TestNetSavesOnTheWeb(t *testing.T) {
 		t.Fatalf("gone: %+v", saves)
 	}
 	if code := bob.do("DELETE", path, nil).Code; code != http.StatusNotFound {
+		t.Fatalf("deleted twice: %d", code)
+	}
+}
+
+// A console deletes the saves of the user of its key that are not pinned; a session cannot use
+// its path, and a save deleted twice is gone the second time.
+func TestNetSavesConsoleDeletes(t *testing.T) {
+	web, _, bob, console, auth, _, _ := pushWeb(t)
+	got := sendBody(console, "POST", "/install/saves/0100000000010000", saveZip(t, "a"), "Authorization", auth)
+	var answer struct{ Id string }
+	json.Unmarshal(got.Body.Bytes(), &answer)
+	path := "/install/saves/0100000000010000/" + answer.Id
+	if code := bob.do("DELETE", path, nil).Code; code == http.StatusOK {
+		t.Fatalf("a session is not a console: %d", code)
+	}
+	if deleted := console.do("DELETE", path, nil, "Authorization", auth); deleted.Code != http.StatusOK {
+		t.Fatalf("deleted: %d %s", deleted.Code, deleted.Body.String())
+	}
+	if saves := listSaves(t, console, "/install/saves", "Authorization", auth); len(saves) != 0 {
+		t.Fatalf("gone: %+v", saves)
+	}
+	if _, err := os.Stat(web.netSavePath("bob", "0100000000010000", answer.Id)); !os.IsNotExist(err) {
+		t.Fatalf("its file is deleted: %v", err)
+	}
+	if code := console.do("DELETE", path, nil, "Authorization", auth).Code; code != http.StatusNotFound {
 		t.Fatalf("deleted twice: %d", code)
 	}
 }

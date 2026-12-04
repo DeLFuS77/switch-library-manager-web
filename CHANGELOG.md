@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.40
+
+### Improvements
+
+- NXDock can delete the copies of saves kept in the library from its Saves page. Pinned copies are never deleted from a console. Thanks to @gosseux (DeLFuS77/NXDock#7)
+
 ## 2.0.39
 
 ### Improvements

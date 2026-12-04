@@ -107,6 +107,10 @@ func consoleAllowed(r *http.Request) bool {
 	if r.Method == http.MethodPut {
 		return netDumpUploadPath(r.URL.Path)
 	}
+	if r.Method == http.MethodDelete {
+		// a save of its user, never a pinned one
+		return netSaveDeletePath(r.URL.Path)
+	}
 	if r.Method != http.MethodGet && r.Method != http.MethodHead {
 		return false
 	}
