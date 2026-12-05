@@ -211,9 +211,9 @@ func (web *Web) startEmuPacks(paths []string, names map[string]string, nx bool, 
 }
 
 // emuSteps are the steps of a NUP, in their order, each a share of the bar of the game; a .nx
-// has three more.
+// is written of the files read instead.
 var emuSteps = []string{"Checking", "Reading", "Packaging", "Verifying"}
-var emuNxSteps = []string{"Unpacking", "Writing", "Verifying the .nx"}
+var emuNxSteps = []string{"Checking", "Reading", "Writing", "Verifying the .nx"}
 
 // checkEmuSources checks each file of a game by the hashes of its NCA, unless the library checked
 // it since it last changed. It tells whether all of them are whole and unchanged by a tool.
@@ -284,9 +284,9 @@ func (web *Web) makeEmuPack(ctx context.Context, sources []string, target string
 	}
 	defer os.RemoveAll(work)
 
-	steps := append([]string{}, emuSteps...)
+	steps := emuSteps
 	if nx {
-		steps = append(steps, emuNxSteps...)
+		steps = emuNxSteps
 	}
 	bar := filling(size, report(0))
 	step := func(name string) func(int64, int64) {
@@ -316,43 +316,53 @@ func (web *Web) makeEmuPack(ctx context.Context, sources []string, target string
 	}
 	defer game.Close()
 	workers := max(1, switchfs.UsableProcessors())
+	var titles, files, modules int
+	var fileSize int64
 	written := filepath.Join(work, "game.nup")
-	result, err := nup.PackFiles(ctx, game.Packages, filepath.Base(sources[0]), written,
-		nup.PackOptions{Level: emuPackLevel, Workers: workers, Readers: workers, RawOver: nup.RawBig}, step("Packaging"))
-	if err != nil {
-		return err
-	}
-	container, check, err := nup.Verify(ctx, written, workers, 1, step("Verifying"))
-	if err != nil {
-		return fmt.Errorf("the new NUP cannot be read back: %w", err)
-	}
-	if len(check.Damaged) > 0 {
-		return fmt.Errorf("the new NUP does not read back whole: %d files are not what was packed", len(check.Damaged))
-	}
 	if nx {
-		folder := filepath.Join(work, "folder")
-		if _, err := nup.Unpack(ctx, written, folder, workers, 1, step("Unpacking")); err != nil {
-			return err
-		}
-		dump, _, err := nxpack.FromDump(folder)
+		// a .nx is written of the files of the game as they are read, not of a NUP unpacked
+		// into a folder: the code is checked as the check of a NUP reads it
+		code, err := nup.CheckPackedCode(ctx, game.Packages)
 		if err != nil {
 			return err
 		}
-		packed := filepath.Join(work, "game.nx")
-		if _, err := nxpack.Write(ctx, packed, []nxpack.Game{dump}, nxpack.Options{Level: emuPackLevel, Workers: workers}, step("Writing")); err != nil {
+		if len(code.Damaged) > 0 {
+			return fmt.Errorf("%w: %s: %s", errEmuPackDamaged, code.Damaged[0].Path, code.Damaged[0].Reason)
+		}
+		made, err := nxpack.FromPackages(game.Packages)
+		if err != nil {
 			return err
 		}
-		if err := switchfs.VerifyNx(ctx, packed, step("Verifying the .nx")); err != nil {
+		written = filepath.Join(work, "game.nx")
+		result, err := nxpack.Write(ctx, written, []nxpack.Game{made}, nxpack.Options{Level: emuPackLevel, Workers: workers}, step("Writing"))
+		if err != nil {
+			return err
+		}
+		if err := switchfs.VerifyNx(ctx, written, step("Verifying the .nx")); err != nil {
 			return fmt.Errorf("the new .nx cannot be read back: %w", err)
 		}
-		written = packed
+		titles, files, fileSize, modules = len(made.Versions), result.Files, result.FileSize, code.Modules
+	} else {
+		result, err := nup.PackFiles(ctx, game.Packages, filepath.Base(sources[0]), written,
+			nup.PackOptions{Level: emuPackLevel, Workers: workers, Readers: workers, RawOver: nup.RawBig}, step("Packaging"))
+		if err != nil {
+			return err
+		}
+		container, check, err := nup.Verify(ctx, written, workers, 1, step("Verifying"))
+		if err != nil {
+			return fmt.Errorf("the new NUP cannot be read back: %w", err)
+		}
+		if len(check.Damaged) > 0 {
+			return fmt.Errorf("the new NUP does not read back whole: %d files are not what was packed", len(check.Damaged))
+		}
+		titles, files, fileSize, modules = len(container.Packages), result.Files, result.FileSize, check.Modules
 	}
 	if err := durable.CommitFile(written, target); err != nil {
 		return err
 	}
 	web.verifications().remember(target, switchfs.FileCheck{})
 	web.sugarLogger.Infof("Made %s of %d files: %d titles, %d files, %d bytes, %d NSO modules checked", target, len(sources),
-		len(container.Packages), result.Files, result.FileSize, check.Modules)
+		titles, files, fileSize, modules)
 	if deleteOriginals && whole {
 		folders := []string{}
 		for _, source := range sources {
