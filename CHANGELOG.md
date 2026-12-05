@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.42
+
+### New
+
+- New "NUP for emulators" tab in Compress, and an option on the page of each game: puts a game, its newest update and its DLC into one NUP or .nx for emulators and nx2-flow. Each file is checked as it is read, and the new NUP or .nx is read back whole before it is saved.
+- A game of more than 64 titles has a warning, and Send to nx2-flow does not send such a NUP, which nx2-flow does not open.
+- When a file needs keys of a newer firmware than your prod.keys, the task says so and keeps the files.
+
 ## 2.0.41
 
 ### Improvements

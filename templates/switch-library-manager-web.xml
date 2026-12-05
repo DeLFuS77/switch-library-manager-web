@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.41
+  <Changes>### 2.0.42
+- One NUP or .nx per game for emulators and nx2-flow
+### 2.0.41
 - Compressed files a tool changed are shown in orange
 ### 2.0.40
 - NXDock deletes copies of saves from the console
