@@ -121,6 +121,9 @@ func (s *WebState) IsSynchronizing() bool {
 }
 
 type Web struct {
+	// the files compressed whose original had an NCA a tool changed: their tile is orange
+	// (DeLFuS77/NXPress#171); taken when the result of the file is noted
+	changedByTool  sync.Map
 	state          WebState
 	covers         coverLoader
 	background     backgroundWork

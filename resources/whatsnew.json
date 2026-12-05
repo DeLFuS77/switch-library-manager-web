@@ -1,4 +1,39 @@
 {
+  "2.0.41": {
+    "en": [
+      "A file a tool changed is still compressed, its tile in orange: installers that check it report it as damaged."
+    ],
+    "es": [
+      "Un archivo cambiado por una herramienta se comprime igual, con su ficha en naranja: los instaladores que lo comprueban lo dan por dañado."
+    ],
+    "de": [
+      "Eine von einem Tool geänderte Datei wird trotzdem komprimiert, ihre Kachel in Orange: Installer, die sie prüfen, melden sie als beschädigt."
+    ],
+    "fr": [
+      "Un fichier modifié par un outil est quand même compressé, sa vignette en orange : les installeurs qui le vérifient le signalent comme endommagé."
+    ],
+    "it": [
+      "Un file modificato da uno strumento viene compresso comunque, con la scheda in arancione: gli installer che lo controllano lo segnalano come danneggiato."
+    ],
+    "pt": [
+      "Um arquivo alterado por uma ferramenta é comprimido mesmo assim, com o cartão em laranja: os instaladores que o verificam o dão como danificado."
+    ],
+    "nl": [
+      "Een bestand dat een tool wijzigde wordt toch gecomprimeerd, met zijn tegel in oranje: installers die het controleren melden het als beschadigd."
+    ],
+    "ru": [
+      "Файл, изменённый программой, всё равно сжимается, а его плитка — оранжевая: установщики, которые его проверяют, считают его повреждённым."
+    ],
+    "ja": [
+      "ツールで変更されたファイルもそのまま圧縮し、タイルをオレンジで表示します。チェックするインストーラーは破損として扱います。"
+    ],
+    "ko": [
+      "도구가 바꾼 파일도 그대로 압축하고 타일을 주황색으로 표시합니다. 검사하는 설치 프로그램은 손상으로 봅니다."
+    ],
+    "zh": [
+      "被工具改动的文件照常压缩，其卡片以橙色显示：会检查它的安装器会报告为已损坏。"
+    ]
+  },
   "2.0.40": {
     "en": [
       "NXDock can delete the copies of saves kept here from its Saves page; pinned copies stay."

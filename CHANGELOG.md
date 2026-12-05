@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.41
+
+### Improvements
+
+- A file whose NCA a tool changed is still compressed, but its tile in Tasks is orange and says that installers that check it report it as damaged, and that Rebuild in NXPress makes a clean package. Thanks to @gosseux (DeLFuS77/NXPress#171)
+
 ## 2.0.40
 
 ### Improvements
