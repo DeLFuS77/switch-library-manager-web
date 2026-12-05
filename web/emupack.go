@@ -36,6 +36,7 @@ const (
 	NOTE_EMU_PACK_DAMAGED   = "A file of the game is damaged: its NUP is not made, its files are kept."
 	NOTE_EMU_PACK_SPARSE    = "This game holds only what its update reads: its NUP needs the update too."
 	NOTE_EMU_PACK_KEYS      = "prod.keys is needed to make a NUP of a game."
+	NOTE_EMU_PACK_OLD_KEYS  = "This game needs keys of a newer firmware than your prod.keys: its files are kept. Dump the keys of your console again, updated."
 
 	// the formats of the new file, as the task keeps them
 	EMU_FORMAT_NUP = "nup"
@@ -385,6 +386,9 @@ func emuPackNote(err error) string {
 		return NOTE_EMU_PACK_SPARSE
 	case err.Error() == NOTE_EMU_PACK_KEYS:
 		return NOTE_EMU_PACK_KEYS
+	// a file encrypted with keys of a firmware newer than the ones of prod.keys
+	case strings.Contains(err.Error(), "prod.keys has no "):
+		return NOTE_EMU_PACK_OLD_KEYS
 	case strings.Contains(err.Error(), "could not delete"):
 		return NOTE_COMPRESS_DELETE
 	}

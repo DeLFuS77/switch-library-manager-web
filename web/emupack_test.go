@@ -59,6 +59,7 @@ func TestEmuPackNotes(t *testing.T) {
 		fmt.Errorf("%w: game.nsp: hash", errEmuPackDamaged):                                                               NOTE_EMU_PACK_DAMAGED,
 		errors.New("this game uses sparse storage: it holds only what its update reads, so its NUP needs the update too"): NOTE_EMU_PACK_SPARSE,
 		errorString(NOTE_EMU_PACK_KEYS):                                                                                   NOTE_EMU_PACK_KEYS,
+		errors.New("x.cnmt.nca: prod.keys has no key_area_key_application of generation 21"):                              NOTE_EMU_PACK_OLD_KEYS,
 		errors.New("something else"):                                                                                      NOTE_EMU_PACK_FAILED,
 	} {
 		if got := emuPackNote(err); got != note {
