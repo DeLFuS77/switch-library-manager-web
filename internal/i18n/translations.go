@@ -2020,6 +2020,7 @@ var Translations = map[string]map[string]string{
 		"not signed by Nintendo: %v":                                                               "sin firma de Nintendo: %v",
 		"An NCA of these files has no signature of Nintendo: a tool rewrote it, for example to take out its rights ID. They usually install and play; keep another copy if you want the dump as Nintendo made it.": "Un NCA de estos archivos no lleva la firma de Nintendo: una herramienta lo reescribió, por ejemplo para quitarle el rights ID. Suelen instalarse y funcionar; guarda otra copia si quieres el volcado tal como lo hizo Nintendo.",
 		"An NCA is not signed by Nintendo: a tool rewrote it.": "Un NCA no lleva la firma de Nintendo: una herramienta lo reescribió.",
+		"A tool changed an NCA: it does not match its name, and installers that check it report it as damaged. Rebuild in NXPress makes a clean package.": "Una herramienta cambió un NCA: no coincide con su nombre, y los instaladores que lo comprueban lo dan por dañado. Reconstruir en NXPress hace un paquete limpio.",
 		"Keep the names that already have their title ID":      "Conservar los nombres que ya llevan su Title ID",
 		"Organize new files": "Organizar archivos nuevos",
 		"Organize all files": "Organizar todos los archivos",

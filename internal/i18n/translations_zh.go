@@ -1754,6 +1754,7 @@ func init() {
 		"not signed by Nintendo: %v":                                                               "没有 Nintendo 签名：%v",
 		"An NCA of these files has no signature of Nintendo: a tool rewrote it, for example to take out its rights ID. They usually install and play; keep another copy if you want the dump as Nintendo made it.": "这些文件中有 NCA 没有 Nintendo 的签名：它被工具改写过，例如为了去掉 rights ID。通常仍可安装和游玩；如果想要 Nintendo 原样的转储，请保留另一份副本。",
 		"An NCA is not signed by Nintendo: a tool rewrote it.": "有 NCA 没有 Nintendo 的签名：它被工具改写过。",
+		"A tool changed an NCA: it does not match its name, and installers that check it report it as damaged. Rebuild in NXPress makes a clean package.": "有工具改动了 NCA：它与名称不符，会检查它的安装器会报告为已损坏。NXPress 的重建可生成干净的包。",
 		"Keep the names that already have their title ID":      "保留已包含 Title ID 的名称",
 		"Organize new files": "整理新文件",
 		"Organize all files": "整理所有文件",

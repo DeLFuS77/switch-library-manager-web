@@ -1802,6 +1802,7 @@ func init() {
 		"not signed by Nintendo: %v":                                                               "non signé par Nintendo : %v",
 		"An NCA of these files has no signature of Nintendo: a tool rewrote it, for example to take out its rights ID. They usually install and play; keep another copy if you want the dump as Nintendo made it.": "Une NCA de ces fichiers n'a pas de signature de Nintendo : un outil l'a réécrite, par exemple pour retirer son rights ID. Ils s'installent et fonctionnent en général ; gardez une autre copie si vous voulez le dump tel que Nintendo l'a fait.",
 		"An NCA is not signed by Nintendo: a tool rewrote it.": "Une NCA n'est pas signée par Nintendo : un outil l'a réécrite.",
+		"A tool changed an NCA: it does not match its name, and installers that check it report it as damaged. Rebuild in NXPress makes a clean package.": "Un outil a modifié une NCA : elle ne correspond pas à son nom, et les installeurs qui la vérifient la signalent comme endommagée. Reconstruire dans NXPress en fait un paquet propre.",
 		"Keep the names that already have their title ID":      "Garder les noms qui ont déjà leur Title ID",
 		"Organize new files": "Organiser les nouveaux fichiers",
 		"Organize all files": "Organiser tous les fichiers",
