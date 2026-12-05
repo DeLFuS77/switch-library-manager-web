@@ -726,3 +726,23 @@ func TestNcaLz4FilesAreNotOffered(t *testing.T) {
 		t.Fatal("a game with LZ4 in its NCA is compressed already")
 	}
 }
+
+// A file compressed whose original had an NCA a tool changed is done, its tile in orange with
+// what installers that check it say (DeLFuS77/NXPress#171).
+func TestACompressedFileAToolChangedIsOrange(t *testing.T) {
+	web, path := compressWeb(t)
+	started := web.runFileTask(tasklog.TASK_COMPRESS, []string{path}, 1, func(ctx context.Context, path string, report func(int64) func(int64, int64)) (int64, error) {
+		web.changedByTool.Store(path, true)
+		return 1, nil
+	})
+	if !started {
+		t.Fatal("the task must start")
+	}
+	task := waitForCompression(t, web)
+	if task.Status != tasklog.TASK_SUCCESS || len(task.Tiles) != 1 || !task.Tiles[0].Modified || task.Tiles[0].Failed || task.Tiles[0].Note != tasklog.NOTE_COMPRESS_CHANGED {
+		t.Fatalf("task: %+v %+v", task, task.Tiles)
+	}
+	if _, left := web.changedByTool.Load(path); left {
+		t.Fatal("the mark is taken once noted")
+	}
+}

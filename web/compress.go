@@ -1219,7 +1219,12 @@ func (r *fileTaskRun) noteResult(i int, name string, fileSaved int64, err error)
 	default:
 		r.processed++
 		r.saved += fileSaved
-		web.taskLog().AddFileTile(taskId, name, false, "")
+		// a file a tool changed is written all the same, told in orange (DeLFuS77/NXPress#171)
+		if _, changed := web.changedByTool.LoadAndDelete(path); changed {
+			web.taskLog().ModifiedFileTile(taskId, name, tasklog.NOTE_COMPRESS_CHANGED)
+		} else {
+			web.taskLog().AddFileTile(taskId, name, false, "")
+		}
 		if kind == tasklog.TASK_COMPRESS {
 			web.taskLog().AddFileResult(taskId, name, r.sizes[i], r.sizes[i]-fileSaved)
 			web.ratios().add(tasklog.ContentKind(path), path, r.sizes[i], r.sizes[i]-fileSaved)
@@ -1418,6 +1423,9 @@ func (web *Web) compressFile(ctx context.Context, path string, level string, blo
 	}
 	// reading the original whole was its check: the next file check does not read it again
 	web.verifications().remember(path, originalCheck)
+	if len(originalCheck.Modified) > 0 {
+		web.changedByTool.Store(path, true)
+	}
 	if err := switchfs.VerifyCompressed(ctx, temporary, result.Hashes, filling(info.Size(), report(info.Size()))); err != nil {
 		// the copy failed its check, not the original
 		if errors.Is(err, context.Canceled) {

@@ -1754,6 +1754,7 @@ func init() {
 		"not signed by Nintendo: %v":                                                               "Nintendo 서명 없음: %v",
 		"An NCA of these files has no signature of Nintendo: a tool rewrote it, for example to take out its rights ID. They usually install and play; keep another copy if you want the dump as Nintendo made it.": "Nintendo 서명이 없는 NCA가 포함되어 있습니다. 다른 도구가 rights ID 제거 등을 위해 파일을 수정했을 수 있습니다. 대체로 설치와 실행이 가능하지만, 원본 덤프가 필요하면 별도로 보관하세요.",
 		"An NCA is not signed by Nintendo: a tool rewrote it.": "NCA에 Nintendo 서명이 없습니다. 다른 도구로 수정된 파일입니다.",
+		"A tool changed an NCA: it does not match its name, and installers that check it report it as damaged. Rebuild in NXPress makes a clean package.": "도구가 NCA를 바꿨습니다. 이름과 맞지 않아 이를 검사하는 설치 프로그램은 손상으로 봅니다. NXPress의 다시 만들기로 깨끗한 패키지를 만듭니다.",
 		"Keep the names that already have their title ID":      "타이틀 ID가 포함된 파일명 유지",
 		"Organize new files": "새 파일 정리",
 		"Organize all files": "모든 파일 정리",
