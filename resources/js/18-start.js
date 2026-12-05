@@ -347,6 +347,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	initSpacePreparing();
 	initPack();
 	initOptimize();
+	initEmuPack();
 	initNupFix();
 	initMeasure();
 	initHeroMenus();

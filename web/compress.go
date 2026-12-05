@@ -72,6 +72,8 @@ type CompressCandidate struct {
 	// library is older (0 else), and that newest update
 	NeedsGame int
 	Latest    int
+	// in the list of NUP for emulators: the DLC the NUP of the game holds
+	Dlcs int
 }
 
 // KindKey is the kind for the colors and the filter of the list: game, update or dlc.
@@ -162,6 +164,7 @@ type CompressPageData struct {
 	PackCount  int
 	// the games with an update that can be optimized for install
 	OptimizeCount int
+	EmuPackCount  int
 	// the NSZ files that can be written again in blocks, and in one piece (solid)
 	RecompressSolid  int
 	RecompressBlocks int
@@ -713,6 +716,12 @@ func (web *Web) resumeInterrupted() {
 				continue
 			}
 			target = optimized
+		case tasklog.TASK_EMU_PACK:
+			made, _, _, err := web.emuPackTarget(path, "", resume.Level == EMU_FORMAT_NX)
+			if err != nil {
+				continue
+			}
+			target = made
 		}
 		files = append(files, left{path, target})
 	}
@@ -766,6 +775,8 @@ func (web *Web) resumeInterrupted() {
 		started = web.startPacks(paths, nil, resume.Delete, tasklog.TRIGGER_RESUME)
 	case tasklog.TASK_OPTIMIZE:
 		started = web.startOptimize(paths, nil, tasklog.TRIGGER_RESUME)
+	case tasklog.TASK_EMU_PACK:
+		started = web.startEmuPacks(paths, nil, resume.Level == EMU_FORMAT_NX, resume.Delete, tasklog.TRIGGER_RESUME)
 	case tasklog.TASK_SPLIT:
 		started = web.startSplitBy(paths, resume.Delete, tasklog.TRIGGER_RESUME)
 	case tasklog.TASK_NUP_FIX:
@@ -802,6 +813,7 @@ var filePhases = map[string][]string{
 	tasklog.TASK_CONVERT:    {tasklog.PHASE_CONVERTING},
 	tasklog.TASK_PACK:       {tasklog.PHASE_PACKING},
 	tasklog.TASK_OPTIMIZE:   {tasklog.PHASE_OPTIMIZING},
+	tasklog.TASK_EMU_PACK:   {tasklog.PHASE_EMU_PACKING},
 	// as a compression: compressed (and hashed meanwhile), then verified
 	tasklog.TASK_NET_PREPARE: {tasklog.PHASE_COMPRESSING, tasklog.PHASE_VERIFYING},
 	tasklog.TASK_SPLIT:       {PHASE_SPLITTING},
@@ -870,7 +882,7 @@ func (web *Web) runFileTaskFull(kind string, trigger string, paths []string, siz
 	// the files go by name, not the biggest first: the count moves from the start and the list
 	// reads in order. A task resumed after a restart too: the file it was writing starts again
 	// anyway (its half written copy is removed), so its place in the list loses nothing
-	if kind == tasklog.TASK_COMPRESS || kind == tasklog.TASK_DECOMPRESS || kind == tasklog.TASK_CONVERT || kind == tasklog.TASK_PACK || kind == tasklog.TASK_SPLIT || kind == tasklog.TASK_OPTIMIZE {
+	if kind == tasklog.TASK_COMPRESS || kind == tasklog.TASK_DECOMPRESS || kind == tasklog.TASK_CONVERT || kind == tasklog.TASK_PACK || kind == tasklog.TASK_SPLIT || kind == tasklog.TASK_OPTIMIZE || kind == tasklog.TASK_EMU_PACK {
 		paths, sizes = sortedByName(paths, sizes)
 	}
 	taskId := web.taskLog().Start(kind, trigger)
@@ -1250,6 +1262,8 @@ func (r *fileTaskRun) finish() {
 			r.failure = &tasklog.Note{Text: NOTE_PACK_FAILED}
 		} else if r.kind == tasklog.TASK_OPTIMIZE {
 			r.failure = &tasklog.Note{Text: NOTE_OPTIMIZE_FAILED}
+		} else if r.kind == tasklog.TASK_EMU_PACK {
+			r.failure = &tasklog.Note{Text: NOTE_EMU_PACK_FAILED}
 		} else if r.kind == tasklog.TASK_NET_PREPARE {
 			r.failure = &tasklog.Note{Text: NOTE_NET_PREPARE_FAILED}
 		} else if r.kind == tasklog.TASK_SPLIT {
@@ -1345,6 +1359,9 @@ func compressNote(kind string, err error) string {
 	}
 	if kind == tasklog.TASK_OPTIMIZE {
 		return optimizeNote(err)
+	}
+	if kind == tasklog.TASK_EMU_PACK {
+		return emuPackNote(err)
 	}
 	if kind == tasklog.TASK_NET_PREPARE {
 		return netPrepareNote(err)
@@ -1507,7 +1524,7 @@ func (web *Web) decompressFile(ctx context.Context, path string, deleteCompresse
 
 // pausableKinds are the tasks on files that hold where they are while paused; the others (a
 // check, a copy to the SD card) are only cancelled.
-var pausableKinds = map[string]bool{tasklog.TASK_COMPRESS: true, tasklog.TASK_DECOMPRESS: true, tasklog.TASK_CONVERT: true, tasklog.TASK_PACK: true, tasklog.TASK_SPLIT: true, tasklog.TASK_OPTIMIZE: true,
+var pausableKinds = map[string]bool{tasklog.TASK_COMPRESS: true, tasklog.TASK_DECOMPRESS: true, tasklog.TASK_CONVERT: true, tasklog.TASK_PACK: true, tasklog.TASK_SPLIT: true, tasklog.TASK_OPTIMIZE: true, tasklog.TASK_EMU_PACK: true,
 	tasklog.TASK_NET_PREPARE: true, tasklog.TASK_RECOMPRESS: true}
 
 // pauseCompression holds the running compression (or decompression, conversion, pack) where
@@ -1604,7 +1621,7 @@ func (web *Web) HandleCompress() {
 
 	web.router.HandleFunc("/compress.html", func(w http.ResponseWriter, r *http.Request) {
 		candidates := web.uncompressedCandidates()
-		data := CompressPageData{GlobalPageData: web.globalPageData("compress"), Candidates: candidates, CompressedCount: len(web.decompressCandidates()), CardCount: len(web.convertCandidates()), SplitCount: len(web.splitCandidates()), PackCount: len(web.packCandidates()), OptimizeCount: len(web.optimizeCandidates()), Running: web.compressionRunning()}
+		data := CompressPageData{GlobalPageData: web.globalPageData("compress"), Candidates: candidates, CompressedCount: len(web.decompressCandidates()), CardCount: len(web.convertCandidates()), SplitCount: len(web.splitCandidates()), PackCount: len(web.packCandidates()), OptimizeCount: len(web.optimizeCandidates()), EmuPackCount: len(web.emuPackCandidates()), Running: web.compressionRunning()}
 		data.AlreadyCompressed = len(web.compressCandidates()) - len(candidates)
 		appSettings := settings.ReadSettings(web.dataFolder)
 		data.Level = settingsLevel(appSettings)
@@ -1671,6 +1688,9 @@ func (web *Web) HandleCompress() {
 	}).Methods("GET")
 	web.router.HandleFunc("/compress/optimize-list", func(w http.ResponseWriter, r *http.Request) {
 		web.writeFileRows(w, r, templates, "optimize", true, web.optimizeCandidates())
+	}).Methods("GET")
+	web.router.HandleFunc("/compress/emupack-list", func(w http.ResponseWriter, r *http.Request) {
+		web.writeFileRows(w, r, templates, "emupack", true, web.emuPackCandidates())
 	}).Methods("GET")
 	web.handleSplit()
 	web.handlePacks()

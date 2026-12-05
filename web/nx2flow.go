@@ -801,6 +801,11 @@ func (web *Web) runNx2flowSend(ctx context.Context, client *ttx.Client, taskId i
 		return &tasklog.Note{Text: NOTE_NX2FLOW_FAILED, Detail: file.Name + ": " + detail}
 	}
 
+	// nx2-flow refuses a NUP of more titles than it opens as a whole: said before anything is sent
+	if err := nx2flowOpens(file.path); err != nil {
+		return failed(err)
+	}
+
 	// where nx2-flow keeps its files on this card, and the folder of the games it was set to, when
 	// its settings name one
 	layout, folder, err := nx2flowGamesTarget(ctx, client)
@@ -890,6 +895,20 @@ func (web *Web) runNx2flowSend(ctx context.Context, client *ttx.Client, taskId i
 }
 
 // cancelNx2flowSend cancels the send of task id, of the user or, for an administrator, of anyone.
+// nx2flowMaxPackages is the most packages (the game, its updates, its DLC) the menu and the game
+// loader of nx2-flow open a NUP with: one with more is refused there as a whole.
+const nx2flowMaxPackages = 64
+
+// nx2flowOpens tells whether nx2-flow opens a NUP by the number of its packages: nil when it does,
+// or when the NUP cannot be read here (nx2-flow then says what it makes of it).
+func nx2flowOpens(path string) error {
+	container, err := switchfs.ReadNup(path)
+	if err != nil || len(container.Packages) <= nx2flowMaxPackages {
+		return nil
+	}
+	return fmt.Errorf("nx2-flow does not open it: it opens NUP files of up to %d titles, and this one has %d; a NUP of the game and its update, with fewer DLC, opens there", nx2flowMaxPackages, len(container.Packages))
+}
+
 func (web *Web) cancelNx2flowSend(id int64, user string, admin bool) bool {
 	s := &web.nx2flow
 	s.mutex.Lock()

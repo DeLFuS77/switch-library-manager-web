@@ -112,6 +112,9 @@
 									{{- if $t.CanOptimize}}
 									<li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#titleOptimize"><span class="bi bi-lightning-charge me-2" aria-hidden="true"></span>{{t "Optimize for install"}}…</button></li>
 									{{- end}}
+									{{- if $t.EmuPackFiles}}
+									<li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#titleEmuPack"><span class="bi bi-joystick me-2" aria-hidden="true"></span>{{t "Make a NUP for emulators"}}… <span class="badge rounded-pill badge-new ms-1">{{t "new"}}</span></button></li>
+									{{- end}}
 								</ul>
 							</div>
 						</div>
@@ -518,6 +521,7 @@
 			{{- if gt $t.PackFiles 1}}{{template "titlePack" $t}}{{end}}
 			{{- if and $t.Owned (or .Auth.Enabled .Demo)}}{{template "netSend" $t}}{{end}}
 			{{- if $t.CanOptimize}}{{template "titleOptimize" $t}}{{end}}
+			{{- if $t.EmuPackFiles}}{{template "titleEmuPack" $t}}{{end}}
 {{- end}}
 {{- define "netSend"}}
 			{{- /* files of the game sent to a console of the user, which asks before installing them */}}
@@ -593,6 +597,52 @@
 						<div class="modal-footer">
 							<button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">{{t "Cancel"}}</button>
 							<button type="submit" class="btn btn-work rounded-pill" data-net-send-go><span class="bi bi-send me-2" aria-hidden="true"></span><span data-net-send-label>{{t "Send"}}</span></button>
+						</div>
+					</form>
+				</div>
+			</div>
+{{- end}}
+{{- define "titleEmuPack"}}
+			{{- /* the game, its newest update and its DLC made one NUP (or .nx) for emulators and nx2-flow, as a task */}}
+			<div class="modal fade admin-only" id="titleEmuPack" tabindex="-1" aria-labelledby="titleEmuPackTitle" aria-hidden="true">
+				<div class="modal-dialog modal-dialog-centered">
+					<form class="modal-content" data-emupack="{{.Id}}">
+						<div class="modal-header">
+							<h2 class="modal-title fs-5" id="titleEmuPackTitle"><span class="bi bi-joystick me-2" aria-hidden="true"></span>{{t "Make a NUP for emulators"}}</h2>
+							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{t "Close"}}"></button>
+						</div>
+						<div class="modal-body">
+							<p class="small mb-2">{{t "One file with the game, its newest update and all its DLC (%v files, %v), ready for emulators and nx2-flow, written next to the game. Every file is checked first, and the new file is read back whole." .EmuPackFiles (formatSize .EmuPackSize)}}</p>
+							{{- if gt .EmuPackTitles 64}}
+							<p class="small text-warning-emphasis mb-2"><span class="bi bi-exclamation-triangle me-1" aria-hidden="true"></span>{{t "%v titles: nx2-flow opens up to 64" .EmuPackTitles}}</p>
+							{{- end}}
+							<p class="small text-body-secondary mb-2"><span class="bi bi-hdd me-1" aria-hidden="true"></span>{{t "It needs free space for the new file, and for an NSP of the game while it works when it is an NSZ or XCZ."}}</p>
+							<fieldset class="mb-2">
+								<legend class="small fw-semibold mb-1">{{t "Format"}}</legend>
+								<div class="form-check form-check-inline">
+									<input class="form-check-input" type="radio" id="emupack-nup" name="format" value="nup" checked>
+									<label class="form-check-label small" for="emupack-nup">NUP</label>
+								</div>
+								<div class="form-check form-check-inline">
+									<input class="form-check-input" type="radio" id="emupack-nx" name="format" value="nx">
+									<label class="form-check-label small" for="emupack-nx">.nx</label>
+								</div>
+							</fieldset>
+							<fieldset class="mb-0">
+								<legend class="small fw-semibold mb-1">{{t "And the separate files?"}}</legend>
+								<div class="form-check">
+									<input class="form-check-input" type="radio" id="emupack-keep" name="delete_originals" value="false" required>
+									<label class="form-check-label small" for="emupack-keep">{{t "Keep them"}}</label>
+								</div>
+								<div class="form-check">
+									<input class="form-check-input" type="radio" id="emupack-delete" name="delete_originals" value="true" required>
+									<label class="form-check-label small" for="emupack-delete">{{t "Delete the separate files once the new file is checked"}}</label>
+								</div>
+							</fieldset>
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">{{t "Cancel"}}</button>
+							<button type="submit" class="btn btn-primary rounded-pill" disabled><span class="bi bi-joystick me-2" aria-hidden="true"></span>{{t "Make the NUP"}}</button>
 						</div>
 					</form>
 				</div>

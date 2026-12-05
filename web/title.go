@@ -221,6 +221,10 @@ type TitleDetail struct {
 	CanOptimize     bool
 	OptimizeSize    int64
 	OptimizeVersion int
+	// NUP for emulators: the files the NUP of the game is made of, their size and its titles
+	EmuPackFiles  int
+	EmuPackSize   int64
+	EmuPackTitles int
 }
 
 type TitlePageData struct {
@@ -377,6 +381,13 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 				detail.OptimizeSize += file.Size
 			}
 			detail.OptimizeVersion = local.LatestUpdate
+			for _, file := range gameFiles(local) {
+				detail.EmuPackFiles++
+				detail.EmuPackSize += file.Size
+			}
+			if detail.EmuPackFiles > 0 {
+				detail.EmuPackTitles = emuPackTitles(local)
+			}
 		}
 	}
 	if detail.Id == "" {
@@ -615,6 +626,7 @@ func (web *Web) HandleTitle() {
 	templates := web.mustParseTemplates(web.embedFS, "resources/layout.html", "resources/pages/title.html")
 	web.handlePack()
 	web.handleOptimize()
+	web.handleEmuPack()
 	web.handleNupFix()
 	web.handleNupIcon()
 

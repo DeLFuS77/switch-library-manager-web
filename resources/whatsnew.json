@@ -1,4 +1,39 @@
 {
+  "2.0.42": {
+    "en": [
+      "New NUP for emulators tab in Compress: puts a game, its update and its DLC into one NUP or .nx."
+    ],
+    "es": [
+      "Nueva pestaña NUP para emuladores en Comprimir: junta un juego, su actualización y sus DLC en un NUP o .nx."
+    ],
+    "de": [
+      "Neuer Tab NUP für Emulatoren unter Komprimieren: fasst ein Spiel, sein Update und seine DLC in einer NUP- oder .nx-Datei zusammen."
+    ],
+    "fr": [
+      "Nouvel onglet NUP pour émulateurs dans Compresser : réunit un jeu, sa mise à jour et ses DLC dans un NUP ou un .nx."
+    ],
+    "it": [
+      "Nuova scheda NUP per emulatori in Comprimi: riunisce un gioco, il suo aggiornamento e i suoi DLC in un NUP o .nx."
+    ],
+    "pt": [
+      "Nova aba NUP para emuladores em Comprimir: junta um jogo, sua atualização e seus DLC num NUP ou .nx."
+    ],
+    "nl": [
+      "Nieuw tabblad NUP voor emulators bij Comprimeren: zet een game, zijn update en zijn DLC samen in één NUP of .nx."
+    ],
+    "ru": [
+      "Новая вкладка «NUP для эмуляторов» в разделе «Сжатие»: объединяет игру, её обновление и DLC в один NUP или .nx."
+    ],
+    "ja": [
+      "圧縮に新しいタブ「エミュレーター用 NUP」：ゲームとそのアップデート、DLC をひとつの NUP または .nx にまとめます。"
+    ],
+    "ko": [
+      "압축에 새 탭 「에뮬레이터용 NUP」: 게임과 업데이트, DLC를 하나의 NUP 또는 .nx로 합칩니다."
+    ],
+    "zh": [
+      "压缩中新增“模拟器用 NUP”标签页：将游戏、其更新和 DLC 合并为一个 NUP 或 .nx。"
+    ]
+  },
   "2.0.41": {
     "en": [
       "A file a tool changed is still compressed, its tile in orange: installers that check it report it as damaged."
