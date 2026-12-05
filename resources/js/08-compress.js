@@ -46,6 +46,7 @@ function initCompress() {
 	bindFileForm(document.getElementById('splitForm'), '/split/start');
 	bindFileForm(document.getElementById('packForm'), '/packs/start');
 	bindFileForm(document.getElementById('optimizeForm'), '/optimize/start');
+	bindFileForm(document.getElementById('emupackForm'), '/emupack/start');
 	bindFileForm(document.getElementById('recompressForm'), '/recompress/start');
 	bindFileForm(document.getElementById('spaceForm'), '/space/clean');
 }

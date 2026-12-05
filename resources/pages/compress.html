@@ -38,7 +38,7 @@
 			{{- if .Damaged}}
 			<p class="small text-body-secondary d-flex align-items-start gap-2 mb-4"><span class="bi bi-exclamation-triangle flex-shrink-0 mt-1 text-warning" aria-hidden="true"></span><span>{{t "%v damaged files are not listed: they cannot be compressed until they are replaced with a sound copy." .Damaged}} <a href="/issues.html?kind=damaged">{{t "Issues"}}</a></span></p>
 			{{- end}}
-			{{- $tabs := or .CardCount .SplitCount .PackCount .OptimizeCount .RecompressSolid .RecompressBlocks .CompressedCount}}
+			{{- $tabs := or .CardCount .SplitCount .PackCount .OptimizeCount .EmuPackCount .RecompressSolid .RecompressBlocks .CompressedCount}}
 			{{- if $tabs}}
 			<div class="page-tabs" role="tablist" aria-label="{{t "Compress"}}" data-page-tabs>
 				<button type="button" class="page-tab active" role="tab" id="tabCompress" data-tab="compress" aria-controls="panelCompress" aria-selected="true"><span class="bi bi-file-zip" aria-hidden="true"></span>{{t "Compress"}}{{with add (len .Candidates) .RestCount}} <span class="badge rounded-pill text-bg-secondary">{{num .}}</span>{{end}}</button>
@@ -53,6 +53,9 @@
 				{{- end}}
 				{{- if .OptimizeCount}}
 				<button type="button" class="page-tab" role="tab" id="tabOptimize" data-tab="optimize" aria-controls="panelOptimize" aria-selected="false" tabindex="-1"><span class="bi bi-lightning-charge" aria-hidden="true"></span>{{t "Optimize for install"}} <span class="badge rounded-pill text-bg-secondary">{{num .OptimizeCount}}</span></button>
+				{{- end}}
+				{{- if .EmuPackCount}}
+				<button type="button" class="page-tab" role="tab" id="tabEmuPack" data-tab="emupack" aria-controls="panelEmuPack" aria-selected="false" tabindex="-1"><span class="bi bi-joystick" aria-hidden="true"></span>{{t "NUP for emulators"}} <span class="badge rounded-pill badge-new">{{t "new"}}</span> <span class="badge rounded-pill text-bg-secondary">{{num .EmuPackCount}}</span></button>
 				{{- end}}
 				{{- if or .RecompressSolid .RecompressBlocks}}
 				<button type="button" class="page-tab" role="tab" id="tabRecompress" data-tab="recompress" aria-controls="panelRecompress" aria-selected="false" tabindex="-1"><span class="bi bi-arrow-repeat" aria-hidden="true"></span>{{t "Recompress"}} <span class="badge rounded-pill text-bg-secondary">{{num (or .RecompressSolid .RecompressBlocks)}}</span></button>
@@ -284,6 +287,39 @@
 				</form>
 			</div>
 			{{- end}}
+			{{- if .EmuPackCount}}
+			<div class="surface" role="tabpanel" id="panelEmuPack" aria-labelledby="tabEmuPack" hidden>
+				<form id="emupackForm" data-hover-help>
+					<h2 class="section-title help-name"><span class="bi bi-joystick" aria-hidden="true"></span>{{t "NUP for emulators"}} <span class="badge rounded-pill badge-new align-middle ms-1">{{t "new"}}</span></h2>
+					<p class="form-text mb-2">{{t "Each game with its newest update and all its DLC becomes one file for emulators and nx2-flow, written next to the game. Every file of the game is checked first, and the new file is read back whole before the separate files are deleted. It needs your prod.keys."}}</p>
+					<div class="btn-group mb-3" role="radiogroup" aria-label="{{t "Format"}}">
+						<input type="radio" class="btn-check" name="format" id="emupackNup" value="nup" checked>
+						<label class="btn btn-outline-secondary btn-sm" for="emupackNup">NUP</label>
+						<input type="radio" class="btn-check" name="format" id="emupackNx" value="nx">
+						<label class="btn btn-outline-secondary btn-sm" for="emupackNx">.nx</label>
+					</div>
+					<div class="file-list-head">
+						<div class="form-check mb-0">
+							<input class="form-check-input" type="checkbox" id="emupackAll" data-file-all>
+							<label class="form-check-label fw-semibold" for="emupackAll">{{t "Select all"}}</label>
+						</div>
+						<div class="toolbar-search file-filter">
+							<span class="bi bi-search" aria-hidden="true"></span>
+							<input type="search" class="form-control form-control-sm" data-file-filter placeholder="{{t "Filter by name..."}}" aria-label="{{t "Filter by name..."}}">
+						</div>
+						<div class="small text-body-secondary ms-sm-auto" data-file-summary data-template="{{t "%v games selected, %v"}}" data-template-one="{{t "%v game selected, %v"}}" aria-live="polite">{{t "%v games selected, %v" 0 (formatSize 0)}}</div>
+					</div>
+					<div data-file-list="/compress/emupack-list" class="mb-3"><p class="text-body-secondary small">{{t "Loading..."}}</p></div>
+					<div class="d-flex flex-column flex-sm-row align-items-sm-center justify-content-between gap-3">
+						<div class="form-check form-switch">
+							<input class="form-check-input" type="checkbox" role="switch" id="deleteEmuPackFiles" name="delete_originals" value="true">
+							<label class="form-check-label" for="deleteEmuPackFiles">{{t "Delete the separate files after each new file is checked"}}</label>
+						</div>
+						<button type="submit" class="btn btn-outline-primary rounded-pill px-4 text-nowrap"><span class="bi bi-joystick me-2" aria-hidden="true"></span>{{t "Make the NUP files"}}</button>
+					</div>
+				</form>
+			</div>
+			{{- end}}
 			{{- if or .RecompressSolid .RecompressBlocks}}
 			<div class="surface" role="tabpanel" id="panelRecompress" aria-labelledby="tabRecompress" hidden>
 				<form id="recompressForm" data-hover-help>
@@ -361,7 +397,14 @@
 							<input class="form-check-input" type="checkbox" name="path" value="{{$c.Path}}" data-size="{{$c.Size}}" id="{{$.Prefix}}{{$i}}">
 							<label class="item-main" for="{{$.Prefix}}{{$i}}">
 								<span class="item-name d-block">{{$c.Name}}</span>
+								{{- if eq $.Prefix "emupack"}}
+								<span class="item-meta"><span class="emu-pills"><span class="emu-pill kind-game">{{t "game"}}</span>{{if $c.Latest}}<span class="emu-pill kind-update">{{t "update v%v" $c.Latest}}</span>{{end}}{{if $c.Dlcs}}<span class="emu-pill kind-dlc">{{t "%v DLC" $c.Dlcs}}</span>{{end}}</span> &middot; <span class="text-nowrap">{{if eq $c.Files 1}}{{t "1 file"}}{{else}}{{t "%v files" $c.Files}}{{end}}</span></span>
+								{{- if gt $c.Titles 64}}
+								<span class="item-meta d-block text-warning-emphasis"><span class="bi bi-exclamation-triangle" aria-hidden="true"></span> {{t "%v titles: nx2-flow opens up to 64" $c.Titles}}</span>
+								{{- end}}
+								{{- else}}
 								<span class="item-meta">{{if $c.Games}}<span class="text-nowrap">{{t "%v games" $c.Games}}</span> &middot; {{end}}{{if $c.Titles}}<span class="text-nowrap">{{t "%v titles" $c.Titles}}</span> &middot; {{else if $c.Contents}}<span class="text-nowrap" title="{{t "%v files" $c.Files}}">{{$c.Contents}}</span> &middot; {{else if $c.Files}}<span class="text-nowrap">{{t "%v files" $c.Files}}</span> &middot; {{end}}<span class="font-monospace text-break" title="{{$c.Path}}">{{fileBase $c.Path}}</span></span>
+								{{- end}}
 								{{- if $c.NeedsGame}}
 								<span class="item-meta d-block text-warning-emphasis"><span class="bi bi-exclamation-triangle" aria-hidden="true"></span> {{t "A DLC needs the game at v%v; the newest update is v%v" $c.NeedsGame $c.Latest}}</span>
 								{{- end}}

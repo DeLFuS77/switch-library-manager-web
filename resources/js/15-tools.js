@@ -40,6 +40,36 @@ function initPack() {
 	});
 }
 
+// Game page > More > Make a NUP for emulators: the game, its newest update and its DLC made one
+// NUP (or .nx) as a task, followed on the Tasks page; keeping or deleting the separate files is
+// always chosen, and its window closes as it starts.
+function initEmuPack() {
+	document.querySelectorAll('[data-emupack]').forEach(form => {
+		const submit = form.querySelector('[type="submit"]');
+		form.addEventListener('change', () => {
+			submit.disabled = !form.elements.delete_originals.value;
+		});
+		form.addEventListener('submit', e => {
+			e.preventDefault();
+			const choice = form.elements.delete_originals.value;
+			if (!choice) {
+				return;
+			}
+			submit.disabled = true;
+			const modal = form.closest('.modal');
+			if (modal) {
+				Modal.getOrCreateInstance(modal).hide();
+			}
+			runAsTask(() => postForm('/title/emupack', { id: form.dataset.emupack, format: form.elements.format.value, delete_originals: choice }))
+				.then(() => { submit.disabled = false; })
+				.catch(error => {
+					submit.disabled = false;
+					insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				});
+		});
+	});
+}
+
 // Game page > More > Optimize for install: the game and its update made one NSP that takes the
 // least room installed, as a task followed on the Tasks page; its window closes as it starts.
 function initOptimize() {

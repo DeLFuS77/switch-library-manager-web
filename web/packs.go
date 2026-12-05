@@ -37,6 +37,17 @@ var (
 // update and its DLC, each file once. A game with only one file, or with files split in a
 // folder, has no pack.
 func packFiles(local *db.SwitchGameFiles) []db.ExtendedFileInfo {
+	files := gameFiles(local)
+	if len(files) < 2 {
+		return nil
+	}
+	return files
+}
+
+// gameFiles gives the files of a game with its latest update and its DLC, each file once, all
+// of them NSP, NSZ, XCI or XCZ files; nil for a game with files split in a folder or in other
+// formats.
+func gameFiles(local *db.SwitchGameFiles) []db.ExtendedFileInfo {
 	if local == nil || !local.BaseExist {
 		return nil
 	}
@@ -66,9 +77,6 @@ func packFiles(local *db.SwitchGameFiles) []db.ExtendedFileInfo {
 			seen[path] = true
 			result = append(result, file)
 		}
-	}
-	if len(result) < 2 {
-		return nil
 	}
 	return result
 }

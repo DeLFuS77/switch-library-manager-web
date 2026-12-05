@@ -1,0 +1,38 @@
+// NUP for emulators: the titles each NUP holds (the game in the blue of work, as red is for
+// errors; the update and the DLC in their colors of the page), and the tag of a new tool in the
+// violet of the tools
+.emu-pills {
+	display: inline-flex;
+	flex-wrap: wrap;
+	gap: .25rem;
+	vertical-align: middle;
+}
+
+.emu-pill {
+	--kind-color: rgb(var(--slm-work-rgb));
+	font-size: .72rem;
+	line-height: 1.5;
+	padding: 0 .5rem;
+	border-radius: 999px;
+	color: var(--kind-color);
+	background: color-mix(in srgb, var(--kind-color) 14%, transparent);
+	white-space: nowrap;
+
+	&.kind-update { --kind-color: var(--slm-chart-3); }
+	&.kind-dlc { --kind-color: var(--slm-chart-2); }
+
+	[data-bs-theme="light"] & {
+		color: color-mix(in srgb, var(--kind-color) 60%, #000);
+	}
+}
+
+.badge-new {
+	font-weight: 600;
+	color: #{$slm-violet-light};
+	background: rgba($slm-violet, .18);
+
+	[data-bs-theme="light"] & {
+		color: #{$slm-violet-deep};
+		background: rgba($slm-violet, .12);
+	}
+}

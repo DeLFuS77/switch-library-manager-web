@@ -35,6 +35,8 @@ const (
 	// a game and its update made one NSP that takes the least room installed (experimental)
 	TASK_OPTIMIZE = "optimize"
 	TASK_SPLIT    = "split"
+	// a game with its newest update and its DLC made one NUP (or .nx) for emulators and nx2-flow
+	TASK_EMU_PACK = "emupack"
 	// a game compressed in the experimental format of NXPress to be sent to a console, into the
 	// data folder: the library is not touched
 	TASK_NET_PREPARE = "net-prepare"
@@ -597,7 +599,7 @@ func (t Task) SpeedAt(now time.Time) int {
 // measuredInMegabytes tells the tasks whose progress counts megabytes of files.
 func measuredInMegabytes(kind string) bool {
 	switch kind {
-	case TASK_VERIFY, TASK_COPY, TASK_COMPRESS, TASK_DECOMPRESS, TASK_RECOMPRESS, TASK_CONVERT, TASK_PACK, TASK_SPLIT, TASK_OPTIMIZE, TASK_NET_PREPARE, TASK_NX2FLOW:
+	case TASK_VERIFY, TASK_COPY, TASK_COMPRESS, TASK_DECOMPRESS, TASK_RECOMPRESS, TASK_CONVERT, TASK_PACK, TASK_SPLIT, TASK_OPTIMIZE, TASK_EMU_PACK, TASK_NET_PREPARE, TASK_NX2FLOW:
 		return true
 	}
 	return false
@@ -1157,6 +1159,7 @@ const (
 	PHASE_CONVERTING    = "Converting"
 	PHASE_PACKING       = "Combining the files"
 	PHASE_OPTIMIZING    = "Optimizing for install"
+	PHASE_EMU_PACKING   = "Making the NUP"
 	PHASE_VERIFYING     = "Verifying"
 )
 
