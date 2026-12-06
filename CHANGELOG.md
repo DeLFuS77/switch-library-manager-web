@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.45
+
+### Fixes
+
+- A backup with an activity log is restored again instead of saying it contains a damaged file. Thanks to @oldman63 for reporting it (#235)
+
 ## 2.0.44
 
 ### New
