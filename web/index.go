@@ -275,7 +275,7 @@ func (f *libraryFilter) takes(index int) bool {
 		status.apply(&copied)
 		item = &copied
 	}
-	return f.formatAndRegion(item) && f.collection(item) && f.onConsole(item) && f.attributes(item) && f.kindAndExtra(item) && f.emulators(item) && f.play(item) && f.status(item)
+	return f.formatAndRegion(item) && f.collection(item) && f.onConsole(item) && f.attributes(item) && f.kindAndExtra(item) && f.emulators(item) && f.check(item) && f.play(item) && f.status(item)
 }
 
 // emulators counts the games whose files emulators open as they are, and those with one to
@@ -289,6 +289,29 @@ func (f *libraryFilter) emulators(item *TitleItem) bool {
 		f.facets.EmulatorsNotAsIs++
 	}
 	return f.filter.Emulators == "" || item.Emulators == f.filter.Emulators
+}
+
+// check counts the games with a title modified or corrupted, and those with a file not checked
+// yet, then takes the game in the choice made; a game not in the library shows with Any only.
+func (f *libraryFilter) check(item *TitleItem) bool {
+	if item.checkModified {
+		f.facets.CheckModified++
+	}
+	if item.checkCorrupted {
+		f.facets.CheckCorrupted++
+	}
+	if item.checkUnchecked {
+		f.facets.CheckUnchecked++
+	}
+	switch f.filter.Check {
+	case CHECK_MODIFIED:
+		return item.checkModified
+	case CHECK_CORRUPTED:
+		return item.checkCorrupted
+	case CHECK_UNCHECKED:
+		return item.checkUnchecked
+	}
+	return true
 }
 
 // formatAndRegion counts the formats and regions of the game, and takes it in the format and
@@ -583,6 +606,7 @@ func (web *Web) buildLibrary(lang string) []TitleItem {
 	timesToBeat := web.timesToBeat().snapshot()
 	cheats := web.cheats()
 	findFolder := folderFinder(libraryFolders(settingsObj))
+	checks := web.libraryChecks(localDB)
 
 	for k, v := range localDB.TitlesMap {
 		if !v.BaseExist || v.File.Metadata == nil {
@@ -624,6 +648,7 @@ func (web *Web) buildLibrary(lang string) []TitleItem {
 		item.Added = added["game:"+item.Id]
 		item.Optimized = mergedUpdate(v)
 		item.Emulators = gameEmulators(v)
+		item.checkModified, item.checkCorrupted, item.checkUnchecked = checks.game(v)
 		item.TimeToBeat = timesToBeat[item.Id].Main()
 		item.Score = timesToBeat[item.Id].Score()
 		item.Collections = collections[item.Id]

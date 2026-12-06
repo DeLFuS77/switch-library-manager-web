@@ -108,6 +108,7 @@
 				{{- $score := or $fc.Score70 $f.Score}}
 				{{- $languages := or $fc.Languages $f.GameLanguage}}
 				{{- $emulators := and .Library (or $fc.EmulatorsAsIs $fc.EmulatorsNotAsIs $f.Emulators)}}
+				{{- $check := and .Library (or $fc.CheckModified $fc.CheckCorrupted $fc.CheckUnchecked $f.Check)}}
 				<div class="dropdown filter-panel">
 					<button class="btn rounded-pill dropdown-toggle {{if $f.SecondaryCount}}is-filtered{{else}}btn-outline-secondary{{end}}" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" data-bs-popper-config='{"strategy":"fixed"}' aria-expanded="false"><span class="bi bi-sliders" aria-hidden="true"></span><span class="filter-word">{{t "Filters"}}</span>{{with $f.SecondaryCount}}<span class="badge filter-badge">{{.}}</span>{{end}}</button>
 					<div class="dropdown-menu dropdown-menu-end filter-panel-menu" data-hover-help>
@@ -185,7 +186,7 @@
 								<p class="filter-note"><span class="bi bi-joystick" aria-hidden="true"></span>{{t "“My game” shows here once you mark how one of your games goes."}}</p>
 								{{- end}}
 								{{- end}}
-								{{- if or $kind $formats $emulators $regions $folders}}
+								{{- if or $kind $formats $emulators $check $regions $folders}}
 								<h3 class="panel-part-title">{{t "The file"}}</h3>
 								{{- if $kind}}
 								<section class="filter-group">
@@ -217,6 +218,19 @@
 										<a class="filter-choice{{if not $f.Emulators}} active{{end}}" href="{{filterUrl $f "emulators" ""}}">{{t "Any"}}</a>
 										<a class="filter-choice{{if eq $f.Emulators "as_is"}} active{{end}}" href="{{filterUrl $f "emulators" "as_is"}}"><span class="help-name">{{t "Open it as it is"}}</span><span class="form-text">{{t "The game, its newest update and its DLC open in emulators without decompressing them first."}}</span> <span class="filter-count">{{num $fc.EmulatorsAsIs}}</span></a>
 										<a class="filter-choice{{if eq $f.Emulators "not_as_is"}} active{{end}}" href="{{filterUrl $f "emulators" "not_as_is"}}"><span class="help-name">{{t "Do not open it as it is"}}</span><span class="form-text">{{t "The game, its newest update or one of its DLC has to be decompressed first: the page of the game tells which file and how."}}</span> <span class="filter-count">{{num $fc.EmulatorsNotAsIs}}</span></a>
+									</div>
+								</section>
+								{{- end}}
+								{{- if $check}}
+								{{- /* what the file checks found of the game, its updates and its DLC, in files of their own or
+									in one with several titles */}}
+								<section class="filter-group">
+									<h4 class="filter-group-title"><span class="bi bi-shield-check" aria-hidden="true"></span>{{t "File check"}}</h4>
+									<div class="filter-choices">
+										<a class="filter-choice{{if not $f.Check}} active{{end}}" href="{{filterUrl $f "check" ""}}">{{t "Any"}}</a>
+										<a class="filter-choice{{if eq $f.Check "modified"}} active{{end}}" href="{{filterUrl $f "check" "modified"}}"><span class="bi bi-patch-exclamation text-warning" aria-hidden="true"></span> <span class="help-name">{{t "Modified"}}</span><span class="form-text">{{t "The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged."}}</span> <span class="filter-count">{{num $fc.CheckModified}}</span></a>
+										<a class="filter-choice{{if eq $f.Check "corrupted"}} active{{end}}" href="{{filterUrl $f "check" "corrupted"}}"><span class="bi bi-x-circle text-danger" aria-hidden="true"></span> <span class="help-name">{{t "Corrupted"}}</span><span class="form-text">{{t "The game, an update or a DLC has data that does not match its hashes."}}</span> <span class="filter-count">{{num $fc.CheckCorrupted}}</span></a>
+										<a class="filter-choice{{if eq $f.Check "unchecked"}} active{{end}}" href="{{filterUrl $f "check" "unchecked"}}"><span class="help-name">{{t "Not checked"}}</span><span class="form-text">{{t "A file of the game, of an update or of a DLC has not been checked yet."}}</span> <span class="filter-count">{{num $fc.CheckUnchecked}}</span></a>
 									</div>
 								</section>
 								{{- end}}
@@ -361,7 +375,7 @@
 						<div class="panel-foot">
 							<strong>{{t "%v games" (num .Count)}}</strong>
 							{{- if $f.SecondaryCount}}
-							<a class="btn btn-sm btn-link text-decoration-none px-1" href="{{filterUrl $f "collection" "" "kind" "" "region" "" "format" "" "emulators" "" "extra" "" "genre" "" "publisher" "" "players" "" "languages" "" "play" "" "score" "" "folder" "" "on_console" ""}}">{{t "Clear filters"}}</a>
+							<a class="btn btn-sm btn-link text-decoration-none px-1" href="{{filterUrl $f "collection" "" "kind" "" "region" "" "format" "" "emulators" "" "check" "" "extra" "" "genre" "" "publisher" "" "players" "" "languages" "" "play" "" "score" "" "folder" "" "on_console" ""}}">{{t "Clear filters"}}</a>
 							{{- end}}
 						</div>
 					</div>
@@ -378,6 +392,7 @@
 				{{- with $f.Folder}}{{$id := .}}{{$name := t "Folder"}}{{range $.Folders}}{{if eq .Id $id}}{{$name = .Name}}{{end}}{{end}}<a class="active-filter" href="{{filterUrl $f "folder" ""}}"><span class="bi bi-folder2" aria-hidden="true"></span>{{$name}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Format}}<a class="active-filter" href="{{filterUrl $f "format" ""}}"><span class="bi bi-file-earmark" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Emulators}}<a class="active-filter" href="{{filterUrl $f "emulators" ""}}"><span class="bi bi-display" aria-hidden="true"></span>{{if eq . "as_is"}}{{t "Emulators: as it is"}}{{else}}{{t "Emulators: decompress it first"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- with $f.Check}}<a class="active-filter" href="{{filterUrl $f "check" ""}}"><span class="bi bi-shield-check" aria-hidden="true"></span>{{if eq . "modified"}}{{t "Modified"}}{{else if eq . "corrupted"}}{{t "Corrupted"}}{{else}}{{t "Not checked"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Genre}}<a class="active-filter" href="{{filterUrl $f "genre" ""}}"><span class="bi bi-tags" aria-hidden="true"></span>{{t .}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- range $f.Publishers}}<a class="active-filter" href="{{filterUrl $f "publisher" ($f.PublisherToggled .)}}"><span class="bi bi-building" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Players}}<a class="active-filter" href="{{filterUrl $f "players" ""}}"><span class="bi bi-people" aria-hidden="true"></span>{{if eq . "1"}}{{t "1 player"}}{{else if eq . "2"}}{{t "2 or more"}}{{else}}{{t "4 or more"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
@@ -386,7 +401,7 @@
 				{{- if $f.Extra}}<a class="active-filter" href="{{filterUrl $f "extra" ""}}"><span class="bi bi-funnel" aria-hidden="true"></span>{{if eq $f.Extra "recent"}}{{t "Added in the last 30 days"}}{{else if eq $f.Extra "no_cover"}}{{t "Without a cover"}}{{else if eq $f.Extra "favorites"}}{{t "Favorites only"}}{{else if eq $f.Extra "cheats"}}{{t "With cheats for my version"}}{{else if eq $f.Extra "cheats_other"}}{{t "With cheats for another version"}}{{else if eq $f.Extra "firmware"}}{{t "Need a newer firmware"}}{{else}}{{t "Not recognized"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- if $f.OnConsole}}<a class="active-filter" href="{{filterUrl $f "on_console" ""}}"><span class="bi bi-nintendo-switch" aria-hidden="true"></span>{{or $.OnConsole (t "On the console")}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Play}}<a class="active-filter" href="{{filterUrl $f "play" ""}}"><span class="bi bi-joystick" aria-hidden="true"></span>{{if eq . "none"}}{{t "Without a state"}}{{else}}{{t (playStateName .)}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				<a class="btn btn-sm btn-link text-decoration-none px-1" href="{{filterUrl $f "collection" "" "kind" "" "region" "" "format" "" "emulators" "" "extra" "" "genre" "" "publisher" "" "players" "" "languages" "" "play" "" "score" "" "folder" "" "on_console" ""}}">{{t "Clear filters"}}</a>
+				<a class="btn btn-sm btn-link text-decoration-none px-1" href="{{filterUrl $f "collection" "" "kind" "" "region" "" "format" "" "emulators" "" "check" "" "extra" "" "genre" "" "publisher" "" "players" "" "languages" "" "play" "" "score" "" "folder" "" "on_console" ""}}">{{t "Clear filters"}}</a>
 			</div>
 			{{- end}}
 {{- end}}

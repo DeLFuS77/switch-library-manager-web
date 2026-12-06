@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.44
+
+### New
+
+- New "File check" filter in the Library (Modified, Corrupted, Not checked), and on the page of each game a Modified or Corrupted mark on the game, the update or the DLC it belongs to, also in files with several titles. Thanks to @iManu900809 for the idea (#232)
+
+### Improvements
+
+- Games sent to NXDock show their names and covers in the language of NXDock, from the next version of NXDock. Thanks to @KimPig for the idea (NXDock#16).
+- Checks are kept when the library folder changes: a file found with the same name, size and date keeps its result. (#233)
+
+### Fixes
+
+- When the library database is in use by another copy of the app, the app waits and says which one instead of restarting again and again. Thanks to @LinkPlayG for reporting it (#233)
+
 ## 2.0.43
 
 ### New

@@ -47,6 +47,32 @@ func currentStartingStep(lang string) string {
 	return i18n.Translate(lang, startingSteps[startingStep.Load()])
 }
 
+// startingNoticeText is what keeps the app from going on starting (the library database held by
+// another program), in English to translate with its values.
+type startingNoticeText struct {
+	format string
+	args   []any
+}
+
+var startingNotice atomic.Pointer[startingNoticeText]
+
+// setStartingNotice says why the app waits while it starts; "" once it goes on.
+func setStartingNotice(format string, args ...any) {
+	if format == "" {
+		startingNotice.Store(nil)
+		return
+	}
+	startingNotice.Store(&startingNoticeText{format: format, args: args})
+}
+
+func currentStartingNotice(lang string) string {
+	notice := startingNotice.Load()
+	if notice == nil {
+		return ""
+	}
+	return i18n.Translatef(lang, notice.format, notice.args...)
+}
+
 // startingLanguage is the language of the browser for the page of the start, which comes
 // before the settings are read.
 func startingLanguage(r *http.Request) string {
@@ -151,7 +177,7 @@ li.current .dot { border-color: var(--cyan); border-top-color: transparent; anim
 	<div class="brand"><span class="brand-mark"><img src="/resources/static/icon.svg" alt="" aria-hidden="true"></span>Switch Library Manager</div>
 	<div class="ring" aria-hidden="true"></div>
 	<h1>{{.Title}}</h1>
-	<p class="lead">{{.Text}}</p>
+	<p class="lead" id="lead" data-text="{{.Text}}">{{if .Notice}}{{.Notice}}{{else}}{{.Text}}{{end}}</p>
 	<div class="bar" aria-hidden="true"><span id="bar" style="width: {{.Percent}}%"></span></div>
 	<ol id="steps">
 		{{- range .Steps}}
@@ -184,6 +210,11 @@ const startingScript = `(function () {
 		var bar = document.getElementById('bar');
 		if (bar) {
 			bar.style.width = state.percent + '%';
+		}
+		// why the app waits, while it does
+		var lead = document.getElementById('lead');
+		if (lead && state.notice !== undefined) {
+			lead.textContent = state.notice || lead.getAttribute('data-text');
 		}
 	}
 	// a start of a second or two would only flash: the page stays at least this long, and its
@@ -236,7 +267,8 @@ func startingPercent() int {
 
 // startingHandler answers while the app gets ready: pages show that it is starting, with
 // what it is doing, and open by themselves once it is ready; the health check says it is
-// not ready yet, and the rest is asked to come back. icon is the mark of the app.
+// not ready yet (but passes while the app waits for a database another program holds), and the
+// rest is asked to come back. icon is the mark of the app.
 func startingHandler(icon []byte) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Cache-Control", "no-store")
@@ -244,13 +276,23 @@ func startingHandler(icon []byte) http.Handler {
 		lang := startingLanguage(r)
 		switch {
 		case r.URL.Path == "/healthz":
+			notice := currentStartingNotice(lang)
 			if r.URL.Query().Get("detail") != "" {
+				// the page of the start opens the app on a 200: it waits while there is a notice too
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusServiceUnavailable)
-				json.NewEncoder(w).Encode(map[string]any{"step": startingStep.Load(), "text": currentStartingStep(lang), "percent": startingPercent()})
+				json.NewEncoder(w).Encode(map[string]any{"step": startingStep.Load(), "text": currentStartingStep(lang), "percent": startingPercent(), "notice": notice})
 				return
 			}
 			w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+			if notice != "" {
+				// waiting for the library database another program holds, the health check of the
+				// container passes: starting the container again cannot free it, and a watcher that
+				// restarts unhealthy containers would bring back the loop of restarts. The page of the
+				// start and the log say why the app waits.
+				w.Write([]byte(notice))
+				return
+			}
 			w.WriteHeader(http.StatusServiceUnavailable)
 			w.Write([]byte(currentStartingStep(lang)))
 		case r.URL.Path == "/starting.js":
@@ -278,6 +320,7 @@ func startingHandler(icon []byte) http.Handler {
 				"Lang":    lang,
 				"Title":   i18n.Translate(lang, "Starting the app..."),
 				"Text":    i18n.Translate(lang, "After an update or a restart this takes a moment. The page opens by itself when the app is ready."),
+				"Notice":  currentStartingNotice(lang),
 				"Footer":  i18n.Translate(lang, "Your library, games and settings are safe; nothing is changed while the app starts."),
 				"Steps":   steps,
 				"Percent": startingPercent(),

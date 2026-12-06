@@ -18,6 +18,7 @@ import (
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
+	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
@@ -355,8 +356,21 @@ type netFilesCache struct {
 	until      time.Time
 	files      []netFile
 	byId       map[string]netFile
-	// the covers the list names, which are the only images given to a console
+	// the covers the list names, which are the only images given to a console (with the covers
+	// of these games in another language, see netCoverKnown)
 	covers map[string]bool
+	// the games of the list, by their key in the library
+	games []string
+	// the covers of the games of the list in the languages of the interface (see netCoverKnown):
+	// made when a console asks for a cover the list does not name, for this titles database and
+	// setting, and made again on a miss at most every netLanguageCoversAge, as a cover in a
+	// language counts only once its image is downloaded (languageImageReady)
+	langCovers         map[string]bool
+	langCoversSwitchDB *db.SwitchTitlesDB
+	langCoversSetting  bool
+	langCoversMade     time.Time
+	// grows each time the list is kept or forgotten: covers made for an older list are not kept
+	listStamp int
 	// generation grows when the list is forgotten: a list made before is not taken after
 	generation int
 	// the list being made, and for which library, options and generation
@@ -393,10 +407,15 @@ func (web *Web) netFilesMake(localDB *db.LocalSwitchFilesDB, options settings.Ne
 		})
 		byId := make(map[string]netFile, len(files))
 		covers := map[string]bool{}
+		games, seenGames := []string{}, map[string]bool{}
 		for _, file := range files {
 			byId[file.id] = file
 			if file.cover != "" {
 				covers[file.cover] = true
+			}
+			if !seenGames[file.gameKey] {
+				seenGames[file.gameKey] = true
+				games = append(games, file.gameKey)
 			}
 		}
 		cache.mutex.Lock()
@@ -408,7 +427,9 @@ func (web *Web) netFilesMake(localDB *db.LocalSwitchFilesDB, options settings.Ne
 			return
 		}
 		cache.localDB, cache.allUpdates, cache.until, cache.files, cache.byId = localDB, options.AllUpdates, time.Now().Add(netFilesCacheTime), files, byId
-		cache.covers = covers
+		cache.covers, cache.games = covers, games
+		cache.langCovers = nil
+		cache.listStamp++
 	}()
 	return done
 }
@@ -455,12 +476,81 @@ func (web *Web) netFilesKept(options settings.NetInstallOptions) ([]netFile, map
 	return files, byId
 }
 
-// netCoverKnown tells whether the list of files names this cover, without going through the list.
+// netCoverKnown tells whether the list of files names this cover, without going through the list,
+// or the catalog in a language does (netGameInLanguage): the cover of a game of the list in one
+// of the languages of the interface. Nothing else. The covers in the languages are made once for
+// the list (see netFilesCache.langCovers), not for each cover asked.
 func (web *Web) netCoverKnown(options settings.NetInstallOptions, name string) bool {
 	web.netFilesKept(options)
-	web.netList.mutex.Lock()
-	defer web.netList.mutex.Unlock()
-	return web.netList.covers[name]
+	cache := &web.netList
+	cache.mutex.Lock()
+	known, localDB, games, stamp := cache.covers[name], cache.localDB, cache.games, cache.listStamp
+	if known || name == "" || localDB == nil {
+		cache.mutex.Unlock()
+		return known
+	}
+	switchDB, _ := web.state.get()
+	if switchDB == nil {
+		cache.mutex.Unlock()
+		return false
+	}
+	setting := coversInLanguage.Load()
+	if cache.langCovers != nil && cache.langCoversSwitchDB == switchDB && cache.langCoversSetting == setting &&
+		(cache.langCovers[name] || time.Since(cache.langCoversMade) < netLanguageCoversAge) {
+		known = cache.langCovers[name]
+		cache.mutex.Unlock()
+		return known
+	}
+	// noted before they are made, so the misses meanwhile do not make them again
+	cache.langCoversMade = time.Now()
+	cache.mutex.Unlock()
+	covers := netLanguageCovers(switchDB, localDB, games)
+	cache.mutex.Lock()
+	if cache.listStamp == stamp {
+		cache.langCovers, cache.langCoversSwitchDB, cache.langCoversSetting = covers, switchDB, setting
+	}
+	cache.mutex.Unlock()
+	return covers[name]
+}
+
+// netLanguageCoversAge is how long the covers in the languages are taken as they are for a cover
+// they do not have: one downloaded since counts after at most this long.
+var netLanguageCoversAge = 10 * time.Second
+
+// netLanguageCovers are the covers of the games of the list in each language of the interface.
+func netLanguageCovers(switchDB *db.SwitchTitlesDB, localDB *db.LocalSwitchFilesDB, games []string) map[string]bool {
+	covers := map[string]bool{}
+	for _, key := range games {
+		local := localDB.TitlesMap[key]
+		if local == nil {
+			continue
+		}
+		for _, lang := range i18n.SupportedLanguages {
+			if cover := gameIconIn(switchDB, key, local, lang); cover != "" {
+				covers[cover] = true
+			}
+		}
+	}
+	return covers
+}
+
+// netGameInLanguage is the name and the cover of the game of file in lang, for the catalog of a
+// console that names its language; the ones of the list when the titles database is not loaded.
+// The name is the one of the titles database in lang when it has one, else the one of the list,
+// as a catalog without a language gives it (titleName is not used: it would give a name changed by
+// hand or taken from the files of the game in a language only, so two consoles would differ).
+func netGameInLanguage(switchDB *db.SwitchTitlesDB, localDB *db.LocalSwitchFilesDB, lang string, file netFile) (string, string) {
+	if switchDB == nil || localDB == nil {
+		return file.game, file.cover
+	}
+	name, cover := file.game, file.cover
+	if localized, ok := switchDB.Localized[lang][strings.ToUpper(file.gameKey)+"000"]; ok && usableName(localized.Name) {
+		name = localized.Name
+	}
+	if local := localDB.TitlesMap[file.gameKey]; local != nil {
+		cover = gameIconIn(switchDB, file.gameKey, local, lang)
+	}
+	return name, cover
 }
 
 // netFilesMaking tells how far the list being made is: the files looked at, and of how many.
@@ -493,7 +583,9 @@ func (web *Web) warmNetFiles() {
 // netFilesForget drops the kept list, so the next request makes it again.
 func (web *Web) netFilesForget() {
 	web.netList.mutex.Lock()
-	web.netList.files, web.netList.byId, web.netList.covers = nil, nil, nil
+	web.netList.files, web.netList.byId, web.netList.covers, web.netList.games = nil, nil, nil, nil
+	web.netList.langCovers = nil
+	web.netList.listStamp++
 	web.netList.generation++
 	web.netList.mutex.Unlock()
 }

@@ -23,6 +23,7 @@
 						<div class="d-flex flex-wrap gap-1 mb-2">
 							{{- if $t.Owned}}
 							<span class="chip chip-success"><span class="bi bi-check-circle" aria-hidden="true"></span>{{t "In your library"}}</span>
+							{{- with $t.Base}}{{template "checkMark" .Check}}{{end}}
 							{{- else if $t.Marked}}
 							<span class="chip chip-own" title="{{t "You have this game without its file: its updates and DLC are not counted."}}"><svg class="own-icon" aria-hidden="true"><use href="#own-on"></use></svg>{{t "I have it · no file"}}</span>
 							{{- else}}
@@ -468,7 +469,7 @@
 						</div>
 						<div class="item-end">
 							{{- if .Owned}}
-							<span class="chip chip-success"><span class="bi bi-check-circle" aria-hidden="true"></span>{{t "Owned"}}</span>{{if .UpdateAvailable}}<span class="chip chip-warning">{{t "v%v available" .LatestVersion}}</span>{{end}}
+							<span class="chip chip-success"><span class="bi bi-check-circle" aria-hidden="true"></span>{{t "Owned"}}</span>{{with .File}}{{template "checkMark" .Check}}{{end}}{{if .UpdateAvailable}}<span class="chip chip-warning">{{t "v%v available" .LatestVersion}}</span>{{end}}
 							{{- else if not $t.Owned}}
 							<span class="chip chip-muted">{{t "Not owned"}}</span>
 							{{- else if .Ignored}}
@@ -915,10 +916,21 @@
 							<div class="version-meta">
 								{{- if not .Date.IsZero}}<span><span class="bi bi-calendar3" aria-hidden="true"></span>{{formatTime .Date}}</span>{{end}}
 								{{- if .Installed}}<span class="chip chip-success">{{t "Installed"}}</span>{{else if .Owned}}<span class="chip chip-info">{{t "In your library"}}</span>{{end}}
+								{{- template "checkMark" .Check}}
 							</div>
 						</div>
 						<a class="btn btn-sm btn-outline-secondary rounded-pill flex-shrink-0" href="{{.NotesUrl}}" target="_blank" rel="noopener noreferrer"><span class="bi bi-box-arrow-up-right me-1" aria-hidden="true"></span>{{t "What is new"}}</a>
 					</li>
 {{- end}}
+
+{{- /* what the file checks found of a title: modified in orange, corrupted in red; found in the file
+	the title is in without knowing in which of its titles, with a help that says so */}}
+{{define "checkMark"}}
+	{{- if .State}}<span class="check-mark" data-hover-help>
+	{{- if eq .State "corrupted"}}<span class="chip chip-danger{{if .InFile}} help-name{{end}}"><span class="bi bi-x-circle" aria-hidden="true"></span>{{t "Corrupted"}}</span>
+	{{- else}}<span class="chip chip-warning{{if .InFile}} help-name{{end}}"><span class="bi bi-patch-exclamation" aria-hidden="true"></span>{{t "Modified"}}</span>{{end}}
+	{{- if .InFile}}<span class="form-text">{{t "Found in the file this title is in, without knowing in which of its titles."}}</span>{{end -}}
+	</span>{{end -}}
+{{end}}
 
 {{define "copyId"}}<button type="button" class="copy-inline" data-copy="{{.}}" title="{{t "Copy ID"}}" aria-label="{{t "Copy ID"}} {{.}}"><span class="font-monospace">{{.}}</span><span class="bi bi-clipboard copy-icon" aria-hidden="true"></span><span class="bi bi-check-lg copied-icon" aria-hidden="true"></span></button>{{end}}

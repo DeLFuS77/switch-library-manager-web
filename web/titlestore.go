@@ -1,6 +1,7 @@
 package web
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,6 +17,11 @@ func (web *Web) titleStore() *db.TitleStore {
 	web.storeOnce.Do(func() {
 		store, err := db.OpenTitleStore(web.dataFolder)
 		if err != nil {
+			// it is opened after the library database, so another copy holding it holds that one
+			// too and is waited for first: this only slows the start down, never stops it
+			if db.IsLocked(err) {
+				err = fmt.Errorf("%s is in use by another program, perhaps another copy of the app with the same data folder", db.TITLES_STORE_FILENAME)
+			}
 			web.sugarLogger.Warnf("The titles are read from the JSON files: %v", err)
 			return
 		}

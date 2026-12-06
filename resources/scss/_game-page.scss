@@ -1077,3 +1077,15 @@
 		max-width: none;
 	}
 }
+
+// what the file checks found of a title, next to its other chips: modified in orange, corrupted in
+// red. Found in its file without knowing in which title, the help is read out with the chip; with
+// a mouse it shows on the chip (21-hover-help.js)
+.check-mark {
+	display: inline-flex;
+	align-items: center;
+
+	> .form-text {
+		@include visually-hidden();
+	}
+}
