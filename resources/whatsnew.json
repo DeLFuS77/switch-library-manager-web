@@ -1,4 +1,39 @@
 {
+  "2.0.46": {
+    "en": [
+      "Organize can take the mods found in the library to the folder of their game, in a mods subfolder of your choice (Organize › Options)."
+    ],
+    "es": [
+      "Organizar puede llevar los mods de la biblioteca a la carpeta de su juego, en la subcarpeta de mods que elijas (Organizar › Opciones)."
+    ],
+    "de": [
+      "Organisieren kann die Mods der Bibliothek in den Ordner ihres Spiels bringen, in einen Unterordner für Mods deiner Wahl (Organisieren › Optionen)."
+    ],
+    "fr": [
+      "Organiser peut ranger les mods de la bibliothèque dans le dossier de leur jeu, dans le sous-dossier des mods de votre choix (Organiser › Options)."
+    ],
+    "it": [
+      "Organizza può portare i mod della libreria nella cartella del loro gioco, nella sottocartella dei mod che scegli (Organizza › Opzioni)."
+    ],
+    "pt": [
+      "Organizar pode levar os mods da biblioteca para a pasta do jogo, na subpasta de mods que escolher (Organizar › Opções)."
+    ],
+    "nl": [
+      "Ordenen kan de mods uit de bibliotheek naar de map van hun game brengen, in een submap voor mods naar keuze (Ordenen › Opties)."
+    ],
+    "ru": [
+      "«Упорядочить» может переносить моды из библиотеки в папку их игры, в выбранную подпапку для модов (Упорядочить › Параметры)."
+    ],
+    "ja": [
+      "整理で、ライブラリにある MOD をそのゲームのフォルダー（任意の MOD 用サブフォルダー）へ移動できます（整理 › オプション）。"
+    ],
+    "ko": [
+      "파일 정리에서 라이브러리의 모드를 해당 게임 폴더의 원하는 모드 하위 폴더로 옮길 수 있습니다 (파일 정리 › 옵션)."
+    ],
+    "zh": [
+      "整理现在可以把库中的模组移到其游戏的文件夹，放在你选择的模组子文件夹中（整理 › 选项）。"
+    ]
+  },
   "2.0.45": {
     "en": [
       "Backups that include the activity log are restored again instead of being reported as damaged."

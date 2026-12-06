@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.45
+  <Changes>### 2.0.46
+- Organize can take the mods of the library to the folder of their game
+### 2.0.45
 - Backups with the activity log are restored again
 ### 2.0.44
 - File check filter and marks, and the app waits for a database in use instead of restarting
