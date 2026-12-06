@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- In Statistics, a format, a folder, a genre or a publisher opens the Library with that filter.
+
 ## 2.0.42
 
 ### New
