@@ -112,6 +112,8 @@ func TestFolderGame(t *testing.T) {
 			Updates: map[int]SwitchFileInfo{65536: {ExtendedInfo: ExtendedFileInfo{BaseFolder: filepath.Join(root, "Game", "Updates")}}}},
 		"0100000000020": {BaseExist: true, File: SwitchFileInfo{ExtendedInfo: ExtendedFileInfo{BaseFolder: root}}},
 		"0100000000030": {BaseExist: true, File: SwitchFileInfo{ExtendedInfo: ExtendedFileInfo{BaseFolder: root}}},
+		// a game folder with its files in subfolders, as Organize leaves it with a Base subfolder
+		"0100000000040": {BaseExist: true, File: SwitchFileInfo{ExtendedInfo: ExtendedFileInfo{BaseFolder: filepath.Join(root, "Other", "Base")}}},
 	}
 	folders := gamesByFolder(titles)
 	cases := map[string]string{
@@ -121,6 +123,8 @@ func TestFolderGame(t *testing.T) {
 		root:                                   "", // two games
 		filepath.Join(root, "Mods"):            "", // the folder above has two games
 		filepath.Join(root, "Game", "A", "B"):  "", // two folders down
+		filepath.Join(root, "Other"):           "0100000000040000",
+		filepath.Join(root, "Other", "Mods"):   "0100000000040000",
 	}
 	for folder, want := range cases {
 		if got := folderGame(folders, folder); got != want {

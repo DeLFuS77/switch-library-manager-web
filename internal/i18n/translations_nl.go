@@ -294,6 +294,11 @@ func init() {
 		"Take the NFO, SFV and proof files with their game": "NFO-, SFV- en proof-bestanden met hun game meenemen",
 		"A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder.": "Een bestand met de naam van zijn game (game.nfo naast game.nsp) krijgt de nieuwe naam. Een map met alleen de game geeft hem ook de andere notities, checksums en afbeeldingen mee, en de map Proof.",
 		"It goes with a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                 "Het hoort bij een game die is verplaatst, maar waar het heen zou gaan staat al een bestand met die naam, dus het blijft waar het is.",
+		"Take the mods with their game": "Mods met hun game meenemen",
+		"Mods subfolder":                "Submap voor mods",
+		"optional, e.g. Mods":           "optioneel, bijv. Mods",
+		"The ZIP files of mods found in the library go to the folder of their game, with their own name. Only with a folder per game; the mods uploaded on the page of a game stay in the data folder.": "De ZIP-bestanden van mods in de bibliotheek gaan naar de map van hun game, met hun eigen naam. Alleen met een map per game; mods die op de pagina van een game zijn geüpload, blijven in de gegevensmap.",
+		"It is a mod of a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                       "Het is een mod van een verplaatste game, maar op de bestemming staat al een bestand met die naam, dus hij blijft waar hij is.",
 
 		// low priority
 		"Low priority": "Lage prioriteit",

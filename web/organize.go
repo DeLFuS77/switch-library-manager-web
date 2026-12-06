@@ -69,6 +69,8 @@ type OrganizeForm struct {
 	DlcOwnFolders              bool   `in:"form=dlc_own_folders"`
 	ProcessWhenMissingBaseGame bool   `in:"form=process_when_missing_base_game"`
 	MoveExtraFiles             bool   `in:"form=move_extra_files"`
+	OrganizeMods               bool   `in:"form=organize_mods"`
+	ModsFolder                 string `in:"form=mods_folder"`
 	DeleteEmptyFolders         bool   `in:"form=delete_empty_folders"`
 	DeleteDuplicateFiles       bool   `in:"form=delete_duplicate_files"`
 	KeepDuplicate              string `in:"form=keep_duplicate"`
@@ -130,6 +132,8 @@ func (f *OrganizeForm) toOptions(current settings.OrganizeOptions) settings.Orga
 	current.DlcInOneFolder = !f.DlcOwnFolders
 	current.ProcessWhenMissingBaseGame = f.ProcessWhenMissingBaseGame
 	current.LeaveExtraFiles = !f.MoveExtraFiles
+	current.OrganizeMods = f.OrganizeMods
+	current.ModsFolder = strings.TrimSpace(f.ModsFolder)
 	current.DeleteEmptyFolders = f.DeleteEmptyFolders
 	current.DeleteDuplicateFiles = f.DeleteDuplicateFiles
 	current.DeleteUpdatesWithCheats = !f.KeepUpdatesWithCheats
@@ -477,7 +481,7 @@ func (web *Web) HandleOrganize() {
 			errorResponse.FieldErrors = append(errorResponse.FieldErrors, FieldError{Field: field, Message: i18n.Translate(lang, err.Error())})
 		}
 
-		for field, folder := range map[string]string{"dlc_folder": options.DlcFolder, "updates_folder": options.UpdatesFolder, "base_folder": options.BaseFolder} {
+		for field, folder := range map[string]string{"dlc_folder": options.DlcFolder, "updates_folder": options.UpdatesFolder, "base_folder": options.BaseFolder, "mods_folder": options.ModsFolder} {
 			if strings.Contains(folder, "..") {
 				errorResponse.FieldErrors = append(errorResponse.FieldErrors, FieldError{Field: field, Message: i18n.Translate(lang, "Parent folder references (..) are not allowed")})
 			}

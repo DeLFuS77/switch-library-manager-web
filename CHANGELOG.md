@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.46
+
+### New
+
+- Organize can take the mods found in the library to the folder of their game, in a mods subfolder of your choice. Thanks to @KimPig for the idea (#220)
+
 ## 2.0.45
 
 ### Fixes

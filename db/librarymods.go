@@ -54,19 +54,34 @@ type cachedModZip struct {
 	Summary modzip.Summary
 }
 
-// gamesByFolder are the games each folder of the library holds a file of (the game, an update or
-// a DLC), by the first 13 digits of the title ID.
-func gamesByFolder(titles map[string]*SwitchGameFiles) map[string]map[string]bool {
-	folders := map[string]map[string]bool{}
+// libraryFolders are the games each folder of the library holds a file of (the game, an update
+// or a DLC), by the first 13 digits of the title ID: in the folder itself (at), and in it or any
+// folder below it (below).
+type libraryFolders struct {
+	at, below map[string]map[string]bool
+}
+
+// gamesByFolder finds the games of each folder of the library (see libraryFolders).
+func gamesByFolder(titles map[string]*SwitchGameFiles) libraryFolders {
+	folders := libraryFolders{at: map[string]map[string]bool{}, below: map[string]map[string]bool{}}
+	put := func(games map[string]map[string]bool, key string, prefix string) {
+		if games[key] == nil {
+			games[key] = map[string]bool{}
+		}
+		games[key][prefix] = true
+	}
 	add := func(folder string, prefix string) {
 		if folder == "" {
 			return
 		}
-		key := folderKey(filepath.Clean(folder))
-		if folders[key] == nil {
-			folders[key] = map[string]bool{}
+		folder = filepath.Clean(folder)
+		put(folders.at, folderKey(folder), prefix)
+		for dir := folder; ; dir = filepath.Dir(dir) {
+			put(folders.below, folderKey(dir), prefix)
+			if filepath.Dir(dir) == dir {
+				break
+			}
 		}
-		folders[key][prefix] = true
 	}
 	for prefix, title := range titles {
 		if title.BaseExist {
@@ -83,17 +98,29 @@ func gamesByFolder(titles map[string]*SwitchGameFiles) map[string]map[string]boo
 }
 
 // folderGame is the title ID of the game of the folder of a mod: the only game of the folder
-// the ZIP is in or, when that folder has none, of the folder above it ("Game/Mods/HD.zip").
-// "" when the games of the folder cannot tell which one it is.
-func folderGame(folders map[string]map[string]bool, folder string) string {
+// the ZIP is in or, when that folder has none, of the folder above it ("Game/Mods/HD.zip"). A
+// folder without a file of a game itself takes the only game of the folders below it: the
+// folder of a game whose files are in subfolders ("Game/Base/", "Game/Mods/HD.zip"), as Organize
+// leaves it (#220). "" when the games of the folder cannot tell which one it is.
+func folderGame(folders libraryFolders, folder string) string {
 	folder = filepath.Clean(folder)
-	for _, dir := range []string{folder, filepath.Dir(folder)} {
-		games := folders[folderKey(dir)]
-		if len(games) > 1 {
-			return ""
-		}
+	only := func(games map[string]bool) string {
 		for prefix := range games {
 			return strings.ToUpper(prefix) + "000"
+		}
+		return ""
+	}
+	for _, dir := range []string{folder, filepath.Dir(folder)} {
+		key := folderKey(dir)
+		games := folders.at[key]
+		if len(games) == 0 {
+			games = folders.below[key]
+		}
+		switch {
+		case len(games) > 1:
+			return ""
+		case len(games) == 1:
+			return only(games)
 		}
 		if filepath.Dir(dir) == dir {
 			break
@@ -128,7 +155,7 @@ func modTitle(summary modzip.Summary, folderTitle string) string {
 func (ldb *LocalSwitchDBManager) findLibraryMods(files []ExtendedFileInfo, titles map[string]*SwitchGameFiles,
 	skipped map[ExtendedFileInfo]SkippedFile) []LibraryMod {
 	mods := []LibraryMod{}
-	var folders map[string]map[string]bool
+	var folders *libraryFolders
 	newEntries := map[string]interface{}{}
 	unknown := 0
 	for _, file := range files {
@@ -145,9 +172,10 @@ func (ldb *LocalSwitchDBManager) findLibraryMods(files []ExtendedFileInfo, title
 			continue
 		}
 		if folders == nil {
-			folders = gamesByFolder(titles)
+			found := gamesByFolder(titles)
+			folders = &found
 		}
-		title := modTitle(summary, folderGame(folders, file.BaseFolder))
+		title := modTitle(summary, folderGame(*folders, file.BaseFolder))
 		if skip, ok := skipped[file]; ok && skip.ReasonCode == REASON_UNSUPPORTED_TYPE {
 			delete(skipped, file)
 		}
