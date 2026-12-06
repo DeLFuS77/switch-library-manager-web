@@ -160,6 +160,8 @@ type Web struct {
 	// the titles a file holds, by its path, size and time: read once for the duplicates
 	titlesHeld        sync.Map
 	timeToBeatRunning atomic.Bool
+	// the download of the screenshots for offline use going on (see offlineshots.go)
+	offlineShots offlineShots
 	// the files waiting for the automations (see automation.go)
 	automationQueue *automationQueue
 	automationOnce  sync.Once
@@ -1005,6 +1007,7 @@ func (web *Web) Start() {
 	web.HandleDisclaimer()
 	web.HandleMaintenance()
 	web.HandleCovers()
+	web.HandleOfflineShots()
 	web.HandleUpdateGuide()
 	web.HandleWishlist()
 	web.HandleOwned()

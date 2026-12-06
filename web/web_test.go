@@ -860,6 +860,15 @@ func TestStatistics(t *testing.T) {
 	if len(stats.ByFormat) != 2 || stats.ByFormat[0].Label != "NSP" || stats.ByFormat[0].Count != 4 || stats.ByFormat[1].Label != "?" {
 		t.Fatalf("unexpected space by format: %+v", stats.ByFormat)
 	}
+	// a format opens the Library with the games of it, and the parts of a split file none
+	if stats.ByFormat[0].Href != "/index.html?format=NSP&missing=0" || stats.ByFormat[1].Href != "" {
+		t.Fatalf("unexpected links of the formats: %+v", stats.ByFormat)
+	}
+	nsp := defaultFilter()
+	nsp.Format, nsp.WithMissing = "NSP", "0"
+	if games, _ := web.getLibrary(nsp, "en"); len(games) != 1 {
+		t.Fatalf("the link of NSP shows %d games: %+v", len(games), games)
+	}
 	// up to date as the "Up to date" filter of the library: the known game misses an update,
 	// and the other one is unknown to the titles database
 	if stats.GamesWithUpdate != 1 || stats.GamesUpToDate != 0 || stats.GamesUpToDatePct != 0 || stats.UpdatesPending != 1 || stats.DlcWithUpdate != 0 {

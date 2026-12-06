@@ -59,7 +59,7 @@
 					{{- $disk := false}}
 					<div class="folder-spaces">
 					{{- range .}}
-					<div class="folder-space">
+					<a class="folder-space stat-link" href="/index.html?folder={{urlquery .Id}}&amp;missing=0">
 						<div class="d-flex justify-content-between gap-2 flex-wrap">
 							<div class="min-w-0">
 								<span class="fw-semibold"><span class="bi bi-folder2 me-1" aria-hidden="true"></span>{{.Name}}</span>
@@ -68,7 +68,7 @@
 								{{- end}}
 							</div>
 							<div class="small text-sm-end">
-								<span class="fw-semibold">{{if eq .Games 1}}{{t "1 game"}}{{else}}{{t "%v games" (num .Games)}}{{end}}</span> &middot; {{formatSize .Size}}
+								<span class="fw-semibold">{{if eq .Games 1}}{{t "1 game"}}{{else}}{{t "%v games" (num .Games)}}{{end}}</span> &middot; {{formatSize .Size}}<span class="bi bi-chevron-right stat-link-chevron" aria-hidden="true"></span>
 								{{- if .HasDisk}}
 								<div class="text-body-secondary">{{t "%v free of %v" (formatSize .Free) (formatSize .Total)}}</div>
 								{{- end}}
@@ -80,7 +80,7 @@
 							<div class="disk-bar-other" style="width: {{.OtherPercent}}%"></div>
 						</div>
 						{{- end}}
-					</div>
+					</a>
 					{{- end}}
 					</div>
 					{{- if $disk}}
@@ -137,7 +137,7 @@
 						<section class="surface h-100" style="--bar-color: var(--slm-chart-2)">
 							<h2 class="section-title"><span class="bi bi-tags" aria-hidden="true"></span>{{t "Games by genre"}}</h2>
 							{{- range $s.ByGenre}}
-							{{- template "countBar" (dict "Label" (t .Name) "Count" .Count "Max" $s.MaxGenre "Href" (printf "/index.html?genre=%s" .Name))}}
+							{{- template "countBar" (dict "Label" (t .Name) "Count" .Count "Max" $s.MaxGenre "Href" (printf "/index.html?genre=%s&missing=0" (urlquery .Name)))}}
 							{{- end}}
 						</section>
 					</div>
@@ -147,7 +147,7 @@
 						<section class="surface h-100" style="--bar-color: var(--slm-chart-4)">
 							<h2 class="section-title"><span class="bi bi-building" aria-hidden="true"></span>{{t "Games by publisher"}}</h2>
 							{{- range $s.ByPublisher}}
-							{{- template "countBar" (dict "Label" .Name "Count" .Count "Max" $s.MaxPublisher "Href" "")}}
+							{{- template "countBar" (dict "Label" .Name "Count" .Count "Max" $s.MaxPublisher "Href" (printf "/index.html?publisher=%s&missing=0" (urlquery .Name)))}}
 							{{- end}}
 						</section>
 					</div>
@@ -321,14 +321,22 @@
 {{- end}}
 
 {{define "statShare"}}
+						{{- if .Href}}
+						<a class="stat-share stat-link" href="{{.Href}}">
+						{{- else}}
 						<div class="stat-share">
+						{{- end}}
 							<div class="d-flex justify-content-between small mb-1">
 								<span>{{t .Label}} <span class="text-body-secondary">({{num .Count}})</span></span>
-								<span class="text-body-secondary">{{formatSize .Size}} &middot; <span class="fw-semibold text-body">{{.Percent}}%</span></span>
+								<span class="text-body-secondary text-nowrap">{{formatSize .Size}} &middot; <span class="fw-semibold text-body">{{.Percent}}%</span>{{if .Href}}<span class="bi bi-chevron-right stat-link-chevron" aria-hidden="true"></span>{{end}}</span>
 							</div>
 							<div class="progress stat-bar mb-3" role="progressbar" aria-label="{{t .Label}}" aria-valuenow="{{.Percent}}" aria-valuemin="0" aria-valuemax="100">
 								<div class="progress-bar" style="width: {{.Percent}}%"></div>
 							</div>
+						{{- if .Href}}
+						</a>
+						{{- else}}
 						</div>
+						{{- end}}
 {{- end}}
 
