@@ -161,7 +161,25 @@ func TestLibraryCheckFilter(t *testing.T) {
 	info, _ := os.Stat(path)
 	store.set(path, verifyRecord{Size: info.Size(), ModTime: info.ModTime().UnixNano(), Reason: "damaged file: the file ends too soon", Checked: time.Now(), Checker: verifyChecker})
 
+	// a check of the signatures alone does not read the data: the files are not checked yet
 	_, _, facets := web.getLibraryWithFacets(defaultFilter(), "en")
+	if facets.CheckUnchecked != 2 {
+		t.Fatalf("checked by their signatures alone: not checked %d", facets.CheckUnchecked)
+	}
+	hashed := func(file db.ExtendedFileInfo) {
+		path := filepath.Join(file.BaseFolder, file.FileName)
+		info, err := os.Stat(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		store.set(path, verifyRecord{Size: info.Size(), ModTime: info.ModTime().UnixNano(), OK: true, Checked: time.Now(), Checker: verifyChecker})
+	}
+	hashed(known.File.ExtendedInfo)
+	hashed(known.Updates[65536].ExtendedInfo)
+	hashed(known.Dlc["0100000000011001"].ExtendedInfo)
+	web.invalidateDerived()
+
+	_, _, facets = web.getLibraryWithFacets(defaultFilter(), "en")
 	if facets.CheckModified != 1 || facets.CheckCorrupted != 1 || facets.CheckUnchecked != 1 {
 		t.Fatalf("counts: modified %d, corrupted %d, not checked %d", facets.CheckModified, facets.CheckCorrupted, facets.CheckUnchecked)
 	}
@@ -264,5 +282,87 @@ func TestGamePageCheckMarks(t *testing.T) {
 	body = page()
 	if strings.Count(body, `<span class="chip chip-danger help-name">`) != 4 || strings.Count(body, "Found in the file this title is in, without knowing in which of its titles.") != 4 {
 		t.Fatalf("every title of the file:\n%s", body)
+	}
+}
+
+// A copy the library keeps aside of a file (a duplicate, the same title in the other format)
+// marks the titles of that file, in the filter and on the page of the game; an older version
+// of an update is another title and does not.
+func TestCheckMarksOfTheCopiesKeptAside(t *testing.T) {
+	folder := t.TempDir()
+	game := multiTitleGame(t, folder, "Game [1G+1U+2D].nsz", true)
+	write := func(name string) db.ExtendedFileInfo {
+		if err := os.WriteFile(filepath.Join(folder, name), []byte("data"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return db.ExtendedFileInfo{FileName: name, BaseFolder: folder, Size: 4}
+	}
+	// an update of one title kept as a .nx, with a NUP of it and an older update aside
+	update := db.SwitchFileInfo{ExtendedInfo: write("Other [0100000000060800][v65536].nx"), Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000060800", Version: 65536}}
+	other := &db.SwitchGameFiles{BaseExist: true, LatestUpdate: 65536,
+		File:    db.SwitchFileInfo{ExtendedInfo: write("Other [0100000000060000][v0].nsp"), Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000060000"}},
+		Updates: map[int]db.SwitchFileInfo{65536: update}}
+	nupCopy := write("Other [0100000000060800][v65536].nup")
+	older := write("Other [0100000000060800][v0].nsp")
+	gameCopy := write("Game [1G+1U+2D] (1).nsz")
+	localDB := &db.LocalSwitchFilesDB{TitlesMap: map[string]*db.SwitchGameFiles{"0100000000050": game, "0100000000060": other},
+		Skipped: map[db.ExtendedFileInfo]db.SkippedFile{
+			nupCopy:  {ReasonCode: db.REASON_OTHER_FORMAT, ReasonText: "same game in the other format, a NUP for emulators and an NSP or XCI to install: both kept (" + checkPath(update.ExtendedInfo) + ")"},
+			older:    {ReasonCode: db.REASON_OLD_UPDATE, ReasonText: "old update file, newer update exist locally (" + checkPath(update.ExtendedInfo) + ")"},
+			gameCopy: {ReasonCode: db.REASON_DUPLICATE, ReasonText: "duplicate base file (" + checkPath(game.File.ExtendedInfo) + ")"},
+		}}
+
+	// the marks of the titles, from the results alone
+	c := &fileChecks{damaged: map[string]string{checkPath(nupCopy): "damaged file: romfs/data.arc does not match its SHA-256", checkPath(older): "damaged file: x"},
+		unsigned: map[string][]string{checkPath(gameCopy): {checkDlc2Nca + ".ncz"}}}
+	c.index(localDB)
+	if got := c.title(update); got != (TitleCheck{State: CHECK_CORRUPTED}) {
+		t.Errorf("the update with a damaged NUP aside: %+v", got)
+	}
+	if got := c.title(other.File); got != (TitleCheck{}) {
+		t.Errorf("the game of that update: %+v", got)
+	}
+	modified := TitleCheck{State: CHECK_MODIFIED}
+	if got := checksOf(c, game); got[0] != (TitleCheck{}) || got[1] != (TitleCheck{}) || got[2] != (TitleCheck{}) || got[3] != modified {
+		t.Errorf("the titles of a modified duplicate: %+v", got)
+	}
+	// a damage the copy does not tell of one title marks every title of the file it copies
+	c = &fileChecks{damaged: map[string]string{checkPath(gameCopy): "damaged file: the file ends too soon"}}
+	c.index(localDB)
+	if got := checksOf(c, game); got[0] != (TitleCheck{State: CHECK_CORRUPTED, InFile: true}) || got[3] != got[0] {
+		t.Errorf("a duplicate damaged without the name of an NCA: %+v", got)
+	}
+	// the copy and the file both flagged: the worst, the title's own first
+	c = &fileChecks{damaged: map[string]string{checkPath(gameCopy): "damaged file: the file ends too soon"},
+		unsigned: map[string][]string{checkPath(game.File.ExtendedInfo): {checkBaseNca + ".ncz"}}}
+	c.index(localDB)
+	if got := c.title(game.File); got != (TitleCheck{State: CHECK_CORRUPTED, InFile: true}) {
+		t.Errorf("modified and a damaged copy: %+v", got)
+	}
+	c = &fileChecks{damaged: map[string]string{checkPath(older): "damaged file: x"}}
+	c.index(localDB)
+	if got := c.title(update); got != (TitleCheck{}) {
+		t.Errorf("an older update damaged: %+v", got)
+	}
+
+	// the filter of the Library and the page of the game, from verify.json
+	web := newTestWeb(t)
+	switchDB := &db.SwitchTitlesDB{TitlesMap: map[string]*db.SwitchTitle{
+		"0100000000060": {Attributes: db.TitleAttributes{Id: "0100000000060000", Name: "Other Game"}, Updates: map[int]string{65536: "2020-01-01"}}}}
+	web.state.set(switchDB, localDB)
+	store := web.verifications()
+	path := checkPath(nupCopy)
+	info, _ := os.Stat(path)
+	store.set(path, verifyRecord{Size: info.Size(), ModTime: info.ModTime().UnixNano(), Reason: "damaged file: romfs/data.arc does not match its SHA-256", Checked: time.Now(), Checker: verifyChecker})
+	filter := defaultFilter()
+	filter.Check = CHECK_CORRUPTED
+	filter.Normalize()
+	items, _, facets := web.getLibraryWithFacets(filter, "en")
+	if facets.CheckCorrupted != 1 || len(items) != 1 || items[0].Id != "0100000000060000" {
+		t.Fatalf("the filter: %d %+v", facets.CheckCorrupted, items)
+	}
+	detail, _ := web.getTitleDetail("0100000000060000", "en")
+	if detail.Base.Check.State != "" || len(detail.Versions) != 1 || detail.Versions[0].Check != (TitleCheck{State: CHECK_CORRUPTED}) {
+		t.Fatalf("the page of the game: game %+v, versions %+v", detail.Base.Check, detail.Versions)
 	}
 }
