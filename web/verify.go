@@ -534,6 +534,52 @@ func (s *verifyStore) damaged() map[string]string {
 	return result
 }
 
+// flaggedNow gives why a file was found damaged and the names of its NCA files not signed by
+// Nintendo, as damaged and unsigned list them: the file is looked at on the disk only when it has
+// one or the other, to see it did not change since.
+func (s *verifyStore) flaggedNow(path string) (reason string, damaged bool, unsigned []string) {
+	s.mutex.Lock()
+	record, hasRecord := s.records[path]
+	hasRecord = hasRecord && !record.OK && !record.stale(path)
+	signature, hasSignature := s.signatures[path]
+	hasSignature = hasSignature && len(signature.Unsigned) > 0
+	s.mutex.Unlock()
+	if !hasRecord && !hasSignature {
+		return "", false, nil
+	}
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		return "", false, nil
+	}
+	if hasRecord && record.Size == info.Size() && record.ModTime == info.ModTime().UnixNano() {
+		reason, damaged = record.Reason, true
+	}
+	if hasSignature && signature.Size == info.Size() && signature.ModTime == info.ModTime().UnixNano() {
+		unsigned = signature.Unsigned
+	}
+	return reason, damaged, unsigned
+}
+
+// checkedSizes gives the size each file had for its last result that stands, of its hashes and of
+// its signatures, by clean path: a file of the library of the same size counts as checked, without
+// looking at it on the disk.
+func (s *verifyStore) checkedSizes() (hashes map[string]int64, signatures map[string]int64) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	hashes, signatures = make(map[string]int64, len(s.records)), make(map[string]int64, len(s.signatures))
+	for path, record := range s.records {
+		if !record.stale(path) {
+			hashes[filepath.Clean(path)] = record.Size
+		}
+	}
+	for path, record := range s.signatures {
+		if record.Error == "" {
+			signatures[filepath.Clean(path)] = record.Size
+		}
+	}
+	return hashes, signatures
+}
+
 // checkedPartly tells whether the last check of a file, still the same, could not check all of
 // it: a copy whose NCA files a tool rewrote, with sections that cannot be checked on their own.
 func (web *Web) checkedPartly(path string) bool {

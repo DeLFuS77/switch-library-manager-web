@@ -406,6 +406,11 @@ type TitleItem struct {
 	// library: the firmware the installed game needs (a system version, 0 when not known), for
 	// the consoles of the user who looks (see firmwareCheck)
 	requiredFirmware int
+	// library: what the file checks found of the game, its updates and its DLC: a title modified
+	// or corrupted, and a file not checked yet (see fileChecks.game)
+	checkModified  bool
+	checkCorrupted bool
+	checkUnchecked bool
 }
 
 // IsSwitch2 reports whether the game is of the Nintendo Switch 2 alone: its card says so.
@@ -550,6 +555,10 @@ type LibraryFacets struct {
 	// the games whose files emulators open as they are, and those with one to decompress first
 	EmulatorsAsIs    int
 	EmulatorsNotAsIs int
+	// the games with a title modified or corrupted, and those with a file not checked yet
+	CheckModified  int
+	CheckCorrupted int
+	CheckUnchecked int
 	// the games of the user by how they go, and those without a state ("none")
 	Play map[string]int
 	// games not in the library, shown in the All view

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### New
+
+- New "File check" filter in the Library (Modified, Corrupted, Not checked), and on the page of each game a Modified or Corrupted mark on the game, the update or the DLC it belongs to, also in files with several titles. Thanks to @iManu900809 for the idea (#232)
+
 ### Improvements
 
 - Games sent to NXDock show their names and covers in the language of NXDock, from the next version of NXDock. Thanks to @KimPig for the idea (NXDock#16).
