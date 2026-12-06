@@ -903,6 +903,8 @@ type libraryOrganizer struct {
 	existing    map[string]string
 	// the files with several games, by path
 	collections map[string][]string
+	// the ZIP files of mods of the library, by the key of their game (see moveMods)
+	mods map[string][]string
 }
 
 func newLibraryOrganizer(baseFolder string, roots []string, only []string, localDB *db.LocalSwitchFilesDB, titlesDB *db.SwitchTitlesDB,
@@ -923,6 +925,17 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 		o.existing = gameFolders(roots, localDB, options, o.ops.only)
 	}
 	o.collections = multiGameFiles(localDB)
+	// the mods go with their game into its folder: only when there is one, and not with the new
+	// files only, which no mod is (#220)
+	if options.OrganizeMods && options.CreateFolderPerGame && only == nil {
+		o.mods = map[string][]string{}
+		for _, mod := range localDB.Mods {
+			if len(mod.TitleId) == 16 {
+				key := strings.ToLower(mod.TitleId[:13])
+				o.mods[key] = append(o.mods[key], mod.Path)
+			}
+		}
+	}
 	if !options.LeaveExtraFiles {
 		o.ops.extras = newGameExtras(append([]string{baseFolder}, roots...), localDB)
 	}
@@ -1143,6 +1156,29 @@ func (o *libraryOrganizer) moveTitle(k string, title *db.SwitchTitle, v *db.Swit
 	}
 	o.moveUpdates(v, templateData, destinationPath)
 	o.moveDlcs(title, v, templateData, destinationPath)
+	o.moveMods(k, destinationPath)
+}
+
+// moveMods takes the ZIP files of the mods of a game to its folder, in the mods subfolder, with
+// their own name: it is the name the mod is listed and installed with. Never over another file;
+// each stays in the folder of the library it lies in (see onDiskOf). The scan then finds it by
+// the folder of its game (#220).
+func (o *libraryOrganizer) moveMods(k string, destinationPath string) {
+	if destinationPath == "" {
+		return
+	}
+	for _, path := range o.mods[k] {
+		file := db.ExtendedFileInfo{BaseFolder: filepath.Dir(path), FileName: filepath.Base(path)}
+		to := filepath.Join(o.targetFolder(destinationPath, file, o.options.ModsFolder), file.FileName)
+		if o.ops.excluded != nil && o.ops.excluded(filepath.Dir(to)) {
+			if _, moved := o.ops.movedFrom[path]; !moved && !samePath(filepath.Dir(path), filepath.Dir(to)) {
+				o.ops.movedFrom[path] = path
+				o.ops.skip(path, REASON_EXCLUDED_FOLDER)
+			}
+			continue
+		}
+		o.ops.moveExtraBecause(path, to, REASON_MOD_NAME_TAKEN)
+	}
 }
 
 // idFolder is, with folders by ID, the folder of an update or DLC, named after its own ID (in

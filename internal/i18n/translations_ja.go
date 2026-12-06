@@ -294,6 +294,11 @@ func init() {
 		"Take the NFO, SFV and proof files with their game": "NFO・SFV・proof ファイルをゲームと一緒に移動",
 		"A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder.": "ゲームと同じ名前のファイル（game.nsp の隣の game.nfo）はゲームの新しい名前になります。ゲームだけが入ったフォルダーでは、ほかのメモ、チェックサム、画像、Proof フォルダーも一緒に移動します。",
 		"It goes with a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                 "移動したゲームに付属するファイルですが、移動先に同じ名前のファイルがすでにあるため、そのままにしています。",
+		"Take the mods with their game": "MOD をゲームと一緒に移動",
+		"Mods subfolder":                "MOD のサブフォルダー",
+		"optional, e.g. Mods":           "任意、例: Mods",
+		"The ZIP files of mods found in the library go to the folder of their game, with their own name. Only with a folder per game; the mods uploaded on the page of a game stay in the data folder.": "ライブラリにある MOD の ZIP ファイルは、名前を変えずにそのゲームのフォルダーへ移動します。ゲームごとのフォルダーがあるときのみ。ゲームのページでアップロードした MOD はデータフォルダーに残ります。",
+		"It is a mod of a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                       "移動したゲームの MOD ですが、移動先に同じ名前のファイルがあるため、そのままにしています。",
 
 		// low priority
 		"Low priority": "低い優先度",

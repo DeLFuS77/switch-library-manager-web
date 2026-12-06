@@ -213,7 +213,18 @@
 									<input class="form-check-input" type="checkbox" role="switch" id="move_extra_files" name="move_extra_files" value="true" aria-describedby="move_extra_files_help"{{if not $o.LeaveExtraFiles}} checked{{end}}>
 									<label class="form-check-label" for="move_extra_files">{{t "Take the NFO, SFV and proof files with their game"}}</label>
 								</div>
-								<div class="form-text" id="move_extra_files_help">{{t "A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder."}}</div>
+								<div class="form-text mb-3" id="move_extra_files_help">{{t "A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder."}}</div>
+								<div class="form-check form-switch mb-1">
+									<input class="form-check-input" type="checkbox" role="switch" id="organize_mods" name="organize_mods" value="true" aria-describedby="organize_mods_help"{{if $o.OrganizeMods}} checked{{end}}>
+									<label class="form-check-label" for="organize_mods">{{t "Take the mods with their game"}}</label>
+								</div>
+								<div class="form-text mb-2" id="organize_mods_help">{{t "The ZIP files of mods found in the library go to the folder of their game, with their own name. Only with a folder per game; the mods uploaded on the page of a game stay in the data folder."}}</div>
+								<div class="row g-2">
+									<div class="col-sm-4 d-flex flex-column">
+										<label for="mods_folder" class="form-label">{{t "Mods subfolder"}}</label>
+										<input type="text" class="form-control mt-auto" id="mods_folder" name="mods_folder" value="{{$o.ModsFolder}}" placeholder="{{t "optional, e.g. Mods"}}">
+									</div>
+								</div>
 							</div>
 						</div>
 					</div>

@@ -137,6 +137,10 @@ type OrganizeOptions struct {
 	// the NFO, SFV and proof files of a game stay where they are when it moves, instead of going
 	// with it
 	LeaveExtraFiles bool `json:"leave_extra_files,omitempty"`
+	// the ZIP files of mods found in the library go to the folder of their game, in ModsFolder
+	// when it is set; only with a folder per game (#220)
+	OrganizeMods bool   `json:"organize_mods,omitempty"`
+	ModsFolder   string `json:"mods_folder,omitempty"`
 	// the folders the scan leaves out (AppSettings.ExcludeFolders), given when organizing: a file
 	// moved into one would leave the library; never saved with these options
 	ExcludeFolders []string `json:"-"`

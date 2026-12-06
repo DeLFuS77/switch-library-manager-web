@@ -295,6 +295,11 @@ var Translations = map[string]map[string]string{
 		"Take the NFO, SFV and proof files with their game": "Llevar los NFO, SFV y proof con su juego",
 		"A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder.": "Un archivo que se llama como su juego (juego.nfo junto a juego.nsp) toma su nombre nuevo. Una carpeta que solo tiene el juego le da también sus otras notas, sumas de comprobación e imágenes, y su carpeta Proof.",
 		"It goes with a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                 "Va con un juego que se ha movido, pero donde iría ya hay un archivo con su nombre, así que se queda donde está.",
+		"Take the mods with their game": "Llevar los mods con su juego",
+		"Mods subfolder":                "Subcarpeta de mods",
+		"optional, e.g. Mods":           "opcional, p. ej. Mods",
+		"The ZIP files of mods found in the library go to the folder of their game, with their own name. Only with a folder per game; the mods uploaded on the page of a game stay in the data folder.": "Los ZIP de mods que hay en la biblioteca van a la carpeta de su juego, con su propio nombre. Solo con una carpeta por juego; los mods subidos en la página de un juego se quedan en la carpeta de datos.",
+		"It is a mod of a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                       "Es un mod de un juego que se ha movido, pero donde iría ya hay un archivo con su nombre, así que se queda donde está.",
 
 		// low priority
 		"Low priority": "Prioridad baja",

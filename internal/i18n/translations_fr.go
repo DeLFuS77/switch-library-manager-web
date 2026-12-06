@@ -294,6 +294,11 @@ func init() {
 		"Take the NFO, SFV and proof files with their game": "Emporter les fichiers NFO, SFV et proof avec leur jeu",
 		"A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder.": "Un fichier nommé comme son jeu (jeu.nfo à côté de jeu.nsp) prend son nouveau nom. Un dossier qui ne contient que le jeu lui donne aussi ses autres notes, sommes de contrôle et images, ainsi que son dossier Proof.",
 		"It goes with a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                 "Il accompagne un jeu qui a été déplacé, mais un fichier portant son nom se trouve déjà là où il irait, il reste donc où il est.",
+		"Take the mods with their game": "Emporter les mods avec leur jeu",
+		"Mods subfolder":                "Sous-dossier des mods",
+		"optional, e.g. Mods":           "facultatif, p. ex. Mods",
+		"The ZIP files of mods found in the library go to the folder of their game, with their own name. Only with a folder per game; the mods uploaded on the page of a game stay in the data folder.": "Les fichiers ZIP de mods trouvés dans la bibliothèque vont dans le dossier de leur jeu, avec leur propre nom. Seulement avec un dossier par jeu ; les mods envoyés depuis la page d'un jeu restent dans le dossier de données.",
+		"It is a mod of a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                       "C'est un mod d'un jeu déplacé, mais un fichier portant son nom existe déjà à destination, il reste donc où il est.",
 
 		// low priority
 		"Low priority": "Priorité basse",
