@@ -18,6 +18,9 @@ func (web *Web) afterScan() {
 	// ones are forgotten, as they may hold other files by now
 	web.queue().follow(web.moves.resolve)
 	web.moves.forget(scanStarted)
+	// files found at another path (the folder of the library changed) keep the results of their
+	// checks, before a check waiting in the queue or the lists look at them
+	web.keepRelocatedResults()
 	// a pack or a check of the whole library waiting in the queue goes on with the new library
 	web.queueAfterScan()
 	// games bought since leave the wishlist
@@ -47,6 +50,31 @@ func (web *Web) afterScan() {
 		// the title languages asked for while it ran
 		web.addPendingTitleLanguages()
 	}()
+}
+
+// keepRelocatedResults gives the files of the library the results of the checks of the same
+// files at the paths they had before (see verifyStore.adoptRelocated), and saves them.
+func (web *Web) keepRelocatedResults() {
+	if web.stopping.Load() {
+		return
+	}
+	paths := []string{}
+	for _, file := range web.libraryFiles(verifyExtensions...) {
+		paths = append(paths, file.Path)
+	}
+	if len(paths) == 0 {
+		return
+	}
+	store := web.verifications()
+	moved := store.adoptRelocated(paths)
+	if moved == 0 {
+		return
+	}
+	web.sugarLogger.Infof("[File check] %d results kept for files found at another path", moved)
+	if err := store.save(); err != nil {
+		web.sugarLogger.Warnf("Failed to save the verification results: %v", err)
+	}
+	web.invalidateDerived()
 }
 
 // warmPages builds the lists of the main pages in the default languages before anyone asks.

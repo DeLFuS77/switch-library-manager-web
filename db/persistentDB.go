@@ -3,6 +3,7 @@ package db
 import (
 	"bytes"
 	"encoding/gob"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"time"
@@ -20,10 +21,22 @@ type PersistentDB struct {
 	db *bolt.DB
 }
 
+// LOCAL_DB_FILENAME is the cache of the scan, in the data folder.
+const LOCAL_DB_FILENAME = "slm.db"
+
+// IsLocked tells an open that failed because another program holds the database.
+func IsLocked(err error) bool {
+	return errors.Is(err, bolt.ErrTimeout)
+}
+
 func NewPersistentDB(baseFolder string) (*PersistentDB, error) {
-	// Open the my.db data file in your current directory.
-	// It will be created if it doesn't exist.
-	db, err := bolt.Open(filepath.Join(baseFolder, "slm.db"), 0600, &bolt.Options{Timeout: time.Minute})
+	return OpenPersistentDB(baseFolder, time.Minute)
+}
+
+// OpenPersistentDB opens slm.db in baseFolder, created when missing. It waits up to timeout for
+// another program that holds it to let it go, and then fails with an error IsLocked tells.
+func OpenPersistentDB(baseFolder string, timeout time.Duration) (*PersistentDB, error) {
+	db, err := bolt.Open(filepath.Join(baseFolder, LOCAL_DB_FILENAME), 0600, &bolt.Options{Timeout: timeout})
 	if err != nil {
 		return nil, err
 	}
