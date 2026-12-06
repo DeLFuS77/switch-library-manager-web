@@ -294,6 +294,11 @@ func init() {
 		"Take the NFO, SFV and proof files with their game": "NFO, SFV, proof 파일을 게임과 함께 옮기기",
 		"A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder.": "게임과 같은 이름의 파일(예: game.nsp와 game.nfo)도 게임의 새 이름을 따릅니다. 해당 게임만 있는 폴더라면 메모, 체크섬, 이미지, Proof 폴더도 함께 옮깁니다.",
 		"It goes with a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                 "게임과 함께 옮길 파일이지만, 대상 폴더에 같은 이름의 파일이 있어 기존 위치에 둡니다.",
+		"Take the mods with their game": "모드를 게임과 함께 옮기기",
+		"Mods subfolder":                "모드 하위 폴더",
+		"optional, e.g. Mods":           "선택, 예: Mods",
+		"The ZIP files of mods found in the library go to the folder of their game, with their own name. Only with a folder per game; the mods uploaded on the page of a game stay in the data folder.": "라이브러리에 있는 모드 ZIP 파일은 이름 그대로 해당 게임 폴더로 옮겨집니다. 게임별 폴더가 있을 때만 해당하며, 게임 페이지에서 업로드한 모드는 데이터 폴더에 그대로 있습니다.",
+		"It is a mod of a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                       "옮겨진 게임의 모드이지만 옮길 곳에 같은 이름의 파일이 이미 있어 그대로 둡니다.",
 
 		// low priority
 		"Low priority": "낮은 우선순위",

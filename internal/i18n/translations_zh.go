@@ -294,6 +294,11 @@ func init() {
 		"Take the NFO, SFV and proof files with their game": "将 NFO、SFV 和 proof 文件随游戏一起移动",
 		"A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder.": "与游戏同名的文件（game.nsp 旁边的 game.nfo）会改用游戏的新名称。若文件夹里只有这个游戏，其中的其他说明、校验文件、图片和 Proof 文件夹也会一起移动。",
 		"It goes with a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                 "它属于一个已移动的游戏，但目标位置已有同名文件，因此保留在原处。",
+		"Take the mods with their game": "将模组随游戏一起移动",
+		"Mods subfolder":                "模组子文件夹",
+		"optional, e.g. Mods":           "可选，例如 Mods",
+		"The ZIP files of mods found in the library go to the folder of their game, with their own name. Only with a folder per game; the mods uploaded on the page of a game stay in the data folder.": "库中模组的 ZIP 文件会以原名移到其游戏的文件夹。仅在每个游戏有单独文件夹时生效；在游戏页面上传的模组仍留在数据文件夹中。",
+		"It is a mod of a game that was moved, but a file with its name is already where it would go, so it is left where it is.":                                                                       "这是已移动游戏的模组，但目标位置已有同名文件，因此保留在原处。",
 
 		// low priority
 		"Low priority": "低优先级",

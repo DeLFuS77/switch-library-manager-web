@@ -34,8 +34,12 @@ func nameStem(name string) string {
 	return strings.TrimSuffix(name, filepath.Ext(name))
 }
 
-// REASON_EXTRA_NAME_TAKEN explains a file that goes with a game left where it is.
-const REASON_EXTRA_NAME_TAKEN = "It goes with a game that was moved, but a file with its name is already where it would go, so it is left where it is."
+// REASON_EXTRA_NAME_TAKEN explains a file that goes with a game left where it is, and
+// REASON_MOD_NAME_TAKEN a mod of a game.
+const (
+	REASON_EXTRA_NAME_TAKEN = "It goes with a game that was moved, but a file with its name is already where it would go, so it is left where it is."
+	REASON_MOD_NAME_TAKEN   = "It is a mod of a game that was moved, but a file with its name is already where it would go, so it is left where it is."
+)
 
 var (
 	errExtraGone  = errors.New("the file is no longer there")
@@ -170,6 +174,11 @@ func (f *fileOperations) moveExtras(from string, to string) {
 // moveExtra moves a file that goes with a game, as move does a game: never over another file.
 // One whose name is taken where it would go stays where it is, and is told.
 func (f *fileOperations) moveExtra(from string, to string) {
+	f.moveExtraBecause(from, to, REASON_EXTRA_NAME_TAKEN)
+}
+
+// moveExtraBecause is moveExtra, telling reason when the name is taken.
+func (f *fileOperations) moveExtraBecause(from string, to string, reason string) {
 	if from == to {
 		return
 	}
@@ -219,7 +228,7 @@ func (f *fileOperations) moveExtra(from string, to string) {
 	case errors.Is(err, errExtraTaken):
 		f.movedFrom[from] = from
 		// told even with a list of files to move, which it is not in: its game is
-		f.record(Operation{Kind: OP_SKIP, From: from, Reason: REASON_EXTRA_NAME_TAKEN}, nil)
+		f.record(Operation{Kind: OP_SKIP, From: from, Reason: reason}, nil)
 	default:
 		f.record(Operation{Kind: OP_MOVE, From: from, To: to}, err)
 	}
