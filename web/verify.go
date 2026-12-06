@@ -534,16 +534,30 @@ func (s *verifyStore) damaged() map[string]string {
 	return result
 }
 
-// damagedNow gives why a file was found damaged, while it is as it was then (info) and the result
-// stands, as damaged lists it.
-func (s *verifyStore) damagedNow(path string, info os.FileInfo) (string, bool) {
+// flaggedNow gives why a file was found damaged and the names of its NCA files not signed by
+// Nintendo, as damaged and unsigned list them: the file is looked at on the disk only when it has
+// one or the other, to see it did not change since.
+func (s *verifyStore) flaggedNow(path string) (reason string, damaged bool, unsigned []string) {
 	s.mutex.Lock()
-	defer s.mutex.Unlock()
-	record, ok := s.records[path]
-	if !ok || record.OK || record.stale(path) || record.Size != info.Size() || record.ModTime != info.ModTime().UnixNano() {
-		return "", false
+	record, hasRecord := s.records[path]
+	hasRecord = hasRecord && !record.OK && !record.stale(path)
+	signature, hasSignature := s.signatures[path]
+	hasSignature = hasSignature && len(signature.Unsigned) > 0
+	s.mutex.Unlock()
+	if !hasRecord && !hasSignature {
+		return "", false, nil
 	}
-	return record.Reason, true
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		return "", false, nil
+	}
+	if hasRecord && record.Size == info.Size() && record.ModTime == info.ModTime().UnixNano() {
+		reason, damaged = record.Reason, true
+	}
+	if hasSignature && signature.Size == info.Size() && signature.ModTime == info.ModTime().UnixNano() {
+		unsigned = signature.Unsigned
+	}
+	return reason, damaged, unsigned
 }
 
 // checkedSizes gives the size each file had for its last result that stands, of its hashes and of

@@ -82,7 +82,7 @@ func TestCheckMarksByTitle(t *testing.T) {
 		{"an NCA of the update not signed", nil, map[string][]string{multi: {checkUpdateNca + ".ncz"}}, game, []TitleCheck{none, modified, none, none}},
 		{"the metadata NCA of a title not signed", nil, map[string][]string{multi: {strings.ToUpper(checkCnmtNca) + ".cnmt.nca"}}, game,
 			[]TitleCheck{inFile(modified), inFile(modified), inFile(modified), inFile(modified)}},
-		{"a DLC damaged and the update modified", map[string]string{multi: "damaged file: " + checkDlc1Nca + ".ncz: the data does not match its hashes"},
+		{"a DLC damaged and the update modified", map[string]string{multi: "damaged file: " + checkDlc1Nca + ".ncz does not match its content ID: the file is damaged or was modified (section 1 does not match its hash)"},
 			map[string][]string{multi: {checkUpdateNca + ".nca"}}, game, []TitleCheck{none, modified, corrupted, none}},
 		{"damaged without the name of an NCA", map[string]string{multi: "damaged file: the file ends before its contents do"}, nil, game,
 			[]TitleCheck{inFile(corrupted), inFile(corrupted), inFile(corrupted), inFile(corrupted)}},
@@ -117,6 +117,19 @@ func TestCheckMarksByTitle(t *testing.T) {
 	c.hashed[multi] = 5
 	if _, _, u := c.game(game); !u {
 		t.Error("a result of another size does not count")
+	}
+	// the checks do not read the parts of a split NSP: nothing left to check; the first part of a
+	// split NUP keeps the result of the whole file
+	if !c.checked(db.ExtendedFileInfo{FileName: "00", BaseFolder: filepath.Join(folder, "Split.nsp"), Size: 4}) {
+		t.Error("a part of a split NSP is not for the checks")
+	}
+	part := db.ExtendedFileInfo{FileName: "00", BaseFolder: filepath.Join(folder, "Split.nup"), Size: 4}
+	if c.checked(part) {
+		t.Error("a split NUP without a result")
+	}
+	c.hashed[checkPath(part)] = 1 << 32
+	if !c.checked(part) {
+		t.Error("a split NUP with the result of its whole file")
 	}
 	if damagedContent("damaged file: "+strings.ToUpper(checkDlc1Nca)+".NCZ: x") != checkDlc1Nca || damagedContent("damaged file: short.nca") != "" {
 		t.Error("the NCA of a reason")

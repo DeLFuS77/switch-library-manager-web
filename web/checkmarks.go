@@ -2,12 +2,13 @@ package web
 
 import (
 	"encoding/hex"
-	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
+	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
 
 // The marks of the file check on the games (#232): whether a title (the game, an update, a DLC)
@@ -73,27 +74,24 @@ func (web *Web) libraryChecks(localDB *db.LocalSwitchFilesDB) *fileChecks {
 	return checks
 }
 
-// gameChecks takes the results of the checks of the files of one game, for its page.
+// gameChecks takes the results of the checks of the files of one game, for its page: a file is
+// looked at on the disk only when a check found it damaged or modified, once for all its titles.
 func (web *Web) gameChecks(localDB *db.LocalSwitchFilesDB, local *db.SwitchGameFiles) *fileChecks {
 	store := web.verifications()
 	checks := &fileChecks{damaged: map[string]string{}, unsigned: map[string][]string{}}
+	seen := map[string]bool{}
 	look := func(file db.ExtendedFileInfo) {
 		path := checkPath(file)
-		if _, done := checks.damaged[path]; done {
+		if seen[path] {
 			return
 		}
-		if _, done := checks.unsigned[path]; done {
-			return
-		}
-		info, err := os.Stat(path)
-		if err != nil || info.IsDir() {
-			return
-		}
-		if reason, ok := store.damagedNow(path, info); ok {
+		seen[path] = true
+		reason, damaged, unsigned := store.flaggedNow(path)
+		if damaged {
 			checks.damaged[path] = reason
 		}
-		if record, ok := store.signatureResult(path, info); ok && len(record.Unsigned) > 0 {
-			checks.unsigned[path] = record.Unsigned
+		if len(unsigned) > 0 {
+			checks.unsigned[path] = unsigned
 		}
 	}
 	if local.BaseExist {
@@ -222,14 +220,24 @@ func (c *fileChecks) title(info db.SwitchFileInfo) TitleCheck {
 }
 
 // checked tells whether a file of the library has a result of its hashes or of its signatures,
-// found when the file had the size it has.
+// found when the file had the size it has. A file the checks do not read (the parts of a split NSP
+// or XCI, another type) has nothing left to check; the first part of a split NUP or .nx keeps the
+// result of the whole file, whose size the library does not tell.
 func (c *fileChecks) checked(file db.ExtendedFileInfo) bool {
 	path := checkPath(file)
-	if size, ok := c.hashed[path]; ok && size == file.Size {
+	whole := path
+	if switchfs.IsEmulatorFile(path) {
+		whole = switchfs.WholeFile(path)
+	}
+	if !slices.Contains(verifyExtensions, strings.ToLower(filepath.Ext(whole))) {
 		return true
 	}
-	size, ok := c.signed[path]
-	return ok && size == file.Size
+	hashed, hasHashes := c.hashed[path]
+	signed, hasSignatures := c.signed[path]
+	if whole != path {
+		return hasHashes || hasSignatures
+	}
+	return hasHashes && hashed == file.Size || hasSignatures && signed == file.Size
 }
 
 // game tells whether a title of a game (the game, an update, a DLC) is modified or corrupted, and
