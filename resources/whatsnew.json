@@ -1,4 +1,50 @@
 {
+  "2.0.44": {
+    "en": [
+      "New \"File check\" filter in the Library, and a Modified or Corrupted mark on the game, update or DLC on each game page.",
+      "If another copy of the app holds the library database, the app waits and says which one instead of restarting; checks are kept when the library folder changes."
+    ],
+    "es": [
+      "Nuevo filtro «Comprobación de archivos» en la Biblioteca, y una marca de Modificado o Corrupto en el juego, la actualización o el DLC de cada página.",
+      "Si otra copia de la aplicación tiene la base de datos de la biblioteca, espera y dice cuál en vez de reiniciarse; las comprobaciones se conservan al cambiar la carpeta de la biblioteca."
+    ],
+    "de": [
+      "Neuer Filter „Dateiprüfung“ in der Bibliothek, und auf jeder Spielseite eine Markierung Verändert oder Beschädigt am Spiel, Update oder DLC.",
+      "Wenn eine andere Kopie der App die Bibliotheksdatenbank belegt, wartet die App und nennt sie, statt neu zu starten; Prüfungen bleiben erhalten, wenn sich der Bibliotheksordner ändert."
+    ],
+    "fr": [
+      "Nouveau filtre « Vérification des fichiers » dans la Bibliothèque, et une marque Modifié ou Corrompu sur le jeu, la mise à jour ou le DLC de chaque page.",
+      "Si une autre copie de l'application utilise la base de données de la bibliothèque, l'application attend et dit laquelle au lieu de redémarrer ; les vérifications sont conservées quand le dossier de la bibliothèque change."
+    ],
+    "it": [
+      "Nuovo filtro «Controllo dei file» nella Libreria, e un segno Modificato o Corrotto su gioco, aggiornamento o DLC in ogni pagina.",
+      "Se un'altra copia dell'app usa il database della libreria, l'app attende e dice quale invece di riavviarsi; le verifiche restano quando cambia la cartella della libreria."
+    ],
+    "pt": [
+      "Novo filtro «Verificação de arquivos» na Biblioteca, e uma marca Modificado ou Corrompido no jogo, atualização ou DLC de cada página.",
+      "Se outra cópia da aplicação tiver a base de dados da biblioteca, a aplicação espera e diz qual em vez de reiniciar; as verificações mantêm-se ao mudar a pasta da biblioteca."
+    ],
+    "nl": [
+      "Nieuw filter ‘Bestandscontrole’ in de Bibliotheek, en op elke gamepagina een markering Gewijzigd of Beschadigd bij de game, update of DLC.",
+      "Als een andere kopie van de app de bibliotheekdatabase gebruikt, wacht de app en zegt welke in plaats van opnieuw te starten; controles blijven bewaard als de bibliotheekmap verandert."
+    ],
+    "ru": [
+      "Новый фильтр «Проверка файлов» в «Библиотеке» и метка «Изменён» или «Повреждён» у игры, обновления или DLC на странице игры.",
+      "Если базу данных библиотеки занимает другая копия приложения, оно ждёт и сообщает, какая, вместо перезапуска; проверки сохраняются при смене папки библиотеки."
+    ],
+    "ja": [
+      "ライブラリに新しい「ファイルの確認」フィルター。各ゲームのページでは本体・アップデート・DLCに「変更あり」または「破損」の印が付きます。",
+      "別のアプリのコピーがライブラリのデータベースを使用中の場合、再起動せずに待機し、どのコピーかを表示します。ライブラリのフォルダーを変えても検証結果は残ります。"
+    ],
+    "ko": [
+      "라이브러리에 새 「파일 검사」 필터가 추가되고, 각 게임 페이지의 게임·업데이트·DLC에 수정됨 또는 손상됨 표시가 붙습니다.",
+      "다른 앱 사본이 라이브러리 데이터베이스를 사용 중이면 다시 시작하지 않고 기다리며 어느 사본인지 알려 줍니다. 라이브러리 폴더를 바꿔도 검사 결과가 유지됩니다."
+    ],
+    "zh": [
+      "游戏库新增「文件检查」筛选，每个游戏页面的本体、更新或 DLC 会标出“已修改”或“已损坏”。",
+      "如果另一个应用副本正在使用游戏库数据库，应用会等待并说明是哪一个，而不是反复重启；更换游戏库文件夹后校验结果会保留。"
+    ]
+  },
   "2.0.43": {
     "en": [
       "New in Settings › Library: download the screenshots of your games, so they show without internet.",

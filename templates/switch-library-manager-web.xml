@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.43
+  <Changes>### 2.0.44
+- File check filter and marks, and the app waits for a database in use instead of restarting
+### 2.0.43
 - Screenshots for offline use, and Statistics open the Library filtered
 ### 2.0.42
 - One NUP or .nx per game for emulators and nx2-flow
