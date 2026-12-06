@@ -48,8 +48,14 @@ type netCatalogGame struct {
 }
 
 type netCatalog struct {
-	App   netHelloAnswer   `json:"app"`
-	Games []netCatalogGame `json:"games"`
+	App netHelloAnswer `json:"app"`
+	// for a console that names its language (?lang=), the language the names of the games are
+	// in: that language once its names are loaded (English always), "" while they are not yet,
+	// loaded in the background since the console asked, so it asks again later instead of keeping
+	// the names of the list. Left out when the console names no language, so a catalog without
+	// one is the same as before.
+	Language *string          `json:"language,omitempty"`
+	Games    []netCatalogGame `json:"games"`
 }
 
 var netCatalogKinds = map[string]string{netFolderGames: "game", netFolderUpdates: "update", netFolderDlc: "dlc"}
@@ -78,9 +84,17 @@ func (web *Web) handleNetCatalog(w http.ResponseWriter, r *http.Request) {
 	lang := i18n.SupportedLanguage(r.URL.Query().Get("lang"))
 	var switchDB *db.SwitchTitlesDB
 	var localDB *db.LocalSwitchFilesDB
+	var applied *string
 	if lang != "" {
 		web.noteLanguage(lang)
 		switchDB, localDB = web.state.get()
+		names := ""
+		if switchDB != nil {
+			if _, loaded := switchDB.Localized[lang]; loaded || lang == i18n.DEFAULT_LANGUAGE {
+				names = lang
+			}
+		}
+		applied = &names
 	}
 	games := map[string]*netCatalogGame{}
 	for _, file := range files {
@@ -114,7 +128,7 @@ func (web *Web) handleNetCatalog(w http.ResponseWriter, r *http.Request) {
 		}
 		game.Files = append(game.Files, entry)
 	}
-	catalog := netCatalog{App: web.netHello(), Games: make([]netCatalogGame, 0, len(games))}
+	catalog := netCatalog{App: web.netHello(), Language: applied, Games: make([]netCatalogGame, 0, len(games))}
 	order := map[string]int{"game": 0, "update": 1, "dlc": 2}
 	for _, game := range games {
 		sort.SliceStable(game.Files, func(i, j int) bool {
