@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/hex"
+	"maps"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -17,7 +18,9 @@ import (
 // game with its update and DLC, a NUP): an NCA is the title's whose metadata lists it. What
 // cannot be told of one title (the metadata NCA of each title, the parts of a NUP or a .nx, a
 // damage told without its NCA) marks every title of the file, as found in the file without
-// knowing in which of its titles.
+// knowing in which of its titles. A copy of a file the library keeps aside (a duplicate, the same
+// title in the other format, see db.KeptBy) is a file of the titles of the one it copies: what
+// the checks found of it marks them too.
 
 // the choices of the filter File check of the Library, and the marks of a title
 const (
@@ -48,14 +51,54 @@ type fileChecks struct {
 	// the files found damaged and why, and the names of the NCA files not signed by Nintendo
 	damaged  map[string]string
 	unsigned map[string][]string
-	// the size each file had for its last result of the hashes and of the signatures: a file
-	// of the library of another size is not checked yet (nil on the page of a game)
+	// the size each file had for its last result of the hashes: a file of the library of another
+	// size, or with no result of its hashes, is not checked yet (nil on the page of a game)
 	hashed map[string]int64
-	signed map[string]int64
-	// of each file damaged or modified: the content IDs of all the titles it holds, and how many
-	// titles it holds
+	// of each file damaged or modified: the content IDs of all the titles it holds, and the
+	// titles it holds (by title ID)
 	contents map[string]map[string]bool
-	titles   map[string]int
+	titles   map[string]map[string]bool
+	// the copies damaged or modified of each file of the library, by the clean path of the file
+	// they copy (see keptCopies)
+	copies map[string][]string
+}
+
+// keptCopies are the copies the library keeps aside of its files, by the clean path of the file
+// each copies: the duplicates and the copies in the other format (see db.KeptBy). Only the copies
+// takeCopy tells and the files takeKept tells, when not nil: the copy is told first, its reason
+// read only then. An older version of an update or a DLC is another title, not a copy.
+func keptCopies(localDB *db.LocalSwitchFilesDB, takeCopy func(path string) bool, takeKept func(path string) bool) map[string][]string {
+	copies := map[string][]string{}
+	if localDB == nil {
+		return copies
+	}
+	for file, skipped := range localDB.Skipped {
+		if skipped.ReasonCode != db.REASON_DUPLICATE && skipped.ReasonCode != db.REASON_OTHER_FORMAT {
+			continue
+		}
+		path := checkPath(file)
+		if takeCopy != nil && !takeCopy(path) {
+			continue
+		}
+		kept := db.KeptBy(skipped.ReasonText)
+		if kept == "" {
+			continue
+		}
+		kept = filepath.Clean(kept)
+		if takeKept == nil || takeKept(kept) {
+			copies[kept] = append(copies[kept], path)
+		}
+	}
+	return copies
+}
+
+// flagged tells whether the checks found a file damaged or modified.
+func (c *fileChecks) flagged(path string) bool {
+	if _, ok := c.damaged[path]; ok {
+		return true
+	}
+	_, ok := c.unsigned[path]
+	return ok
 }
 
 // libraryChecks takes the results of the checks once, for every game of the library: only the
@@ -69,7 +112,7 @@ func (web *Web) libraryChecks(localDB *db.LocalSwitchFilesDB) *fileChecks {
 	for path, names := range store.unsigned() {
 		checks.unsigned[filepath.Clean(path)] = names
 	}
-	checks.hashed, checks.signed = store.checkedSizes()
+	checks.hashed = store.checkedSizes()
 	checks.index(localDB)
 	return checks
 }
@@ -103,6 +146,13 @@ func (web *Web) gameChecks(localDB *db.LocalSwitchFilesDB, local *db.SwitchGameF
 	for _, dlc := range local.Dlc {
 		look(dlc.ExtendedInfo)
 	}
+	// and the copies of these files the library keeps aside
+	ofGame := maps.Clone(seen)
+	for _, paths := range keptCopies(localDB, nil, func(kept string) bool { return ofGame[kept] }) {
+		for _, path := range paths {
+			look(db.ExtendedFileInfo{FileName: filepath.Base(path), BaseFolder: filepath.Dir(path)})
+		}
+	}
 	checks.index(localDB)
 	return checks
 }
@@ -112,21 +162,26 @@ func checkPath(file db.ExtendedFileInfo) string {
 	return filepath.Clean(filepath.Join(file.BaseFolder, file.FileName))
 }
 
-// index notes the content IDs and the number of the titles of each file damaged or modified, from
-// every game of the library: a file can hold titles of several games (a collection).
+// index notes the content IDs and the titles of each file damaged or modified, from every game
+// of the library: a file can hold titles of several games (a collection). A copy the library
+// keeps aside of a file holds the titles of that file.
 func (c *fileChecks) index(localDB *db.LocalSwitchFilesDB) {
-	c.contents, c.titles = map[string]map[string]bool{}, map[string]int{}
+	c.contents, c.titles, c.copies = map[string]map[string]bool{}, map[string]map[string]bool{}, map[string][]string{}
 	if len(c.damaged) == 0 && len(c.unsigned) == 0 || localDB == nil {
 		return
 	}
-	add := func(info db.SwitchFileInfo) {
-		path := checkPath(info.ExtendedInfo)
-		if _, ok := c.damaged[path]; !ok {
-			if _, ok := c.unsigned[path]; !ok {
-				return
-			}
+	c.copies = keptCopies(localDB, c.flagged, nil)
+	note := func(path string, info db.SwitchFileInfo) {
+		titles := c.titles[path]
+		if titles == nil {
+			titles = map[string]bool{}
+			c.titles[path] = titles
 		}
-		c.titles[path]++
+		key := checkPath(info.ExtendedInfo)
+		if info.Metadata != nil {
+			key = strings.ToUpper(info.Metadata.TitleId)
+		}
+		titles[key] = true
 		ids := c.contents[path]
 		if ids == nil {
 			ids = map[string]bool{}
@@ -134,6 +189,15 @@ func (c *fileChecks) index(localDB *db.LocalSwitchFilesDB) {
 		}
 		for id := range titleContents(info) {
 			ids[id] = true
+		}
+	}
+	add := func(info db.SwitchFileInfo) {
+		path := checkPath(info.ExtendedInfo)
+		if c.flagged(path) {
+			note(path, info)
+		}
+		for _, copied := range c.copies[path] {
+			note(copied, info)
 		}
 	}
 	for _, game := range localDB.TitlesMap {
@@ -186,11 +250,35 @@ func damagedContent(reason string) string {
 	return ncaContentId(damagedNcaPattern.FindString(reason))
 }
 
-// title is what the checks found of one title of the library, by the file it is in.
+// title is what the checks found of one title of the library, by the file it is in and by the
+// copies of that file the library keeps aside: damaged before modified, and what is the title's
+// own before what is found in the file.
 func (c *fileChecks) title(info db.SwitchFileInfo) TitleCheck {
 	path := checkPath(info.ExtendedInfo)
 	mine := titleContents(info)
-	several := c.titles[path] > 1
+	found := c.titleIn(path, mine)
+	for _, copied := range c.copies[path] {
+		if check := c.titleIn(copied, mine); checkRank(check) > checkRank(found) {
+			found = check
+		}
+	}
+	return found
+}
+
+// checkRank orders what the checks found of a title: corrupted, then modified, the title's own
+// first.
+func checkRank(check TitleCheck) int {
+	rank := map[string]int{CHECK_CORRUPTED: 4, CHECK_MODIFIED: 2}[check.State]
+	if rank > 0 && !check.InFile {
+		rank++
+	}
+	return rank
+}
+
+// titleIn is what the checks found in one file of a title whose metadata lists the content IDs
+// mine.
+func (c *fileChecks) titleIn(path string, mine map[string]bool) TitleCheck {
+	several := len(c.titles[path]) > 1
 	if reason, ok := c.damaged[path]; ok {
 		id := damagedContent(reason)
 		switch {
@@ -219,10 +307,12 @@ func (c *fileChecks) title(info db.SwitchFileInfo) TitleCheck {
 	return TitleCheck{}
 }
 
-// checked tells whether a file of the library has a result of its hashes or of its signatures,
-// found when the file had the size it has. A file the checks do not read (the parts of a split NSP
-// or XCI, another type) has nothing left to check; the first part of a split NUP or .nx keeps the
-// result of the whole file, whose size the library does not tell.
+// checked tells whether a file of the library has a result of its hashes, found when the file had
+// the size it has: a check of the signatures alone does not read the data. A file the checks do
+// not read (the parts of a split NSP or XCI, another type) has nothing left to check; the first
+// part of a split NUP or .nx keeps the result of the whole file, whose size the library does not
+// tell. Only the size is compared: the library does not keep the modification time of its files
+// (db.ExtendedFileInfo), and looking at each on the disk would be too slow for the Library.
 func (c *fileChecks) checked(file db.ExtendedFileInfo) bool {
 	path := checkPath(file)
 	whole := path
@@ -233,11 +323,10 @@ func (c *fileChecks) checked(file db.ExtendedFileInfo) bool {
 		return true
 	}
 	hashed, hasHashes := c.hashed[path]
-	signed, hasSignatures := c.signed[path]
 	if whole != path {
-		return hasHashes || hasSignatures
+		return hasHashes
 	}
-	return hasHashes && hashed == file.Size || hasSignatures && signed == file.Size
+	return hasHashes && hashed == file.Size
 }
 
 // game tells whether a title of a game (the game, an update, a DLC) is modified or corrupted, and

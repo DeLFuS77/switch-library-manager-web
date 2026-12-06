@@ -560,24 +560,19 @@ func (s *verifyStore) flaggedNow(path string) (reason string, damaged bool, unsi
 	return reason, damaged, unsigned
 }
 
-// checkedSizes gives the size each file had for its last result that stands, of its hashes and of
-// its signatures, by clean path: a file of the library of the same size counts as checked, without
-// looking at it on the disk.
-func (s *verifyStore) checkedSizes() (hashes map[string]int64, signatures map[string]int64) {
+// checkedSizes gives the size each file had for its last result of its hashes that stands, by
+// clean path: a file of the library of the same size counts as checked, without looking at it on
+// the disk. A result of the signatures alone does not count: it does not read the data.
+func (s *verifyStore) checkedSizes() map[string]int64 {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
-	hashes, signatures = make(map[string]int64, len(s.records)), make(map[string]int64, len(s.signatures))
+	hashes := make(map[string]int64, len(s.records))
 	for path, record := range s.records {
 		if !record.stale(path) {
 			hashes[filepath.Clean(path)] = record.Size
 		}
 	}
-	for path, record := range s.signatures {
-		if record.Error == "" {
-			signatures[filepath.Clean(path)] = record.Size
-		}
-	}
-	return hashes, signatures
+	return hashes
 }
 
 // checkedPartly tells whether the last check of a file, still the same, could not check all of
