@@ -69,7 +69,13 @@ type LocalSwitchDBManager struct {
 }
 
 func NewLocalSwitchDBManager(dataFolder string) (*LocalSwitchDBManager, error) {
-	db, err := NewPersistentDB(dataFolder)
+	return OpenLocalSwitchDBManager(dataFolder, time.Minute)
+}
+
+// OpenLocalSwitchDBManager opens the cache of the scan, waiting up to timeout for another
+// program that holds it (see OpenPersistentDB).
+func OpenLocalSwitchDBManager(dataFolder string, timeout time.Duration) (*LocalSwitchDBManager, error) {
+	db, err := OpenPersistentDB(dataFolder, timeout)
 	if err != nil {
 		return nil, err
 	}

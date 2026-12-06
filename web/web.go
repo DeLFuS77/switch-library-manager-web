@@ -931,9 +931,12 @@ func (web *Web) Start() {
 	nacpNamesFirst.Store(web.appSettings.NacpNamesFirst)
 	web.noteCoverLanguage()
 	setStartingStep("Opening the local database...")
-	localDbManager, err := db.NewLocalSwitchDBManager(web.dataFolder)
+	// held by another program, it is waited for with the page of the start (see openLocalDB)
+	localDbManager, err := web.openLocalDB()
 	if err != nil {
-		web.sugarLogger.Error("Failed to create local files db\n", err)
+		if !errors.Is(err, errStoppedWaiting) {
+			web.sugarLogger.Error("Failed to create local files db\n", err)
+		}
 		return
 	}
 
@@ -1288,7 +1291,8 @@ func (web *Web) releaseScan(trigger string) {
 
 // Stop is called when the app is asked to stop (docker stop, Ctrl+C, an update): no task starts
 // any more, and what the tasks did and have left is saved now, so they go on where they were
-// once the app starts again instead of from up to half a minute before.
+// once the app starts again instead of from up to half a minute before. The databases are
+// closed, so the copy started next opens them at once.
 func (web *Web) Stop() {
 	if !web.stopping.CompareAndSwap(false, true) {
 		return
@@ -1307,6 +1311,8 @@ func (web *Web) Stop() {
 	web.taskLog().Flush()
 	// NXPress may keep the saves of Eden in step at once
 	web.edenLocalStop()
+	// last: the library database is let go for the copy started next
+	web.closeDatabases()
 	web.sugarLogger.Info("[SLM stops]")
 }
 

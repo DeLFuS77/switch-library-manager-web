@@ -10,6 +10,10 @@
 
 - Games sent to NXDock show their names and covers in the language of NXDock, from the next version of NXDock. Thanks to @KimPig for the idea (NXDock#16).
 
+### Fixes
+
+- When the library database is in use by another copy of the app, the app waits and says which one instead of restarting again and again. Thanks to @LinkPlayG for reporting it (#233)
+
 ## 2.0.43
 
 ### New
