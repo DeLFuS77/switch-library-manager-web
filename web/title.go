@@ -50,6 +50,8 @@ type TitleFile struct {
 	KeptUpdate bool
 	Deleted    bool
 	Newer      int
+	// what the file checks found of the title (see fileChecks.title)
+	Check TitleCheck
 }
 
 // TitleEmulators is what Eglantine and Lichii, the emulators that open NUP files, make of one,
@@ -129,6 +131,8 @@ type TitleVersion struct {
 	Installed bool
 	// a web search for what the update brings
 	NotesUrl string
+	// what the file checks found of the update in the library
+	Check TitleCheck
 }
 
 type TitleDlc struct {
@@ -314,6 +318,11 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 		}
 	}
 
+	// what the file checks found of the titles of the game, by the files they are in
+	var checks *fileChecks
+	if local != nil {
+		checks = web.gameChecks(localDB, local)
+	}
 	if local != nil && local.BaseExist && local.File.Metadata != nil {
 		detail.Owned = true
 		baseId := strings.ToUpper(local.File.Metadata.TitleId)
@@ -331,12 +340,14 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 			detail.BannerUrl = "/i/" + banner
 		}
 
+		detail.Base.Check = checks.title(local.File)
 		inUse := process.FilesInUse(localDB)
 		for _, version := range sortedVersions(local.Updates) {
 			update := local.Updates[version]
 			file := newTitleFile(update, "UPD", "/api/titles/"+baseId+"/updates/"+strconv.Itoa(version))
 			file.Emulators = nupEmulators(update, lang)
 			file.Works = fileWorks(update, false)
+			file.Check = checks.title(update)
 			if update.ExtendedInfo == local.File.ExtendedInfo {
 				file.InGameFile = true
 				detail.Base.AlsoHolds = append(detail.Base.AlsoHolds, i18n.Translatef(lang, "update v%v", version))
@@ -448,6 +459,13 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 	}
 	if title != nil {
 		detail.Versions = titleVersions(detail.Name, title.Updates, local)
+		for i := range detail.Versions {
+			for _, update := range detail.Updates {
+				if update.Version == detail.Versions[i].Version {
+					detail.Versions[i].Check = update.Check
+				}
+			}
+		}
 	}
 
 	// All DLC known to the titles database or present in the library
@@ -485,6 +503,7 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 				dlc.Owned = true
 				dlc.File = newTitleFile(file, "DLC", "/api/titles/"+detail.Id+"/dlc/"+dlc.Id)
 				dlc.File.InGameFile = local.BaseExist && file.ExtendedInfo == local.File.ExtendedInfo
+				dlc.File.Check = checks.title(file)
 				if !dlc.File.InGameFile {
 					dlc.File.Works = fileWorks(file, false)
 				}

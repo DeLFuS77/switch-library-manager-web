@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- New "File check" filter in the Library (Modified, Corrupted, Not checked), and on the page of each game a Modified or Corrupted mark on the game, the update or the DLC it belongs to, also in files with several titles. Thanks to @iManu900809 for the idea (#232)
+
 ## 2.0.42
 
 ### New

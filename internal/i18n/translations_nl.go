@@ -3,6 +3,11 @@ package i18n
 // Dutch interface translations; see translations.go.
 func init() {
 	Translations["nl"] = map[string]string{
+		"Not checked": "Niet gecontroleerd",
+		"The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged.": "De game, een update of een DLC heeft een NCA zonder handtekening van Nintendo, zonder dat er iets beschadigd is.",
+		"The game, an update or a DLC has data that does not match its hashes.":                 "De game, een update of een DLC heeft gegevens die niet overeenkomen met hun hashes.",
+		"A file of the game, of an update or of a DLC has not been checked yet.":                "Een bestand van de game, van een update of van een DLC is nog niet gecontroleerd.",
+		"Found in the file this title is in, without knowing in which of its titles.":           "Gevonden in het bestand waarin deze titel zit, zonder te weten in welke van zijn titels.",
 		"Games made into one file: %v": "Games tot één bestand gemaakt: %v",
 		"NUP for emulators":            "NUP voor emulators",
 		"Each game with its newest update and all its DLC becomes one file for emulators and nx2-flow, written next to the game. Every file of the game is checked first, and the new file is read back whole before the separate files are deleted. It needs your prod.keys.": "Elke game wordt met zijn nieuwste update en al zijn DLC één bestand voor emulators en nx2-flow, naast de game geschreven. Elk bestand van de game wordt eerst gecontroleerd, en het nieuwe bestand wordt helemaal teruggelezen voordat de losse bestanden worden verwijderd. Heeft je prod.keys nodig.",

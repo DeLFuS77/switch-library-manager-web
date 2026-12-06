@@ -3,6 +3,11 @@ package i18n
 // Korean interface translations; see translations.go.
 func init() {
 	Translations["ko"] = map[string]string{
+		"Not checked": "검사 안 됨",
+		"The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged.": "게임, 업데이트 또는 DLC에 Nintendo 서명이 없는 NCA가 있습니다. 손상된 것은 없습니다.",
+		"The game, an update or a DLC has data that does not match its hashes.":                 "게임, 업데이트 또는 DLC에 해시와 맞지 않는 데이터가 있습니다.",
+		"A file of the game, of an update or of a DLC has not been checked yet.":                "게임, 업데이트 또는 DLC의 파일이 아직 검사되지 않았습니다.",
+		"Found in the file this title is in, without knowing in which of its titles.":           "이 타이틀이 들어 있는 파일에서 발견되었지만, 어느 타이틀인지는 알 수 없습니다.",
 		"Games made into one file: %v": "파일 하나로 만든 게임: %v",
 		"NUP for emulators":            "에뮬레이터용 NUP",
 		"Each game with its newest update and all its DLC becomes one file for emulators and nx2-flow, written next to the game. Every file of the game is checked first, and the new file is read back whole before the separate files are deleted. It needs your prod.keys.": "각 게임을 최신 업데이트와 모든 DLC와 함께 에뮬레이터와 nx2-flow용 파일 하나로 만들어 게임 옆에 저장해요. 먼저 게임의 각 파일을 검증하고, 새 파일을 전부 다시 읽은 뒤에 개별 파일을 삭제해요. prod.keys가 필요해요.",

@@ -3,6 +3,11 @@ package i18n
 // Japanese interface translations; see translations.go.
 func init() {
 	Translations["ja"] = map[string]string{
+		"Not checked": "未確認",
+		"The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged.": "ゲーム、アップデート、DLC のいずれかに Nintendo の署名がない NCA があります。破損はありません。",
+		"The game, an update or a DLC has data that does not match its hashes.":                 "ゲーム、アップデート、DLC のいずれかにハッシュと一致しないデータがあります。",
+		"A file of the game, of an update or of a DLC has not been checked yet.":                "ゲーム、アップデート、DLC のいずれかのファイルがまだ確認されていません。",
+		"Found in the file this title is in, without knowing in which of its titles.":           "このタイトルが入っているファイルで見つかりましたが、どのタイトルかはわかりません。",
 		"Games made into one file: %v": "1 つのファイルにしたゲーム: %v",
 		"NUP for emulators":            "エミュレーター用 NUP",
 		"Each game with its newest update and all its DLC becomes one file for emulators and nx2-flow, written next to the game. Every file of the game is checked first, and the new file is read back whole before the separate files are deleted. It needs your prod.keys.": "各ゲームを最新のアップデートとすべての DLC と一緒に、エミュレーターと nx2-flow 用の 1 つのファイルにして、ゲームの横に書き込みます。まずゲームの各ファイルを検証し、新しいファイルを丸ごと読み直してから、個別のファイルを削除します。prod.keys が必要です。",

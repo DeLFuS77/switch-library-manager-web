@@ -534,6 +534,38 @@ func (s *verifyStore) damaged() map[string]string {
 	return result
 }
 
+// damagedNow gives why a file was found damaged, while it is as it was then (info) and the result
+// stands, as damaged lists it.
+func (s *verifyStore) damagedNow(path string, info os.FileInfo) (string, bool) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	record, ok := s.records[path]
+	if !ok || record.OK || record.stale(path) || record.Size != info.Size() || record.ModTime != info.ModTime().UnixNano() {
+		return "", false
+	}
+	return record.Reason, true
+}
+
+// checkedSizes gives the size each file had for its last result that stands, of its hashes and of
+// its signatures, by clean path: a file of the library of the same size counts as checked, without
+// looking at it on the disk.
+func (s *verifyStore) checkedSizes() (hashes map[string]int64, signatures map[string]int64) {
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	hashes, signatures = make(map[string]int64, len(s.records)), make(map[string]int64, len(s.signatures))
+	for path, record := range s.records {
+		if !record.stale(path) {
+			hashes[filepath.Clean(path)] = record.Size
+		}
+	}
+	for path, record := range s.signatures {
+		if record.Error == "" {
+			signatures[filepath.Clean(path)] = record.Size
+		}
+	}
+	return hashes, signatures
+}
+
 // checkedPartly tells whether the last check of a file, still the same, could not check all of
 // it: a copy whose NCA files a tool rewrote, with sections that cannot be checked on their own.
 func (web *Web) checkedPartly(path string) bool {

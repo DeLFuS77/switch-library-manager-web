@@ -4,6 +4,11 @@ package i18n
 // Translate() calls and in web.js; "%v" placeholders are kept in the translation.
 var Translations = map[string]map[string]string{
 	"es": {
+		"Not checked": "Sin comprobar",
+		"The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged.": "El juego, una actualización o un DLC tiene un NCA sin la firma de Nintendo, sin nada dañado.",
+		"The game, an update or a DLC has data that does not match its hashes.":                 "El juego, una actualización o un DLC tiene datos que no coinciden con sus hashes.",
+		"A file of the game, of an update or of a DLC has not been checked yet.":                "Un archivo del juego, de una actualización o de un DLC aún no se ha comprobado.",
+		"Found in the file this title is in, without knowing in which of its titles.":           "Encontrado en el archivo en el que está este título, sin saber en cuál de sus títulos.",
 		"Games made into one file: %v": "Juegos convertidos en un archivo: %v",
 		"NUP for emulators":            "NUP para emuladores",
 		"Each game with its newest update and all its DLC becomes one file for emulators and nx2-flow, written next to the game. Every file of the game is checked first, and the new file is read back whole before the separate files are deleted. It needs your prod.keys.": "Cada juego con su actualización más nueva y todos sus DLC se convierte en un archivo para emuladores y nx2-flow, escrito junto al juego. Primero se comprueba cada archivo del juego, y el archivo nuevo se relee entero antes de borrar los archivos sueltos. Necesita tu prod.keys.",

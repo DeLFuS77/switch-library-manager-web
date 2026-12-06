@@ -3,6 +3,11 @@ package i18n
 // Russian interface translations; see translations.go.
 func init() {
 	Translations["ru"] = map[string]string{
+		"Not checked": "Не проверено",
+		"The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged.": "У игры, обновления или DLC есть NCA без подписи Nintendo, но ничего не повреждено.",
+		"The game, an update or a DLC has data that does not match its hashes.":                 "У игры, обновления или DLC есть данные, которые не совпадают со своими хешами.",
+		"A file of the game, of an update or of a DLC has not been checked yet.":                "Файл игры, обновления или DLC ещё не проверен.",
+		"Found in the file this title is in, without knowing in which of its titles.":           "Найдено в файле, где находится этот тайтл, но неизвестно, в каком из его тайтлов.",
 		"Games made into one file: %v": "Игр собрано в один файл: %v",
 		"NUP for emulators":            "NUP для эмуляторов",
 		"Each game with its newest update and all its DLC becomes one file for emulators and nx2-flow, written next to the game. Every file of the game is checked first, and the new file is read back whole before the separate files are deleted. It needs your prod.keys.": "Каждая игра с её новейшим обновлением и всеми DLC превращается в один файл для эмуляторов и nx2-flow, записанный рядом с игрой. Сначала проверяется каждый файл игры, а новый файл перечитывается целиком, прежде чем отдельные файлы будут удалены. Нужен ваш prod.keys.",

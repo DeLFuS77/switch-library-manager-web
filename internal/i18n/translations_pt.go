@@ -3,6 +3,11 @@ package i18n
 // Portuguese (Brazil) interface translations; see translations.go.
 func init() {
 	Translations["pt"] = map[string]string{
+		"Not checked": "Não verificado",
+		"The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged.": "O jogo, uma atualização ou um DLC tem um NCA sem a assinatura da Nintendo, sem nada danificado.",
+		"The game, an update or a DLC has data that does not match its hashes.":                 "O jogo, uma atualização ou um DLC tem dados que não correspondem aos seus hashes.",
+		"A file of the game, of an update or of a DLC has not been checked yet.":                "Um arquivo do jogo, de uma atualização ou de um DLC ainda não foi verificado.",
+		"Found in the file this title is in, without knowing in which of its titles.":           "Encontrado no arquivo em que este título está, sem saber em qual dos seus títulos.",
 		"Games made into one file: %v": "Jogos reunidos em um arquivo: %v",
 		"NUP for emulators":            "NUP para emuladores",
 		"Each game with its newest update and all its DLC becomes one file for emulators and nx2-flow, written next to the game. Every file of the game is checked first, and the new file is read back whole before the separate files are deleted. It needs your prod.keys.": "Cada jogo, com sua atualização mais recente e todos os seus DLC, vira um único arquivo para emuladores e nx2-flow, gravado ao lado do jogo. Cada arquivo do jogo é verificado primeiro, e o arquivo novo é relido por inteiro antes de os arquivos separados serem apagados. Precisa do seu prod.keys.",

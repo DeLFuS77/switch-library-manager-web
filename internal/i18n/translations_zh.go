@@ -3,6 +3,11 @@ package i18n
 // Simplified Chinese interface translations; see translations.go.
 func init() {
 	Translations["zh"] = map[string]string{
+		"Not checked": "未检查",
+		"The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged.": "游戏、更新或 DLC 中有未经 Nintendo 签名的 NCA，但没有损坏。",
+		"The game, an update or a DLC has data that does not match its hashes.":                 "游戏、更新或 DLC 中有与其哈希不符的数据。",
+		"A file of the game, of an update or of a DLC has not been checked yet.":                "游戏、更新或 DLC 的某个文件尚未检查。",
+		"Found in the file this title is in, without knowing in which of its titles.":           "在此标题所在的文件中发现，但不知道是其中哪个标题。",
 		"Games made into one file: %v": "合成一个文件的游戏：%v",
 		"NUP for emulators":            "模拟器用 NUP",
 		"Each game with its newest update and all its DLC becomes one file for emulators and nx2-flow, written next to the game. Every file of the game is checked first, and the new file is read back whole before the separate files are deleted. It needs your prod.keys.": "每个游戏连同最新更新和所有 DLC 合成一个供模拟器和 nx2-flow 使用的文件，写在游戏旁边。先校验游戏的每个文件，新文件完整读回校验后才删除单独的文件。需要你的 prod.keys。",
