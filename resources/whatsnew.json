@@ -1,4 +1,39 @@
 {
+  "2.0.45": {
+    "en": [
+      "Backups that include the activity log are restored again instead of being reported as damaged."
+    ],
+    "es": [
+      "Las copias de seguridad con el registro de actividad se vuelven a restaurar en vez de darse por dañadas."
+    ],
+    "de": [
+      "Sicherungen mit dem Aktivitätsprotokoll werden wieder wiederhergestellt, statt als beschädigt gemeldet zu werden."
+    ],
+    "fr": [
+      "Les sauvegardes contenant le journal d'activité sont de nouveau restaurées au lieu d'être signalées comme endommagées."
+    ],
+    "it": [
+      "I backup con il registro attività vengono di nuovo ripristinati invece di risultare danneggiati."
+    ],
+    "pt": [
+      "As cópias de segurança com o registo de atividade voltam a ser restauradas em vez de serem dadas como danificadas."
+    ],
+    "nl": [
+      "Back-ups met het activiteitenlogboek worden weer hersteld in plaats van als beschadigd gemeld."
+    ],
+    "ru": [
+      "Резервные копии с журналом действий снова восстанавливаются, а не считаются повреждёнными."
+    ],
+    "ja": [
+      "アクティビティログを含むバックアップが、破損扱いされずに再び復元できるようになりました。"
+    ],
+    "ko": [
+      "활동 기록이 들어 있는 백업이 손상된 것으로 처리되지 않고 다시 복원됩니다."
+    ],
+    "zh": [
+      "包含活动记录的备份可以再次恢复，不再被报告为已损坏。"
+    ]
+  },
   "2.0.44": {
     "en": [
       "New \"File check\" filter in the Library, and a Modified or Corrupted mark on the game, update or DLC on each game page.",
