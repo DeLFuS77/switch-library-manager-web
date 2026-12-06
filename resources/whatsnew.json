@@ -1,4 +1,50 @@
 {
+  "2.0.43": {
+    "en": [
+      "New in Settings › Library: download the screenshots of your games, so they show without internet.",
+      "In Statistics, a format, folder, genre or publisher opens the Library with that filter."
+    ],
+    "es": [
+      "Nuevo en Ajustes › Biblioteca: descarga las capturas de tus juegos para verlas sin internet.",
+      "En Estadísticas, un formato, carpeta, género o editor abre la Biblioteca con ese filtro."
+    ],
+    "de": [
+      "Neu unter Einstellungen › Bibliothek: Screenshots deiner Spiele herunterladen, damit sie ohne Internet angezeigt werden.",
+      "In der Statistik öffnet ein Format, Ordner, Genre oder Publisher die Bibliothek mit diesem Filter."
+    ],
+    "fr": [
+      "Nouveau dans Paramètres › Bibliothèque : téléchargez les captures de vos jeux pour les voir sans internet.",
+      "Dans Statistiques, un format, un dossier, un genre ou un éditeur ouvre la Bibliothèque avec ce filtre."
+    ],
+    "it": [
+      "Novità in Impostazioni › Libreria: scarica gli screenshot dei tuoi giochi per vederli senza internet.",
+      "In Statistiche, un formato, una cartella, un genere o un editore apre la Libreria con quel filtro."
+    ],
+    "pt": [
+      "Novo em Definições › Biblioteca: transfere as capturas dos teus jogos para as ver sem internet.",
+      "Em Estatísticas, um formato, pasta, género ou editora abre a Biblioteca com esse filtro."
+    ],
+    "nl": [
+      "Nieuw in Instellingen › Bibliotheek: download de screenshots van je games, zodat ze zonder internet te zien zijn.",
+      "In Statistieken opent een formaat, map, genre of uitgever de Bibliotheek met dat filter."
+    ],
+    "ru": [
+      "Новое в «Настройки › Библиотека»: загрузка скриншотов ваших игр, чтобы они показывались без интернета.",
+      "В «Статистике» формат, папка, жанр или издатель открывают «Библиотеку» с этим фильтром."
+    ],
+    "ja": [
+      "設定 › ライブラリに新機能：ゲームのスクリーンショットをダウンロードして、インターネットなしでも表示できます。",
+      "統計で形式・フォルダー・ジャンル・パブリッシャーを押すと、そのフィルターでライブラリが開きます。"
+    ],
+    "ko": [
+      "설정 › 라이브러리에 새 기능: 게임 스크린샷을 다운로드해 인터넷 없이도 볼 수 있습니다.",
+      "통계에서 형식, 폴더, 장르, 퍼블리셔를 누르면 해당 필터로 라이브러리가 열립니다."
+    ],
+    "zh": [
+      "设置 › 游戏库新增：下载游戏截图，无需联网也能查看。",
+      "在统计中点击格式、文件夹、类型或发行商，会以该筛选打开游戏库。"
+    ]
+  },
   "2.0.42": {
     "en": [
       "New NUP for emulators tab in Compress: puts a game, its update and its DLC into one NUP or .nx."

@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.43
+
+### New
+
+- Offline screenshots, in Settings › Library: downloads the screenshots of your games (up to 8 a game), saying first how much space they take. It can be cancelled, and it stops before less than 5 GB is left free.
+
+### Improvements
+
+- In Statistics, a format, a folder, a genre or a publisher opens the Library with that filter.
+- The Korean translation reads more naturally in more places, and the delete question of a game shows its numbers in the right order. Thanks to @KimPig (#230)
+
 ## 2.0.42
 
 ### New

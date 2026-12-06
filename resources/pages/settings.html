@@ -133,6 +133,47 @@
 								</div>
 								<button type="button" class="btn btn-sm btn-outline-primary rounded-pill text-nowrap" data-covers-retry><span class="bi bi-arrow-clockwise me-1" aria-hidden="true"></span>{{t "Search covers again"}}</button>
 							</div>
+							<div class="covers-box mt-3" data-offline-shots data-saved="{{t "%v of %v screenshots downloaded." "%v" "%v"}}">
+								<div class="flex-grow-1">
+									<div class="fw-semibold help-name"><span class="bi bi-cloud-download me-2" aria-hidden="true"></span>{{t "Offline screenshots"}}</div>
+									<div class="form-text mt-1 help-keep" data-offline-shots-count hidden></div>
+									<div class="form-text mt-1">{{t "Downloads the screenshots of your games (up to 8 a game), so they show without internet or on a network that blocks the image server of Nintendo."}}</div>
+								</div>
+								<button type="button" class="btn btn-sm btn-outline-primary rounded-pill text-nowrap" data-offline-shots-open><span class="bi bi-cloud-download me-1" aria-hidden="true"></span>{{t "Download…"}}</button>
+							</div>
+							<div class="modal fade" id="offlineShotsModal" tabindex="-1" aria-labelledby="offlineShotsTitle" aria-hidden="true">
+								<div class="modal-dialog modal-dialog-centered">
+									<div class="modal-content">
+										<div class="modal-header">
+											<h2 class="modal-title fs-5" id="offlineShotsTitle"><span class="bi bi-cloud-download me-2" aria-hidden="true"></span>{{t "Download the screenshots"}}</h2>
+											<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{t "Close"}}"></button>
+										</div>
+										<div class="modal-body" aria-live="polite">
+											<div class="text-body-secondary" data-offline-shots-loading><span class="spinner-border spinner-border-sm text-work me-2" aria-hidden="true"></span>{{t "Counting the screenshots…"}}</div>
+											<p class="mb-0" data-offline-shots-nothing hidden><span class="bi bi-check-circle text-success-emphasis me-2" aria-hidden="true"></span>{{t "Every screenshot is already downloaded."}}</p>
+											<div data-offline-shots-plan hidden>
+												<p class="text-body-secondary small mb-2" data-offline-shots-games data-text="{{t "Games with screenshots missing: %v." "%v"}}"></p>
+												<dl class="offline-shots-facts mb-2">
+													<dt>{{t "Screenshots"}}</dt><dd data-offline-shots-missing></dd>
+													<dt>{{t "They will take"}}</dt><dd data-offline-shots-estimate data-text="{{t "About %v" "%v"}}"></dd>
+													<dt>{{t "Free on the disk"}}</dt><dd data-offline-shots-free data-text="{{t "%v free of %v" "%v" "%v"}}"></dd>
+												</dl>
+												<div class="disk-bar" role="img" data-offline-shots-bar>
+													<div class="disk-bar-other" data-offline-shots-used></div>
+													<div class="disk-bar-folder" data-offline-shots-add></div>
+												</div>
+												<p class="small text-body-secondary mt-2 mb-0">{{t "It stops if less than 5 GB would be left free. The task can be cancelled in Tasks, and the screenshots downloaded are kept."}}</p>
+												<p class="small mt-2 mb-0" data-offline-shots-running hidden><span class="spinner-border spinner-border-sm text-work me-2" aria-hidden="true"></span>{{t "The screenshots are already being downloaded."}} <a href="/tasks.html">{{t "See it in Tasks"}}</a></p>
+												<p class="small text-warning-emphasis mt-2 mb-0" data-offline-shots-noroom hidden><span class="bi bi-exclamation-triangle me-1" aria-hidden="true"></span>{{t "There is not enough free space: less than 5 GB would be left on the disk."}}</p>
+											</div>
+										</div>
+										<div class="modal-footer">
+											<button type="button" class="btn btn-secondary rounded-pill" data-bs-dismiss="modal">{{t "Cancel"}}</button>
+											<button type="button" class="btn btn-primary rounded-pill" data-offline-shots-start disabled><span class="bi bi-cloud-download me-1" aria-hidden="true"></span>{{t "Download"}}</button>
+										</div>
+									</div>
+								</div>
+							</div>
 						</section>
 						<section class="surface mb-4 settings-section" id="ignored" aria-labelledby="ignoredTitle">
 							<h2 class="section-title" id="ignoredTitle"><span class="bi bi-eye" aria-hidden="true"></span>{{t "What is shown"}}</h2>

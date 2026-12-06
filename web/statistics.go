@@ -5,6 +5,7 @@ import (
 	"html/template"
 	"math"
 	"net/http"
+	"net/url"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -20,6 +21,8 @@ type SizeShare struct {
 	Count   int
 	Size    int64
 	Percent int
+	// the Library with the games of the share, when it can filter by it (the formats)
+	Href string
 }
 
 type LargestGame struct {
@@ -172,10 +175,14 @@ func (web *Web) buildStatistics(lang string) Statistics {
 		share.Size += size
 	}
 
+	// the formats the Library can show games of: the format of the file of each game's base (see
+	// getType), not of its updates and DLC alone
+	baseFormats := map[string]bool{}
 	for id, local := range localDB.TitlesMap {
 		var gameSize int64
 		if local.BaseExist {
 			stats.Games++
+			baseFormats[strings.ToUpper(getType(local))] = true
 			if folder := findFolder(local.File.ExtendedInfo.BaseFolder); folder != nil {
 				folderGames[folder.Id]++
 			}
@@ -247,8 +254,11 @@ func (web *Web) buildStatistics(lang string) Statistics {
 		{Label: "Updates", Count: stats.Updates, Size: updateSize, Percent: percent(updateSize, stats.TotalSize)},
 		{Label: "DLC", Count: stats.Dlc, Size: dlcSize, Percent: percent(dlcSize, stats.TotalSize)},
 	}
-	for _, share := range formats {
+	for format, share := range formats {
 		share.Percent = percent(share.Size, stats.TotalSize)
+		if baseFormats[format] {
+			share.Href = libraryLink("format", format)
+		}
 		stats.ByFormat = append(stats.ByFormat, *share)
 	}
 	sort.Slice(stats.ByFormat, func(i, j int) bool { return stats.ByFormat[i].Size > stats.ByFormat[j].Size })
@@ -462,4 +472,19 @@ func maxCount(counts []NamedCount) int {
 // OlderHistory is the number of changes shown only on request, after the latest ten.
 func (d StatisticsPageData) OlderHistory() int {
 	return max(len(d.History)-10, 0)
+}
+
+// libraryLink is the Library filtered by a value of the statistics, with the games of the library
+// alone (as the statistics count them), not the missing ones.
+func libraryLink(key, value string) string {
+	return "/index.html?" + url.Values{key: {value}, "missing": {"0"}}.Encode()
+}
+
+// PublisherLink is the Library with the games of a publisher of the statistics; none for a name
+// with the separator of the publishers of the filter, which would be taken for several.
+func (n NamedCount) PublisherLink() string {
+	if strings.Contains(n.Name, publisherSeparator) {
+		return ""
+	}
+	return libraryLink("publisher", n.Name)
 }
