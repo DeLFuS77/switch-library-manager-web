@@ -153,8 +153,11 @@ func readBackup(data []byte) (map[string][]byte, error) {
 			target = &[]*User{}
 		case VERIFY_FILENAME:
 			target = &verifyFile{}
+		case activity.ACTIVITY_FILENAME:
+			target = &[]activity.Entry{}
 		default:
-			target = &map[string]any{}
+			// the other files are objects or lists, as each one is kept: any valid JSON (#235)
+			target = new(any)
 		}
 		if err := json.Unmarshal(content, target); err != nil {
 			return nil, ErrBackupFile
