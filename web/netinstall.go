@@ -18,6 +18,7 @@ import (
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
+	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
@@ -355,8 +356,11 @@ type netFilesCache struct {
 	until      time.Time
 	files      []netFile
 	byId       map[string]netFile
-	// the covers the list names, which are the only images given to a console
+	// the covers the list names, which are the only images given to a console (with the covers
+	// of these games in another language, see netCoverKnown)
 	covers map[string]bool
+	// the games of the list, by their key in the library
+	games []string
 	// generation grows when the list is forgotten: a list made before is not taken after
 	generation int
 	// the list being made, and for which library, options and generation
@@ -393,10 +397,15 @@ func (web *Web) netFilesMake(localDB *db.LocalSwitchFilesDB, options settings.Ne
 		})
 		byId := make(map[string]netFile, len(files))
 		covers := map[string]bool{}
+		games, seenGames := []string{}, map[string]bool{}
 		for _, file := range files {
 			byId[file.id] = file
 			if file.cover != "" {
 				covers[file.cover] = true
+			}
+			if !seenGames[file.gameKey] {
+				seenGames[file.gameKey] = true
+				games = append(games, file.gameKey)
 			}
 		}
 		cache.mutex.Lock()
@@ -408,7 +417,7 @@ func (web *Web) netFilesMake(localDB *db.LocalSwitchFilesDB, options settings.Ne
 			return
 		}
 		cache.localDB, cache.allUpdates, cache.until, cache.files, cache.byId = localDB, options.AllUpdates, time.Now().Add(netFilesCacheTime), files, byId
-		cache.covers = covers
+		cache.covers, cache.games = covers, games
 	}()
 	return done
 }
@@ -455,12 +464,49 @@ func (web *Web) netFilesKept(options settings.NetInstallOptions) ([]netFile, map
 	return files, byId
 }
 
-// netCoverKnown tells whether the list of files names this cover, without going through the list.
+// netCoverKnown tells whether the list of files names this cover, without going through the list,
+// or the catalog in a language does (netGameInLanguage): the cover of a game of the list in one
+// of the languages of the interface. Nothing else.
 func (web *Web) netCoverKnown(options settings.NetInstallOptions, name string) bool {
 	web.netFilesKept(options)
 	web.netList.mutex.Lock()
-	defer web.netList.mutex.Unlock()
-	return web.netList.covers[name]
+	known, localDB, games := web.netList.covers[name], web.netList.localDB, web.netList.games
+	web.netList.mutex.Unlock()
+	if known || name == "" || localDB == nil {
+		return known
+	}
+	switchDB, _ := web.state.get()
+	if switchDB == nil {
+		return false
+	}
+	for _, key := range games {
+		local := localDB.TitlesMap[key]
+		if local == nil {
+			continue
+		}
+		for _, lang := range i18n.SupportedLanguages {
+			if gameIconIn(switchDB, key, local, lang) == name {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// netGameInLanguage is the name and the cover of the game of file in lang, for the catalog of a
+// console that names its language; the ones of the list when the titles database is not loaded.
+func netGameInLanguage(switchDB *db.SwitchTitlesDB, localDB *db.LocalSwitchFilesDB, lang string, file netFile) (string, string) {
+	if switchDB == nil || localDB == nil {
+		return file.game, file.cover
+	}
+	name, cover := file.game, file.cover
+	if localized := titleName(switchDB, lang, strings.ToUpper(file.gameKey)+"000", file.game); localized != "" {
+		name = localized
+	}
+	if local := localDB.TitlesMap[file.gameKey]; local != nil {
+		cover = gameIconIn(switchDB, file.gameKey, local, lang)
+	}
+	return name, cover
 }
 
 // netFilesMaking tells how far the list being made is: the files looked at, and of how many.
@@ -493,7 +539,7 @@ func (web *Web) warmNetFiles() {
 // netFilesForget drops the kept list, so the next request makes it again.
 func (web *Web) netFilesForget() {
 	web.netList.mutex.Lock()
-	web.netList.files, web.netList.byId, web.netList.covers = nil, nil, nil
+	web.netList.files, web.netList.byId, web.netList.covers, web.netList.games = nil, nil, nil, nil
 	web.netList.generation++
 	web.netList.mutex.Unlock()
 }

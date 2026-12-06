@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- Games sent to NXDock show their names and covers in the language of NXDock, from the next version of NXDock. Thanks to @KimPig for the idea (NXDock#16).
+
 ## 2.0.43
 
 ### New
