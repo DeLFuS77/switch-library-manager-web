@@ -479,3 +479,12 @@ func (d StatisticsPageData) OlderHistory() int {
 func libraryLink(key, value string) string {
 	return "/index.html?" + url.Values{key: {value}, "missing": {"0"}}.Encode()
 }
+
+// PublisherLink is the Library with the games of a publisher of the statistics; none for a name
+// with the separator of the publishers of the filter, which would be taken for several.
+func (n NamedCount) PublisherLink() string {
+	if strings.Contains(n.Name, publisherSeparator) {
+		return ""
+	}
+	return libraryLink("publisher", n.Name)
+}

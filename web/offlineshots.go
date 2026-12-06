@@ -20,6 +20,9 @@ import (
 // game never opened has none without internet, or on a network that blocks the image server of
 // Nintendo.
 
+// offlineShotsPath is the path of the plan and of the start of the download.
+const offlineShotsPath = "/api/screenshots/offline"
+
 // TASK_SCREENSHOTS is the task of the download.
 const TASK_SCREENSHOTS = "screenshots"
 
@@ -33,6 +36,10 @@ const offlineShotsMinFree = 5 << 30
 
 // offlineShotsGuess is the size taken for a screenshot when none is in the cache yet to measure.
 const offlineShotsGuess = 250 << 10
+
+// offlineShotsWorkers are the screenshots downloaded at once: fewer than the slots of
+// fetchRemoteCover, which the pages share, so their covers do not wait for the download.
+const offlineShotsWorkers = 2
 
 // offlineShotsMaxFailures is how many screenshots in a row may fail before the download stops:
 // the server does not answer, or the network blocks it.
@@ -73,8 +80,7 @@ func (web *Web) offlineShotsPlan() OfflineShotsPlan {
 	return web.offlineShotsPlanOf(web.offlineShotsRunning())
 }
 
-// offlineShotsPlanOf is offlineShotsPlan, told whether a download goes on (startOfflineShots
-// holds the lock of the download while it counts).
+// offlineShotsPlanOf is offlineShotsPlan, told whether a download goes on.
 func (web *Web) offlineShotsPlanOf(running bool) OfflineShotsPlan {
 	plan := OfflineShotsPlan{MinFree: offlineShotsMinFree, Running: running}
 	switchDB, localDB := web.state.get()
@@ -157,17 +163,22 @@ var (
 
 // startOfflineShots downloads the screenshots left, as a task.
 func (web *Web) startOfflineShots() (OfflineShotsPlan, error) {
-	web.offlineShots.mutex.Lock()
-	defer web.offlineShots.mutex.Unlock()
-	if web.offlineShots.cancel != nil {
+	if web.offlineShotsRunning() {
 		return OfflineShotsPlan{}, errOfflineShotsRunning
 	}
+	// counted without the lock, which the plan of the dialog takes too
 	plan := web.offlineShotsPlanOf(false)
 	if plan.Missing == 0 {
 		return plan, errOfflineShotsNothing
 	}
 	if plan.Total > 0 && plan.Free < offlineShotsMinFree {
 		return plan, errOfflineShotsNoRoom
+	}
+	web.offlineShots.mutex.Lock()
+	defer web.offlineShots.mutex.Unlock()
+	// another start may have come while it counted
+	if web.offlineShots.cancel != nil {
+		return OfflineShotsPlan{}, errOfflineShotsRunning
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	web.offlineShots.cancel = cancel
@@ -203,7 +214,8 @@ func (web *Web) downloadOfflineShots(ctx context.Context, taskId int64, names []
 		defer mutex.Unlock()
 		return stop != nil
 	}
-	for w := 0; w < 3; w++ {
+	// one slot of fetchRemoteCover less than it has, so the pages always find one free
+	for w := 0; w < offlineShotsWorkers; w++ {
 		workers.Add(1)
 		go func() {
 			defer workers.Done()
@@ -254,6 +266,10 @@ func (web *Web) downloadOfflineShots(ctx context.Context, taskId int64, names []
 	}
 	close(jobs)
 	workers.Wait()
+	// a Cancel that came once the last ones were handed out, before they were all downloaded
+	if !cancelled && stop == nil && ctx.Err() != nil && done < len(names) {
+		cancelled = true
+	}
 
 	web.taskLog().SetResult(taskId, 0, downloaded)
 	switch {
@@ -279,14 +295,14 @@ func (web *Web) cancelOfflineShots() bool {
 	return true
 }
 
-// HandleOfflineShots adds the paths of the screenshots for offline use: the plan, which anyone
-// who sees the settings may read, and the start and the cancel, for the administrators (the
-// requests that change something are theirs, see roleAllows).
+// HandleOfflineShots adds the paths of the screenshots for offline use, all for the
+// administrators: the plan (in adminOnlyPages: it tells the space of the disk of the server, and
+// counting takes a while), the start and the cancel (see roleAllows).
 func (web *Web) HandleOfflineShots() {
-	web.router.HandleFunc("/api/screenshots/offline", func(w http.ResponseWriter, r *http.Request) {
+	web.router.HandleFunc(offlineShotsPath, func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, web.offlineShotsPlan())
 	}).Methods(http.MethodGet)
-	web.router.HandleFunc("/api/screenshots/offline", func(w http.ResponseWriter, r *http.Request) {
+	web.router.HandleFunc(offlineShotsPath, func(w http.ResponseWriter, r *http.Request) {
 		lang := web.requestLanguage(r)
 		if isDemoMode() {
 			writeGlobalError(w, http.StatusForbidden, lang, DEMO_DISABLED)
@@ -304,7 +320,7 @@ func (web *Web) HandleOfflineShots() {
 			writeJSON(w, http.StatusAccepted, map[string]any{"started": true, "missing": plan.Missing})
 		}
 	}).Methods(http.MethodPost)
-	web.router.HandleFunc("/api/screenshots/offline/cancel", func(w http.ResponseWriter, r *http.Request) {
+	web.router.HandleFunc(offlineShotsPath+"/cancel", func(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]bool{"cancelled": web.cancelOfflineShots()})
 	}).Methods(http.MethodPost)
 }

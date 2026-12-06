@@ -57,6 +57,7 @@ function offlineShotsPlan() {
 			}
 			part('bar').hidden = plan.total === 0;
 			part('noroom').hidden = room;
+			part('running').hidden = !plan.running;
 			part('plan').hidden = false;
 			start.disabled = !room || plan.running;
 		}).catch(error => {

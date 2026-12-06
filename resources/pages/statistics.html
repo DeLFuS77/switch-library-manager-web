@@ -147,7 +147,7 @@
 						<section class="surface h-100" style="--bar-color: var(--slm-chart-4)">
 							<h2 class="section-title"><span class="bi bi-building" aria-hidden="true"></span>{{t "Games by publisher"}}</h2>
 							{{- range $s.ByPublisher}}
-							{{- template "countBar" (dict "Label" .Name "Count" .Count "Max" $s.MaxPublisher "Href" (printf "/index.html?publisher=%s&missing=0" (urlquery .Name)))}}
+							{{- template "countBar" (dict "Label" .Name "Count" .Count "Max" $s.MaxPublisher "Href" .PublisherLink)}}
 							{{- end}}
 						</section>
 					</div>

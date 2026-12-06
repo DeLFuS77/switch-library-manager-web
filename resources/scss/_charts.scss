@@ -233,6 +233,11 @@
 	}
 }
 
+// a folder row keeps the width of the section, for its dividing line
+.folder-space.stat-link {
+	margin-inline: 0;
+}
+
 .stat-link-chevron {
 	margin-left: .35rem;
 	color: rgb(var(--slm-work-rgb));

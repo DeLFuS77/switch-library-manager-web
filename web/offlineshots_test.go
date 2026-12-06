@@ -2,6 +2,8 @@ package web
 
 import (
 	"context"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
@@ -108,5 +110,25 @@ func TestOfflineShotsDownloadEnds(t *testing.T) {
 	}
 	if !warned {
 		t.Fatalf("no warning of the network: %+v", task.Warnings)
+	}
+}
+
+func TestOfflineShotsPlanIsForAdministrators(t *testing.T) {
+	get := httptest.NewRequest(http.MethodGet, offlineShotsPath, nil)
+	if roleAllows(ROLE_VIEWER, get) || roleAllows(ROLE_EDITOR, get) || !roleAllows(ROLE_ADMIN, get) {
+		t.Fatal("the plan tells the disk of the server: administrators only")
+	}
+	post := httptest.NewRequest(http.MethodPost, offlineShotsPath, nil)
+	if roleAllows(ROLE_VIEWER, post) || roleAllows(ROLE_EDITOR, post) {
+		t.Fatal("the download is started by administrators only")
+	}
+}
+
+func TestPublisherLink(t *testing.T) {
+	if link := (NamedCount{Name: "Red Hook Studios"}).PublisherLink(); link != "/index.html?missing=0&publisher=Red+Hook+Studios" {
+		t.Fatalf("unexpected link: %q", link)
+	}
+	if link := (NamedCount{Name: "A|B"}).PublisherLink(); link != "" {
+		t.Fatalf("a name with the separator has no link: %q", link)
 	}
 }
