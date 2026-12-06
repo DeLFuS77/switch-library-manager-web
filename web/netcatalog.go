@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
+	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 )
 
 // The catalog NXDock shows: the games of the library with their files (the game, its updates and
@@ -71,13 +72,27 @@ func (web *Web) handleNetCatalog(w http.ResponseWriter, r *http.Request) {
 	// a console that installs the NCZ of NXPress's extra compression itself (NXDock with
 	// ?ncz=native) gets them as they are: smaller, nothing to rebuild here
 	native := r.URL.Query().Get("ncz") == "native"
+	// a console that names its language (NXDock with ?lang=ko) gets the names and covers of the
+	// games in it, and its titles database is loaded as for a page in it; any other value is left
+	// out, for the ones of the list
+	lang := i18n.SupportedLanguage(r.URL.Query().Get("lang"))
+	var switchDB *db.SwitchTitlesDB
+	var localDB *db.LocalSwitchFilesDB
+	if lang != "" {
+		web.noteLanguage(lang)
+		switchDB, localDB = web.state.get()
+	}
 	games := map[string]*netCatalogGame{}
 	for _, file := range files {
 		game, ok := games[file.gameKey]
 		if !ok {
-			game = &netCatalogGame{Key: file.gameKey, Name: file.game, Files: []netCatalogFile{}}
-			if file.cover != "" {
-				game.Cover = netInstallCover + url.PathEscape(file.cover)
+			name, cover := file.game, file.cover
+			if lang != "" {
+				name, cover = netGameInLanguage(switchDB, localDB, lang, file)
+			}
+			game = &netCatalogGame{Key: file.gameKey, Name: name, Files: []netCatalogFile{}}
+			if cover != "" {
+				game.Cover = netInstallCover + url.PathEscape(cover)
 			}
 			games[file.gameKey] = game
 		}
