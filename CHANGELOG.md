@@ -9,6 +9,7 @@
 ### Improvements
 
 - In Statistics, a format, a folder, a genre or a publisher opens the Library with that filter.
+- The Korean translation reads more naturally in more places, and the delete question of a game shows its numbers in the right order. Thanks to @KimPig (#230)
 
 ## 2.0.42
 
