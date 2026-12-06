@@ -391,6 +391,171 @@ func (s *verifyStore) adoptMoved(paths []string, infos []os.FileInfo) int {
 	return adopted
 }
 
+// adoptRelocated gives the files of the library without a result the result of a file that is
+// gone and had the same name, size and modification time: the folder of the library changed (a
+// path changed in Docker, a disk mounted somewhere else) or the files were moved outside Organize.
+// The results of the check and those of the signatures follow their files each on their own; a
+// file that has one keeps it, and a name, size and time shared by several files are left alone.
+// Only the files whose names match are looked at. It gives how many results moved.
+func (s *verifyStore) adoptRelocated(paths []string) int {
+	current := make(map[string]bool, len(paths))
+	for _, path := range paths {
+		current[path] = true
+	}
+	// the files without a result and the results of files no longer in the library, by name
+	type candidates struct {
+		homeless map[string][]string
+		orphans  map[string][]string
+	}
+	gather := func(has func(string) bool, recorded func(func(string))) candidates {
+		found := candidates{homeless: map[string][]string{}, orphans: map[string][]string{}}
+		for _, path := range paths {
+			if !has(path) {
+				name := filepath.Base(path)
+				found.homeless[name] = append(found.homeless[name], path)
+			}
+		}
+		if len(found.homeless) == 0 {
+			return found
+		}
+		recorded(func(path string) {
+			if name := filepath.Base(path); !current[path] && found.homeless[name] != nil {
+				found.orphans[name] = append(found.orphans[name], path)
+			}
+		})
+		return found
+	}
+	s.mutex.Lock()
+	results := gather(func(path string) bool { _, ok := s.records[path]; return ok }, func(each func(string)) {
+		for path := range s.records {
+			each(path)
+		}
+	})
+	signatures := gather(func(path string) bool { _, ok := s.signatures[path]; return ok }, func(each func(string)) {
+		for path := range s.signatures {
+			each(path)
+		}
+	})
+	s.mutex.Unlock()
+	if len(results.orphans) == 0 && len(signatures.orphans) == 0 {
+		return 0
+	}
+
+	// the files of the library whose names match, and whether the old paths are gone
+	toStat, toCheck := []string{}, []string{}
+	looked := map[string]bool{}
+	for _, found := range []candidates{results, signatures} {
+		for name, orphans := range found.orphans {
+			for _, path := range found.homeless[name] {
+				if !looked[path] {
+					looked[path] = true
+					toStat = append(toStat, path)
+				}
+			}
+			for _, path := range orphans {
+				if !looked[path] {
+					looked[path] = true
+					toCheck = append(toCheck, path)
+				}
+			}
+		}
+	}
+	infos := map[string]os.FileInfo{}
+	for i, info := range statFiles(toStat, 16) {
+		if info != nil && !info.IsDir() {
+			infos[toStat[i]] = info
+		}
+	}
+	gone := map[string]bool{}
+	for i, missing := range goneFiles(toCheck, 16) {
+		gone[toCheck[i]] = missing
+	}
+
+	type key struct {
+		name        string
+		size, mtime int64
+	}
+	// pairs a file gone with the file of the library of the same name, size and time
+	pairs := func(found candidates, stamp func(string) (int64, int64, bool)) map[string]string {
+		sources, targets := map[key][]string{}, map[key][]string{}
+		for name, orphans := range found.orphans {
+			for _, path := range orphans {
+				if size, mtime, ok := stamp(path); ok && gone[path] {
+					k := key{name, size, mtime}
+					sources[k] = append(sources[k], path)
+				}
+			}
+			for _, path := range found.homeless[name] {
+				if info := infos[path]; info != nil {
+					k := key{name, info.Size(), info.ModTime().UnixNano()}
+					targets[k] = append(targets[k], path)
+				}
+			}
+		}
+		moves := map[string]string{}
+		for k, from := range sources {
+			if to := targets[k]; len(from) == 1 && len(to) == 1 {
+				moves[from[0]] = to[0]
+			}
+		}
+		return moves
+	}
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	moved := 0
+	for from, to := range pairs(results, func(path string) (int64, int64, bool) {
+		record, ok := s.records[path]
+		return record.Size, record.ModTime, ok
+	}) {
+		// never over a result found meanwhile
+		if _, taken := s.records[to]; taken {
+			continue
+		}
+		s.records[to] = s.records[from]
+		delete(s.records, from)
+		moved++
+	}
+	for from, to := range pairs(signatures, func(path string) (int64, int64, bool) {
+		record, ok := s.signatures[path]
+		return record.Size, record.ModTime, ok
+	}) {
+		if _, taken := s.signatures[to]; taken {
+			continue
+		}
+		s.signatures[to] = s.signatures[from]
+		delete(s.signatures, from)
+		moved++
+	}
+	if moved > 0 {
+		s.version.Add(1)
+	}
+	return moved
+}
+
+// goneFiles tells, with several workers at once, which files do not exist: a file that cannot be
+// looked at for another reason (a share not answering) is not taken as gone.
+func goneFiles(paths []string, workers int) []bool {
+	gone := make([]bool, len(paths))
+	jobs := make(chan int)
+	var wait sync.WaitGroup
+	for w := 0; w < workers; w++ {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			for i := range jobs {
+				_, err := os.Stat(paths[i])
+				gone[i] = errors.Is(err, fs.ErrNotExist)
+			}
+		}()
+	}
+	for i := range paths {
+		jobs <- i
+	}
+	close(jobs)
+	wait.Wait()
+	return gone
+}
+
 // why tells why a file without a valid record is checked: it was never checked, it changed
 // since, or an older version of the check may have got it wrong.
 func (s *verifyStore) why(path string, info os.FileInfo) string {

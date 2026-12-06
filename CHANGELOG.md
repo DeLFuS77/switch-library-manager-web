@@ -9,6 +9,7 @@
 ### Improvements
 
 - Games sent to NXDock show their names and covers in the language of NXDock, from the next version of NXDock. Thanks to @KimPig for the idea (NXDock#16).
+- Checks are kept when the library folder changes: a file found with the same name, size and date keeps its result. (#233)
 
 ### Fixes
 
