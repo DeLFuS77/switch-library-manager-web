@@ -252,3 +252,20 @@
 		transition: none;
 	}
 }
+
+// the dialog of the screenshots for offline use: what it will download and take, and the disk
+.offline-shots-facts {
+	display: grid;
+	grid-template-columns: auto 1fr;
+	gap: .25rem 1rem;
+	font-variant-numeric: tabular-nums;
+
+	dt {
+		font-weight: normal;
+		color: var(--bs-secondary-color);
+	}
+
+	dd {
+		margin: 0;
+	}
+}
