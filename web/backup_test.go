@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 )
@@ -81,6 +82,21 @@ func TestReadBackupRejectsInvalidFiles(t *testing.T) {
 	}))
 	if err != nil || len(files) != 1 {
 		t.Fatalf("other files must be ignored: %v %v", files, err)
+	}
+}
+
+func TestReadBackupTakesListFiles(t *testing.T) {
+	// the activity log and other files are kept as JSON lists, not objects (#235)
+	files, err := readBackup(zipFiles(t, map[string]string{
+		settings.SETTINGS_FILENAME: "{}",
+		activity.ACTIVITY_FILENAME: `[{"time":"2026-11-20T10:00:00Z","user":"ana","action":"Signed in"}]`,
+		HISTORY_FILENAME:           "[]",
+	}))
+	if err != nil || len(files) != 3 {
+		t.Fatalf("a backup with list files must be read: %v %v", files, err)
+	}
+	if _, err := readBackup(zipFiles(t, map[string]string{settings.SETTINGS_FILENAME: "{}", activity.ACTIVITY_FILENAME: "[{"})); !errors.Is(err, ErrBackupFile) {
+		t.Fatalf("damaged activity log: %v", err)
 	}
 }
 
