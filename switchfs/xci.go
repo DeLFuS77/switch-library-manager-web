@@ -75,6 +75,7 @@ func ReadXciMetadata(filePath string) (map[string]*ContentMetaAttributes, error)
 				currCnmt.Ncap = nacp
 			}
 
+			currCnmt.MetaId, currCnmt.MetaIdRead = contentId(pfs0File.Name), true
 			contentMap[currCnmt.TitleId] = currCnmt
 
 		} /* else if strings.Contains(pfs0File.Name, ".cnmt.xml") {

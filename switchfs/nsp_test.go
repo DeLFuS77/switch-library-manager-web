@@ -48,7 +48,7 @@ func TestReadNspMetadataErrorsAndSuccess(t *testing.T) {
 	inner := makePFS0(pfs0Magic, []string{"meta.cnmt"}, [][]byte{cnmt})
 	inner = append(inner, make([]byte, (-len(inner))&0x1ff)...)
 	nca := makeSyntheticNCA(t, inner, 0)
-	outer := makePFS0(pfs0Magic, []string{"meta.cnmt.nca", "ignored.txt"}, [][]byte{nca, []byte("ignored")})
+	outer := makePFS0(pfs0Magic, []string{"0123456789ABCDEF0123456789abcdef.cnmt.nca", "ignored.txt"}, [][]byte{nca, []byte("ignored")})
 	path := filepath.Join(dir, "metadata.nsp")
 	if err := os.WriteFile(path, outer, 0o600); err != nil {
 		t.Fatal(err)
@@ -58,7 +58,7 @@ func TestReadNspMetadataErrorsAndSuccess(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := metadata["0102030405060708"]
-	if got == nil || got.Version != 7 || got.Type != "BASE" {
+	if got == nil || got.Version != 7 || got.Type != "BASE" || got.MetaId != "0123456789abcdef0123456789abcdef" || !got.MetaIdRead {
 		t.Fatalf("unexpected NSP metadata: %#v", metadata)
 	}
 
