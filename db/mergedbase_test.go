@@ -82,6 +82,22 @@ func TestNeedsNcaLz4(t *testing.T) {
 	}
 }
 
+// A file of several titles cached before their metadata NCA was noted is read again, once; a
+// file of one title, a NUP and data read with it are not.
+func TestNeedsMetaId(t *testing.T) {
+	old := map[string]*switchfs.ContentMetaAttributes{"a": {TitleId: "a"}, "b": {TitleId: "b"}}
+	if !needsMetaId("Game [1G+1U].nsz", old) || !needsMetaId("Game.XCI", old) || needsMetaId("Game.nup", old) {
+		t.Error("several titles cached before")
+	}
+	if needsMetaId("Game.nsp", map[string]*switchfs.ContentMetaAttributes{"a": {TitleId: "a"}}) {
+		t.Error("one title")
+	}
+	read := map[string]*switchfs.ContentMetaAttributes{"a": {TitleId: "a", MetaIdRead: true}, "b": {TitleId: "b", MetaIdRead: true}}
+	if needsMetaId("Game.nsp", read) {
+		t.Error("read with it")
+	}
+}
+
 // Data cached before the names of control data that keeps them compressed were read as 32
 // entries is read again, once, when it names no publisher: those were always read without one.
 func TestNeedsNames(t *testing.T) {

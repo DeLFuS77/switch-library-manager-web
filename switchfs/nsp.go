@@ -49,6 +49,7 @@ func ReadNspMetadata(filePath string) (map[string]*ContentMetaAttributes, error)
 				noteNcaLz4(currCnmt, file, pfs0, 0)
 			}
 
+			currCnmt.MetaId, currCnmt.MetaIdRead = contentId(pfs0File.Name), true
 			contentMap[currCnmt.TitleId] = currCnmt
 
 		} /*else if strings.Contains(pfs0File.Name, ".cnmt.xml") {

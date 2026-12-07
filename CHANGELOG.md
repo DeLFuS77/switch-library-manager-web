@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- In a file with several titles, a modified DLC no longer marks its game and update as modified too. Thanks to @iManu900809 for reporting it (#238)
+
 ## 2.0.46
 
 ### New
