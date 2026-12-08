@@ -1,4 +1,39 @@
 {
+  "2.0.49": {
+    "en": [
+      "The Region filter has a \"No region\" choice for the games without one, and it goes with the other regions."
+    ],
+    "es": [
+      "El filtro Región tiene una opción «Sin región» para los juegos que no tienen ninguna, y se puede combinar con las demás regiones."
+    ],
+    "de": [
+      "Der Regionsfilter hat die Auswahl „Ohne Region“ für Spiele ohne Region, kombinierbar mit den anderen Regionen."
+    ],
+    "fr": [
+      "Le filtre Région propose « Sans région » pour les jeux qui n'en ont pas, à combiner avec les autres régions."
+    ],
+    "it": [
+      "Il filtro Regione ha la scelta «Senza regione» per i giochi che non ne hanno, combinabile con le altre regioni."
+    ],
+    "pt": [
+      "O filtro Região tem a opção «Sem região» para os jogos que não têm nenhuma, e pode combinar-se com as outras regiões."
+    ],
+    "nl": [
+      "Het regiofilter heeft de keuze 'Zonder regio' voor games zonder regio, te combineren met de andere regio's."
+    ],
+    "ru": [
+      "В фильтре «Регион» появился вариант «Без региона» для игр без региона; его можно сочетать с другими регионами."
+    ],
+    "ja": [
+      "地域フィルターに、地域のないゲーム用の「地域なし」が加わりました。ほかの地域と組み合わせて選べます。"
+    ],
+    "ko": [
+      "지역 필터에 지역이 없는 게임을 위한 '지역 없음'이 추가되었으며, 다른 지역과 함께 고를 수 있습니다."
+    ],
+    "zh": [
+      "地区筛选新增“无地区”选项，用于没有地区的游戏，并可与其他地区同时选择。"
+    ]
+  },
   "2.0.48": {
     "en": [
       "The Library can show the games as a table, with columns to choose and sort by; a game with updates or DLC opens them in rows of their own.",
