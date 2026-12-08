@@ -485,6 +485,7 @@ func init() {
 		"After changing files outside the app, review again.":                   "在应用外更改文件后,请重新检查。",
 		"A step of the tune-up is waiting":                                      "有待处理的整理步骤",
 		"Copy ID":                                                               "复制 ID",
+		"Copy path":                                                             "复制路径",
 		"Summary":                                                               "概要",
 		"of %v games":                                                           "(%v 个游戏)",
 		"Unknown game":                                                          "未知游戏",

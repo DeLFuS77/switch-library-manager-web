@@ -485,6 +485,7 @@ func init() {
 		"After changing files outside the app, review again.":                   "アプリの外でファイルを変更したら、もう一度確認してください。",
 		"A step of the tune-up is waiting":                                      "整理の手順に未完了のものがあります",
 		"Copy ID":                                                               "ID をコピー",
+		"Copy path":                                                             "パスをコピー",
 		"Summary":                                                               "概要",
 		"of %v games":                                                           "(%v 本のゲーム)",
 		"Unknown game":                                                          "不明なゲーム",

@@ -3,8 +3,10 @@ package web
 import (
 	"encoding/csv"
 	"encoding/json"
+	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"net/http"
+	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
@@ -42,6 +44,14 @@ type ExportTitle struct {
 	DlcOwned       int          `json:"dlcOwned"`
 	DlcMissing     int          `json:"dlcMissing"`
 	Size           int64        `json:"size"`
+	// the console of the game ("Switch" or "Switch 2"), the format of its file (NSP, NSZ, XCI,
+	// XCZ, NUP, NX...), whether that file holds more titles than the game (its update or DLC, or
+	// other games), and what the checks of the files found of all its titles: "Corrupted",
+	// "Modified", "Unchecked" or "OK" (#244)
+	Console      string `json:"console"`
+	Format       string `json:"format,omitempty"`
+	MultiContent bool   `json:"multiContent"`
+	FileCheck    string `json:"fileCheck"`
 	Files          []ExportFile `json:"files"`
 	Dlc            []ExportDlc  `json:"dlc"`
 }
@@ -78,6 +88,7 @@ func (web *Web) getExport() []ExportTitle {
 		return titles
 	}
 
+	checks := web.libraryChecks(localDB)
 	for _, local := range localDB.TitlesMap {
 		if !local.BaseExist || local.File.Metadata == nil {
 			continue
@@ -122,6 +133,14 @@ func (web *Web) getExport() []ExportTitle {
 			title.Dlc = append(title.Dlc, ExportDlc{Id: dlc.Id, Name: dlc.Name, Status: exportDlcStatus(dlc), UpdateAvailable: dlc.UpdateAvailable, File: exportFile(dlc.File)})
 		}
 
+		title.Console = "Switch"
+		if detail.IsSwitch2() {
+			title.Console = "Switch 2"
+		}
+		title.Format = exportFormat(local)
+		title.MultiContent = local.MultiContent || (detail.Base != nil && (len(detail.Base.AlsoHolds) > 0 || len(detail.Base.GamesInFile) > 1))
+		title.FileCheck = exportFileCheck(checks.game(local))
+
 		for _, file := range title.Files {
 			title.Size += file.Size
 		}
@@ -142,6 +161,28 @@ func (web *Web) getExport() []ExportTitle {
 		return a < b
 	})
 	return titles
+}
+
+// exportFormat is the format of the file of a game, by its extension: NSP, NSZ, XCI, XCZ, NUP,
+// NX..., or "Split" for a game in parts.
+func exportFormat(local *db.SwitchGameFiles) string {
+	if local.IsSplit {
+		return "Split"
+	}
+	return strings.ToUpper(strings.TrimPrefix(filepath.Ext(local.File.ExtendedInfo.FileName), "."))
+}
+
+// exportFileCheck is what the checks found of the titles of a game, the worst first.
+func exportFileCheck(modified bool, corrupted bool, unchecked bool) string {
+	switch {
+	case corrupted:
+		return "Corrupted"
+	case modified:
+		return "Modified"
+	case unchecked:
+		return "Unchecked"
+	}
+	return "OK"
 }
 
 func exportFileName(extension string) string {
@@ -176,7 +217,8 @@ func (web *Web) HandleExport() {
 
 		writer := csv.NewWriter(w)
 		writer.Write([]string{"Title ID", "Name", "Publisher", "Region", "Release date", "Version", "Local update",
-			"Latest update", "Update missing", "DLC owned", "DLC missing", "Size (bytes)", "Base file"})
+			"Latest update", "Update missing", "DLC owned", "DLC missing", "Size (bytes)", "Base file",
+			"Console", "Format", "Multi-content", "File check"})
 		for _, title := range web.getExport() {
 			baseFile := ""
 			if len(title.Files) > 0 {
@@ -186,6 +228,7 @@ func (web *Web) HandleExport() {
 				title.Id, csvSafe(title.Name), csvSafe(title.Publisher), title.Region, title.ReleaseDate, csvSafe(title.Version),
 				strconv.Itoa(title.LocalUpdate), strconv.Itoa(title.LatestUpdate), strconv.FormatBool(title.UpdateMissing),
 				strconv.Itoa(title.DlcOwned), strconv.Itoa(title.DlcMissing), strconv.FormatInt(title.Size, 10), csvSafe(baseFile),
+				title.Console, title.Format, strconv.FormatBool(title.MultiContent), title.FileCheck,
 			})
 		}
 		writer.Flush()

@@ -485,6 +485,7 @@ func init() {
 		"After changing files outside the app, review again.":                   "다른 프로그램에서 파일을 변경했다면 다시 확인하세요.",
 		"A step of the tune-up is waiting":                                      "진행할 라이브러리 정리 단계가 있습니다",
 		"Copy ID":                                                               "ID 복사",
+		"Copy path":                                                             "경로 복사",
 		"Summary":                                                               "요약",
 		"of %v games":                                                           "(게임 %v개)",
 		"Unknown game":                                                          "알 수 없는 게임",

@@ -485,6 +485,7 @@ func init() {
 		"After changing files outside the app, review again.":                   "Après avoir changé des fichiers hors de l'app, revoyez.",
 		"A step of the tune-up is waiting":                                      "Une étape de la mise au point est en attente",
 		"Copy ID":                                                               "Copier l'ID",
+		"Copy path":                                                             "Copier le chemin",
 		"Summary":                                                               "Résumé",
 		"of %v games":                                                           "de %v jeux",
 		"Unknown game":                                                          "Jeu inconnu",

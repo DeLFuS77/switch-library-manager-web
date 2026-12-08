@@ -483,6 +483,7 @@ var Translations = map[string]map[string]string{
 		"After changing files outside the app, review again.":                   "Si cambias archivos fuera de la app, revisa de nuevo.",
 		"A step of the tune-up is waiting":                                      "Hay un paso de la puesta a punto pendiente",
 		"Copy ID":                                                               "Copiar ID",
+		"Copy path":                                                             "Copiar ruta",
 		"Summary":                                                               "Resumen",
 		"of %v games":                                                           "de %v juegos",
 		"Unknown game":                                                          "Juego desconocido",

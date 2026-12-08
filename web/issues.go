@@ -4,6 +4,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -39,6 +40,10 @@ type Issue struct {
 	NotDeleted string
 	// the scan could not read the file as it ends before its contents do (see db.CutShort)
 	CutShort bool
+	// on the shown page only: the game the file is of, whose page its row opens (#243), when it
+	// is known and the file is of one game only
+	GameId   string
+	GameName string
 }
 
 // Verdict is what a check of the file ended in, for the chip of its row: failed (its data does
@@ -128,7 +133,14 @@ func (web *Web) HandleIssues() {
 		p := pagination.Calculate(filter.Page, filter.PerPage, len(matching))
 		shown := append([]Issue(nil), matching[p.Start:p.End]...)
 		gamesInFiles := web.gamesInFiles()
+		gameOfFile := web.issueGamePrefixes()
+		looks := web.netGameLooks(lang)
 		for i := range shown {
+			if prefix := issueGamePrefix(gameOfFile, shown[i].File); prefix != "" {
+				if look, ok := looks[prefix]; ok && look.Id != "" {
+					shown[i].GameId, shown[i].GameName = look.Id, look.Name
+				}
+			}
 			shown[i].Size = -1
 			if info, err := os.Stat(shown[i].File); err == nil && !info.IsDir() {
 				shown[i].Size = info.Size()
@@ -420,6 +432,55 @@ func (web *Web) gamesInFiles() map[string][]string {
 		}
 		return result
 	}).(map[string][]string)
+}
+
+// issueGamePrefixes are the games of the files of the library, by the clean path of each file:
+// the prefix of the title ID of its game, or "" for a file that holds several games.
+func (web *Web) issueGamePrefixes() map[string]string {
+	return web.derived("issueGamePrefixes", func() any {
+		_, localDB := web.state.get()
+		prefixes := map[string]string{}
+		if localDB == nil {
+			return prefixes
+		}
+		for prefix, local := range localDB.TitlesMap {
+			files := []db.ExtendedFileInfo{}
+			if local.BaseExist {
+				files = append(files, local.File.ExtendedInfo)
+			}
+			for _, update := range local.Updates {
+				files = append(files, update.ExtendedInfo)
+			}
+			for _, dlc := range local.Dlc {
+				files = append(files, dlc.ExtendedInfo)
+			}
+			for _, file := range files {
+				path := filepath.Join(file.BaseFolder, file.FileName)
+				if known, ok := prefixes[path]; ok && known != prefix {
+					prefixes[path] = ""
+					continue
+				}
+				prefixes[path] = prefix
+			}
+		}
+		return prefixes
+	}).(map[string]string)
+}
+
+// fileNameTitleId is a title ID in brackets in the name of a file, as the shops name them.
+var fileNameTitleId = regexp.MustCompile(`\[([0-9A-Fa-f]{16})\]`)
+
+// issueGamePrefix is the prefix of the title ID of the game a file of the issues is of: the one
+// of the library for its files, else the one in its name (a duplicate or an old update, which the
+// library does not keep); "" when it is not known or the file holds several games.
+func issueGamePrefix(prefixes map[string]string, path string) string {
+	if prefix, ok := prefixes[filepath.Clean(path)]; ok {
+		return prefix
+	}
+	if match := fileNameTitleId.FindAllStringSubmatch(filepath.Base(path), -1); len(match) == 1 {
+		return netGamePrefix(match[0][1])
+	}
+	return ""
 }
 
 func sortedKeysOf(set map[string]bool) []string {

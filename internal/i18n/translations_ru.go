@@ -485,6 +485,7 @@ func init() {
 		"After changing files outside the app, review again.":                   "Если вы меняли файлы вне приложения, проверьте снова.",
 		"A step of the tune-up is waiting":                                      "Есть ожидающий шаг наведения порядка",
 		"Copy ID":                                                               "Копировать ID",
+		"Copy path":                                                             "Копировать путь",
 		"Summary":                                                               "Сводка",
 		"of %v games":                                                           "из %v игр",
 		"Unknown game":                                                          "Неизвестная игра",
