@@ -359,6 +359,37 @@ function initGameTable() {
 		save(chosen);
 	});
 
+	// a game with updates or DLC opens its titles in rows under it, and one button opens or
+	// closes them all (#240)
+	const toggles = [...table.querySelectorAll('[data-table-toggle]')];
+	const expandAll = view.querySelector('[data-table-expand-all]');
+	const expand = (toggle, open) => {
+		toggle.setAttribute('aria-expanded', String(open));
+		table.querySelectorAll('tr[data-part-of="' + toggle.dataset.tableToggle + '"]').forEach(row => {
+			row.hidden = !open;
+		});
+	};
+	const allOpen = () => toggles.length > 0 && toggles.every(toggle => toggle.getAttribute('aria-expanded') === 'true');
+	const showExpandAll = () => {
+		if (!expandAll) {
+			return;
+		}
+		const open = allOpen();
+		expandAll.hidden = toggles.length === 0;
+		expandAll.querySelector('[data-expand-label]').hidden = open;
+		expandAll.querySelector('[data-collapse-label]').hidden = !open;
+	};
+	toggles.forEach(toggle => toggle.addEventListener('click', () => {
+		expand(toggle, toggle.getAttribute('aria-expanded') !== 'true');
+		showExpandAll();
+	}));
+	expandAll?.addEventListener('click', () => {
+		const open = !allOpen();
+		toggles.forEach(toggle => expand(toggle, open));
+		showExpandAll();
+	});
+	showExpandAll();
+
 	// the whole row opens the game, as its name does; a link, a button or selected text of the
 	// row keep their own click
 	table.addEventListener('click', e => {

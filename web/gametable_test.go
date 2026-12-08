@@ -6,6 +6,9 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/dtrunk90/switch-library-manager-web/db"
+	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
 
 func TestLibraryShowsTheGamesAsATable(t *testing.T) {
@@ -24,6 +27,8 @@ func TestLibraryShowsTheGamesAsATable(t *testing.T) {
 		`data-view="table"`, `data-game-table hidden`, `data-table-column="release"`,
 		`data-table-column="check"`, `data-href="/title/0100000000010000.html"`, `data-col="check"`,
 		`aria-sort="descending"`, `sort_by=size&amp;sort_order=asc`, `<option value="check"`,
+		`data-table-toggle="0100000000010000"`, `data-part-of="0100000000010000" hidden`, `kind-game`, `kind-dlc`,
+		`data-table-expand-all hidden`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the table misses %q", want)
@@ -31,5 +36,45 @@ func TestLibraryShowsTheGamesAsATable(t *testing.T) {
 	}
 	if _, ok := allowedSortBy["check"]; !ok {
 		t.Error("the file check is a sort order")
+	}
+}
+
+func TestTablePartsOfAGame(t *testing.T) {
+	file := func(name string, id string, version int, size int64) db.SwitchFileInfo {
+		return db.SwitchFileInfo{
+			ExtendedInfo: db.ExtendedFileInfo{FileName: name, BaseFolder: "games", Size: size},
+			Metadata:     &switchfs.ContentMetaAttributes{TitleId: id, Version: version},
+		}
+	}
+	local := &db.SwitchGameFiles{
+		File:      file("game.nsp", "0100000000010000", 0, 4000),
+		BaseExist: true,
+		Updates:   map[int]db.SwitchFileInfo{131072: file("update.nsz", "0100000000010800", 131072, 300), 65536: file("game.nsp", "0100000000010800", 65536, 4000)},
+		Dlc:       map[string]db.SwitchFileInfo{"0100000000011002": file("b.nsp", "0100000000011002", 0, 20), "0100000000011001": file("a.nsp", "0100000000011001", 0, 10)},
+	}
+	title := &db.SwitchTitle{Dlc: map[string]db.TitleAttributes{
+		"0100000000011001": {Name: "Zeta pack", Region: "JP"},
+		"0100000000011002": {Name: "Alpha pack"},
+	}}
+	item := &TitleItem{Id: "0100000000010000", Name: "Racing Party", Region: "US"}
+	parts := tableParts(nil, title, local, item, &fileChecks{}, "en")
+	item.Parts = parts
+
+	kinds := []string{}
+	for _, part := range parts {
+		kinds = append(kinds, part.Kind+":"+part.Name+":"+part.Version)
+	}
+	want := []string{"game:Racing Party:", "update::v65536", "update::v131072", "dlc:Alpha pack:v0", "dlc:Zeta pack:v0"}
+	if strings.Join(kinds, ",") != strings.Join(want, ",") {
+		t.Fatalf("the game, its updates from the oldest and its DLC by name: %v", kinds)
+	}
+	if !parts[1].SameFile || parts[1].Size != 0 || parts[2].SameFile || parts[2].Size != 300 || parts[0].Size != 4000 {
+		t.Errorf("a title in the file of the game takes no size of its own: %+v", parts[:3])
+	}
+	if parts[4].Region != "JP" || parts[3].Region != "US" || !item.MixedRegions() {
+		t.Errorf("a DLC of another region: %+v", parts[3:])
+	}
+	if parts[2].Check != CHECK_UNCHECKED || parts[2].Format != "NSZ" {
+		t.Errorf("a file not checked: %+v", parts[2])
 	}
 }

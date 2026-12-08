@@ -586,6 +586,8 @@
 .game-table-tools {
 	display: flex;
 	justify-content: flex-end;
+	flex-wrap: wrap;
+	gap: .5rem;
 	margin-bottom: .5rem;
 }
 
@@ -746,8 +748,88 @@
 	font-weight: 600;
 }
 
+// the button that opens the titles of a game (the game, its updates and DLC) under its row
+.game-table-toggle,
+.game-table-toggle-space {
+	flex: 0 0 auto;
+	width: 2.6rem;
+}
+
+.game-table-toggle {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: .15rem;
+	height: 1.8rem;
+	padding: 0;
+	border: 1px solid var(--slm-border);
+	border-radius: var(--bs-border-radius);
+	background: transparent;
+	color: var(--bs-secondary-color);
+	font-size: var(--slm-text-xs);
+	font-weight: 600;
+
+	.bi {
+		transition: transform .15s;
+	}
+
+	&:hover,
+	&:focus-visible,
+	&[aria-expanded="true"] {
+		color: var(--bs-body-color);
+		background: var(--slm-surface-muted);
+	}
+
+	&[aria-expanded="true"] .bi {
+		transform: rotate(90deg);
+	}
+}
+
+.game-table tr.game-table-part {
+	cursor: default;
+
+	td {
+		background: var(--slm-surface-muted);
+		font-size: var(--slm-text-xs);
+	}
+
+	td[data-col="name"] {
+		box-shadow: inset 3px 0 0 $slm-cyan;
+	}
+}
+
+.game-table-part-name {
+	display: flex;
+	align-items: center;
+	gap: .5rem;
+	min-width: 0;
+	padding-left: 3.25rem;
+}
+
+.game-table-kind {
+	flex: 0 0 auto;
+	font-weight: 600;
+
+	&.kind-game {
+		background: var(--slm-surface);
+		color: var(--bs-body-color);
+		border: 1px solid var(--slm-border);
+	}
+
+	&.kind-update {
+		background: rgba($warning, .16);
+		color: var(--bs-warning-text-emphasis);
+	}
+
+	&.kind-dlc {
+		background: rgba($slm-cyan, .16);
+		color: var(--bs-info-text-emphasis);
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
-	.game-table tbody tr {
+	.game-table tbody tr,
+	.game-table-toggle .bi {
 		transition: none;
 	}
 }

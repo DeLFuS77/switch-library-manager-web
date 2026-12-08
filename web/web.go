@@ -411,6 +411,9 @@ type TitleItem struct {
 	checkModified  bool
 	checkCorrupted bool
 	checkUnchecked bool
+	// library, on the shown page: the titles of a game with updates or DLC, for the table (see
+	// withTableParts)
+	Parts []TablePart
 }
 
 // CheckState is what the file checks found of the game, its updates and its DLC, the worst

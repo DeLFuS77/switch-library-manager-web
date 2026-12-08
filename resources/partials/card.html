@@ -88,6 +88,7 @@
 							<button type="button" class="dropdown-item" data-table-columns-reset><span class="bi bi-arrow-counterclockwise me-2" aria-hidden="true"></span>{{t "Reset"}}</button>
 						</div>
 					</div>
+					<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-table-expand-all hidden><span data-expand-label><span class="bi bi-arrows-expand me-1" aria-hidden="true"></span>{{t "Expand all"}}</span><span data-collapse-label hidden><span class="bi bi-arrows-collapse me-1" aria-hidden="true"></span>{{t "Collapse all"}}</span></button>
 				</div>
 				<div class="game-table-wrap">
 					<table class="game-table">
@@ -102,6 +103,8 @@
 							<tr class="{{if .Missing}}is-missing{{end}}" data-href="/title/{{.Id}}.html">
 								<td data-col="name">
 									<div class="game-table-name">
+										{{- if .Parts}}<button type="button" class="game-table-toggle" data-table-toggle="{{.Id}}" aria-expanded="false" title="{{t "Show the titles of this game"}}" aria-label="{{t "Show the titles of this game"}}: {{.Name}}"><span class="bi bi-chevron-right" aria-hidden="true"></span><span class="game-table-count">{{len .Parts}}</span></button>
+										{{- else}}<span class="game-table-toggle-space" aria-hidden="true"></span>{{end}}
 										<img src="{{if eq .ImageUrl ""}}/resources/static/noimage.png{{else}}{{thumb .ImageUrl}}{{end}}" alt="" loading="lazy" decoding="async">
 										<div class="min-w-0">
 											<a class="game-table-link" href="/title/{{.Id}}.html">{{.Name}}</a>
@@ -111,7 +114,7 @@
 								</td>
 								<td data-col="id"><span class="font-monospace">{{.Id}}</span></td>
 								<td data-col="version">{{if .Version}}{{.Version}}{{else if .LocalUpdate}}v{{.LocalUpdate}}{{end}}</td>
-								<td data-col="region">{{if showRegion .}}{{template "regionFlags" .}}{{else if .Region}}<span class="card-region"><span class="fi fi-{{.Region | toLower}}" title="{{.Region}}"><span class="visually-hidden">{{.Region}}</span></span></span>{{end}}</td>
+								<td data-col="region">{{if .MixedRegions}}<span class="chip chip-info me-1">{{t "Several regions"}}</span>{{end}}{{if showRegion .}}{{template "regionFlags" .}}{{else if .Region}}<span class="card-region"><span class="fi fi-{{.Region | toLower}}" title="{{.Region}}"><span class="visually-hidden">{{.Region}}</span></span></span>{{end}}</td>
 								<td data-col="format">{{if and .Type (not .Missing)}}<span class="badge game-table-format">{{.Type}}</span>{{end}}</td>
 								<td data-col="size" class="text-end">{{if and .Size (not .Missing)}}{{formatSize .Size}}{{end}}</td>
 								<td data-col="status">
@@ -138,6 +141,32 @@
 								<td data-col="publisher">{{.Publisher}}</td>
 								<td data-col="release">{{if not .ReleaseDate.IsZero}}{{.ReleaseDate | formatTime}}{{end}}</td>
 							</tr>
+							{{- $game := .Id}}
+							{{- range .Parts}}
+							<tr class="game-table-part" data-part-of="{{$game}}" hidden>
+								<td data-col="name">
+									<div class="game-table-part-name">
+										<span class="badge game-table-kind kind-{{.Kind}}">{{if eq .Kind "game"}}{{t "Game"}}{{else if eq .Kind "update"}}{{t "Update"}}{{else}}{{t "DLC"}}{{end}}</span>
+										<span class="text-truncate">{{.Name}}</span>
+									</div>
+								</td>
+								<td data-col="id"><span class="font-monospace">{{.Id}}</span></td>
+								<td data-col="version">{{.Version}}</td>
+								<td data-col="region">{{if .Region}}<span class="card-region"><span class="fi fi-{{.Region | toLower}}" title="{{.Region}}"><span class="visually-hidden">{{.Region}}</span></span></span>{{end}}</td>
+								<td data-col="format">{{if .Format}}<span class="badge game-table-format">{{.Format}}</span>{{end}}</td>
+								<td data-col="size" class="text-end">{{if .SameFile}}<span class="text-body-secondary">{{t "Same file"}}</span>{{else if .Size}}{{formatSize .Size}}{{end}}</td>
+								<td data-col="status"></td>
+								<td data-col="dlc"></td>
+								<td data-col="check">
+									{{- if eq .Check "corrupted"}}<span class="chip chip-danger"><span class="bi bi-x-circle" aria-hidden="true"></span>{{t "Corrupted"}}</span>
+									{{- else if eq .Check "modified"}}<span class="chip chip-warning"><span class="bi bi-patch-exclamation" aria-hidden="true"></span>{{t "Modified"}}</span>
+									{{- else if eq .Check "unchecked"}}<span class="chip chip-muted">{{t "Not checked"}}</span>
+									{{- else}}<span class="chip chip-success"><span class="bi bi-shield-check" aria-hidden="true"></span>{{t "Checked"}}</span>{{end}}
+								</td>
+								<td data-col="publisher"></td>
+								<td data-col="release"></td>
+							</tr>
+							{{- end}}
 							{{- end}}
 						</tbody>
 					</table>
