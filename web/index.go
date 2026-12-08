@@ -337,6 +337,9 @@ func (f *libraryFilter) formatAndRegion(item *TitleItem) bool {
 	for _, region := range f.otherRegions[item.Id] {
 		f.regions[region] = struct{}{}
 	}
+	if item.Region == "" && len(f.otherRegions[item.Id]) == 0 {
+		f.regions[REGION_NONE] = struct{}{}
+	}
 	if !regionTakes(filter.Region, item.Region, f.otherRegions[item.Id]) {
 		return false
 	}
@@ -495,10 +498,7 @@ func (f *libraryFilter) sortFacets() {
 		facets.Formats = append(facets.Formats, format)
 	}
 	sort.Strings(facets.Formats)
-	for region := range f.regions {
-		facets.Regions = append(facets.Regions, region)
-	}
-	sort.Strings(facets.Regions)
+	facets.Regions = sortedRegions(f.regions)
 	// the folders in the order of the settings; one without games of the search is left out,
 	// unless it is the one chosen
 	facets.ShowFolders = len(f.folders) > 1

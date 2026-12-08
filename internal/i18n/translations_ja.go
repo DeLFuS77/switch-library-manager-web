@@ -1197,6 +1197,7 @@ func init() {
 		"All formats":     "すべての形式",
 		"All genres":      "すべてのジャンル",
 		"All regions":     "すべての地域",
+		"No region":       "地域なし",
 		"All your games and DLC have their latest update.":               "すべてのゲームとDLCが最新の更新データになっています。",
 		"Also delete duplicate files":                                    "重複ファイルも削除する",
 		"Copy of a duplicate to keep":                                    "重複のうち残すコピー",

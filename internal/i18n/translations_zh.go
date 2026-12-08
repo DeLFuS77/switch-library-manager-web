@@ -1197,6 +1197,7 @@ func init() {
 		"All formats":     "全部格式",
 		"All genres":      "全部类型",
 		"All regions":     "全部地区",
+		"No region":       "无地区",
 		"All your games and DLC have their latest update.":               "你所有的游戏和 DLC 都已是最新更新。",
 		"Also delete duplicate files":                                    "同时删除重复文件",
 		"Copy of a duplicate to keep":                                    "重复文件保留哪一份",

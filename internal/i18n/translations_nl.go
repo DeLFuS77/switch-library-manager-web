@@ -1197,6 +1197,7 @@ func init() {
 		"All formats":     "Alle formaten",
 		"All genres":      "Alle genres",
 		"All regions":     "Alle regio's",
+		"No region":       "Zonder regio",
 		"All your games and DLC have their latest update.":               "Al je games en DLC hebben de nieuwste update.",
 		"Also delete duplicate files":                                    "Ook dubbele bestanden verwijderen",
 		"Copy of a duplicate to keep":                                    "Welke kopie van een duplicaat blijft",

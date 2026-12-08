@@ -1280,6 +1280,7 @@ var Translations = map[string]map[string]string{
 		"Games only":           "Solo juegos",
 		"Demos only":           "Solo demos",
 		"All regions":          "Todas las regiones",
+		"No region":            "Sin región",
 		"Without a cover":      "Sin carátula",
 		"Not recognized":       "No reconocidos",
 		"Games the titles database does not know":                                  "Juegos que la base de datos de títulos no conoce",
