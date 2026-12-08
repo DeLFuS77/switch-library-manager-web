@@ -56,6 +56,11 @@ type ContentMetaAttributes struct {
 	// of the file, noted by the library when it reads the file; "" when it was not read (a NUP,
 	// data cached before, a file named only)
 	Storage string `json:"storage,omitempty"`
+	// the content ID of the metadata NCA of the title, from its name in the file, so a check that
+	// finds that NCA modified marks this title alone; "" for a NUP, a .nx and data cached before.
+	// MetaIdRead tells the file was read for it
+	MetaId     string `json:"meta_id,omitempty"`
+	MetaIdRead bool   `json:"meta_id_read,omitempty"`
 }
 
 type ContentMeta struct {

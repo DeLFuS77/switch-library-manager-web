@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.46
+  <Changes>### 2.0.47
+- A modified DLC in a file of several titles no longer marks its game and update
+### 2.0.46
 - Organize can take the mods of the library to the folder of their game
 ### 2.0.45
 - Backups with the activity log are restored again

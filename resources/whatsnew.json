@@ -1,4 +1,39 @@
 {
+  "2.0.47": {
+    "en": [
+      "In a file with several titles, a modified DLC no longer marks its game and update as modified too."
+    ],
+    "es": [
+      "En un archivo con varios títulos, un DLC modificado ya no marca también como modificados a su juego y su actualización."
+    ],
+    "de": [
+      "In einer Datei mit mehreren Titeln markiert ein veränderter DLC sein Spiel und sein Update nicht mehr ebenfalls als verändert."
+    ],
+    "fr": [
+      "Dans un fichier à plusieurs titres, un DLC modifié ne marque plus aussi son jeu et sa mise à jour comme modifiés."
+    ],
+    "it": [
+      "In un file con più titoli, un DLC modificato non segna più come modificati anche il suo gioco e il suo aggiornamento."
+    ],
+    "pt": [
+      "Num arquivo com vários títulos, um DLC modificado já não marca também como modificados o seu jogo e a sua atualização."
+    ],
+    "nl": [
+      "In een bestand met meerdere titels markeert een gewijzigde DLC zijn game en update niet langer ook als gewijzigd."
+    ],
+    "ru": [
+      "В файле с несколькими продуктами изменённое DLC больше не помечает изменёнными также свою игру и обновление."
+    ],
+    "ja": [
+      "複数のタイトルを含むファイルで、改変された DLC がそのゲームと更新データまで改変済みとして示すことはなくなりました。"
+    ],
+    "ko": [
+      "여러 타이틀이 든 파일에서 수정된 DLC가 더 이상 게임과 업데이트까지 수정됨으로 표시하지 않습니다."
+    ],
+    "zh": [
+      "在包含多个内容的文件中，被修改的 DLC 不再把它的游戏和更新也标记为已修改。"
+    ]
+  },
   "2.0.46": {
     "en": [
       "Organize can take the mods found in the library to the folder of their game, in a mods subfolder of your choice (Organize › Options)."

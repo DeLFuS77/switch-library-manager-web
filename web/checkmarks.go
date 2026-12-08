@@ -213,8 +213,8 @@ func (c *fileChecks) index(localDB *db.LocalSwitchFilesDB) {
 	}
 }
 
-// titleContents are the content IDs the metadata of a title lists, in lower case: none for a NUP
-// or a .nx, whose metadata does not tell them.
+// titleContents are the content IDs the metadata of a title lists, with its metadata NCA when it
+// was noted, in lower case: none for a NUP or a .nx, whose metadata does not tell them.
 func titleContents(info db.SwitchFileInfo) map[string]bool {
 	ids := map[string]bool{}
 	if info.Metadata == nil {
@@ -224,6 +224,9 @@ func titleContents(info db.SwitchFileInfo) map[string]bool {
 		if id := strings.ToLower(content.ID); id != "" {
 			ids[id] = true
 		}
+	}
+	if id := strings.ToLower(info.Metadata.MetaId); id != "" {
+		ids[id] = true
 	}
 	return ids
 }

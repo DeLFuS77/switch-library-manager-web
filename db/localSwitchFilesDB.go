@@ -1459,6 +1459,22 @@ func needsNcaLz4(fileName string, metadata map[string]*switchfs.ContentMetaAttri
 	return false
 }
 
+// needsMetaId tells cached data of an NSP or an XCI holding several titles read before the
+// library noted the metadata NCA of each title (see ContentMetaAttributes.MetaId): the checks
+// could not tell which title a modified metadata NCA is of. It is read again, once.
+func needsMetaId(fileName string, metadata map[string]*switchfs.ContentMetaAttributes) bool {
+	name := strings.ToLower(fileName)
+	if len(metadata) < 2 || !(strings.HasSuffix(name, ".nsp") || strings.HasSuffix(name, ".nsz") || strings.HasSuffix(name, ".xci") || strings.HasSuffix(name, ".xcz")) {
+		return false
+	}
+	for _, meta := range metadata {
+		if meta != nil && !meta.MetaIdRead {
+			return true
+		}
+	}
+	return false
+}
+
 // needsStorage tells cached data of a file read before the library noted how the file keeps its
 // NCA files (see ContentMetaAttributes.Storage).
 func needsStorage(metadata map[string]*switchfs.ContentMetaAttributes) bool {
@@ -1569,7 +1585,7 @@ func (ldb *LocalSwitchDBManager) readGameMetadata(file ExtendedFileInfo) metadat
 		if err := ldb.db.GetEntry(DB_TABLE_FILE_SCAN_METADATA, fileKey, &metadata); err != nil {
 			zap.S().Warnf("%v", err)
 		}
-		if metadata != nil && !ldb.needsAttributes(metadata) && !needsNacp(metadata, generation) && !needsNcaLz4(file.FileName, metadata) && !needsNames(metadata) {
+		if metadata != nil && !ldb.needsAttributes(metadata) && !needsNacp(metadata, generation) && !needsNcaLz4(file.FileName, metadata) && !needsMetaId(file.FileName, metadata) && !needsNames(metadata) {
 			result.metadata = metadata
 			// data cached before the storage was noted: only the headers of the NCZ are read,
 			// and the data is cached again with it

@@ -101,8 +101,19 @@ func TestCheckMarksByTitle(t *testing.T) {
 		}
 	}
 
+	// the metadata NCA of a DLC noted when the file was read: the DLC alone (#238)
+	noted := multiTitleGame(t, folder, "Noted [1G+1U+2D].nsz", true)
+	noted.Dlc["0100000000051001"].Metadata.MetaId = strings.ToUpper(checkCnmtNca)
+	localDB.TitlesMap["0100000000080"] = noted
+	c := &fileChecks{unsigned: map[string][]string{checkPath(noted.File.ExtendedInfo): {checkDlc1Nca + ".ncz", checkCnmtNca + ".cnmt.nca"}}}
+	c.index(localDB)
+	if got := checksOf(c, noted); got[0] != none || got[1] != none || got[2] != modified || got[3] != none {
+		t.Errorf("a DLC with its metadata NCA modified: %+v", got)
+	}
+	delete(localDB.TitlesMap, "0100000000080")
+
 	// a file of one title has nothing to tell apart: its metadata NCA is its own
-	c := &fileChecks{unsigned: map[string][]string{checkPath(single.File.ExtendedInfo): {checkCnmtNca + ".cnmt.nca"}}}
+	c = &fileChecks{unsigned: map[string][]string{checkPath(single.File.ExtendedInfo): {checkCnmtNca + ".cnmt.nca"}}}
 	c.index(localDB)
 	if got := c.title(single.File); got != modified {
 		t.Errorf("one title: %+v", got)
