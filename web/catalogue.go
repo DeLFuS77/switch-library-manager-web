@@ -3,6 +3,7 @@ package web
 import (
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"math"
+	"strings"
 	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
@@ -78,11 +79,13 @@ func (web *Web) catalogue(filter *TitleItemFilter, lang string) CataloguePageDat
 	}
 	data.OnConsole = facets.OnConsoleLabel
 	if filter.Folder != "" {
+		names := []string{}
 		for _, folder := range libraryFolders(settings.ReadSettings(web.dataFolder)) {
-			if folder.Id == filter.Folder {
-				data.Folder = folder.Name
+			if hasChoice(filter.Folder, folder.Id) {
+				names = append(names, folder.Name)
 			}
 		}
+		data.Folder = strings.Join(names, ", ")
 	}
 	// the same list, back where it was: both consoles are asked for, over the one the list
 	// remembers

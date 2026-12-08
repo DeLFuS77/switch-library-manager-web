@@ -117,6 +117,8 @@
 						<div class="item-name" title="{{.File}}">{{fileBase .File}}
 							{{- if eq .Verdict "failed"}} <span class="chip chip-danger ms-1"><span class="bi bi-x-circle" aria-hidden="true"></span>{{t "Corrupted"}}</span>
 							{{- else if eq .Verdict "modified"}} <span class="chip chip-warning ms-1"><span class="bi bi-patch-exclamation" aria-hidden="true"></span>{{t "Modified"}}</span>{{end}}</div>
+						{{- /* the game the file is of, whose page it opens (#243) */}}
+						{{- if .GameId}}<a class="issue-game" href="/title/{{.GameId}}.html"><span class="bi bi-controller" aria-hidden="true"></span><span class="text-truncate">{{if .GameName}}{{.GameName}}{{else}}{{t "Unknown game"}}{{end}}</span><span class="bi bi-arrow-right" aria-hidden="true"></span></a>{{end}}
 						{{- if .Cause}}
 						<div class="issue-reason">{{.Cause}}</div>
 						<div class="issue-detail" title="{{issue .Reason}}">{{shortPaths (issue .Reason)}}</div>
@@ -124,7 +126,7 @@
 						<div class="issue-reason" title="{{issue .Reason}}">{{shortPaths (issue .Reason)}}</div>
 						{{- end}}
 						<div class="item-meta">
-							{{- with fileDir .File}}<span class="font-monospace text-break"><span class="bi bi-folder2 me-1" aria-hidden="true"></span>{{.}}</span>{{end}}
+							{{- $issueFile := .File}}{{- with fileDir .File}}<button type="button" class="copy-inline copy-path" data-copy="{{$issueFile}}" title="{{t "Copy path"}}" aria-label="{{t "Copy path"}}: {{$issueFile}}"><span class="bi bi-folder2" aria-hidden="true"></span><span>{{.}}</span><span class="bi bi-clipboard copy-icon" aria-hidden="true"></span><span class="bi bi-check-lg copied-icon" aria-hidden="true"></span></button>{{end}}
 							{{- if ge .Size 0}}<span class="issue-size">{{formatSize .Size}}</span>{{end}}
 						</div>
 						{{- with .GamesInFile}}<div class="small text-body-secondary mt-1"><span class="bi bi-collection me-1" aria-hidden="true"></span>{{t "This file holds %v games: %v" (len .) (join . ", ")}}</div>{{end}}

@@ -147,6 +147,7 @@
 				{{- template "card" .}}
 				{{- end}}
 			</div>
+			{{- template "gameTable" .}}
 			{{- template "pagination" .}}
 			{{- else if .Filter.Active}}
 			{{- template "noResults" .Filter}}

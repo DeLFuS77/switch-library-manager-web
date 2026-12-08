@@ -75,7 +75,7 @@ func (web *Web) getMissingGamesWithFacets(filter *TitleItemFilter, lang string) 
 		if item.Region != "" {
 			regions[item.Region] = struct{}{}
 		}
-		if filter.Region != "" && item.Region != filter.Region {
+		if !choiceTakes(filter.Region, item.Region) {
 			continue
 		}
 		if !once.takes(item) {
@@ -99,8 +99,8 @@ func (web *Web) getMissingGamesWithFacets(filter *TitleItemFilter, lang string) 
 		case item.Players >= 2:
 			facets.TwoPlayers++
 		}
-		if (filter.Genre != "" && !hasValue(item.Genres, filter.Genre)) || !playersMatch(item.Players, filter.Players) ||
-			(filter.GameLanguage != "" && !hasValue(item.Languages, filter.GameLanguage)) || !scoreMatches(item.Score, filter.Score) ||
+		if !choiceTakesAny(filter.Genre, item.Genres) || !playersMatch(item.Players, filter.Players) ||
+			!choiceTakesAny(filter.GameLanguage, item.Languages) || !scoreMatches(item.Score, filter.Score) ||
 			!publisherMatches(item.Publisher, filter.Publisher) {
 			continue
 		}

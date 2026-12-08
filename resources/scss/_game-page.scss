@@ -543,6 +543,28 @@
 	overflow-wrap: anywhere;
 }
 
+// under the name of a file, the game it is of, which opens its page (#243)
+.issue-game {
+	display: inline-flex;
+	align-items: center;
+	gap: .35rem;
+	max-width: 100%;
+	margin-top: .1rem;
+	font-size: var(--slm-text-sm);
+	font-weight: 500;
+	text-decoration: none;
+
+	.bi-arrow-right {
+		opacity: .6;
+		transition: transform .15s;
+	}
+
+	&:hover .bi-arrow-right,
+	&:focus-visible .bi-arrow-right {
+		transform: translateX(2px);
+	}
+}
+
 // under the cause in plain words, the error of the reader, for whoever wants the detail
 .issue-detail {
 	margin-top: .1rem;

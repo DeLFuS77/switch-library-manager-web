@@ -123,6 +123,7 @@ func (web *Web) HandleIndex() {
 
 	web.HandleFiltered("/index.html", func(filter *TitleItemFilter, lang string) any {
 		items, p, facets := web.getLibraryWithFacets(filter, lang)
+		web.withTableParts(items, lang)
 		var recommendations []Recommendation
 		// the library recommends games only from the favorites
 		if filter.Plain() && facets.Favorites > 0 {
@@ -303,15 +304,13 @@ func (f *libraryFilter) check(item *TitleItem) bool {
 	if item.checkUnchecked {
 		f.facets.CheckUnchecked++
 	}
-	switch f.filter.Check {
-	case CHECK_MODIFIED:
-		return item.checkModified
-	case CHECK_CORRUPTED:
-		return item.checkCorrupted
-	case CHECK_UNCHECKED:
-		return item.checkUnchecked
+	// one or more of the choices: a game is taken by any of them (#242)
+	if f.filter.Check == "" {
+		return true
 	}
-	return true
+	return (item.checkModified && hasChoice(f.filter.Check, CHECK_MODIFIED)) ||
+		(item.checkCorrupted && hasChoice(f.filter.Check, CHECK_CORRUPTED)) ||
+		(item.checkUnchecked && hasChoice(f.filter.Check, CHECK_UNCHECKED))
 }
 
 // formatAndRegion counts the formats and regions of the game, and takes it in the format and
@@ -322,13 +321,13 @@ func (f *libraryFilter) formatAndRegion(item *TitleItem) bool {
 	if item.Type != "" {
 		f.formats[item.Type] = struct{}{}
 	}
-	if filter.Format != "" && item.Type != filter.Format {
+	if !choiceTakes(filter.Format, item.Type) {
 		return false
 	}
 	if item.folder != "" {
 		f.folderCounts[item.folder]++
 	}
-	if filter.Folder != "" && item.folder != filter.Folder {
+	if !choiceTakes(filter.Folder, item.folder) {
 		return false
 	}
 	if item.Region != "" {
@@ -338,7 +337,7 @@ func (f *libraryFilter) formatAndRegion(item *TitleItem) bool {
 	for _, region := range f.otherRegions[item.Id] {
 		f.regions[region] = struct{}{}
 	}
-	if filter.Region != "" && item.Region != filter.Region && !hasValue(f.otherRegions[item.Id], regionCode(filter.Region)) {
+	if !regionTakes(filter.Region, item.Region, f.otherRegions[item.Id]) {
 		return false
 	}
 	return !item.Missing || f.once.takes(item)
@@ -379,8 +378,8 @@ func (f *libraryFilter) attributes(item *TitleItem) bool {
 		facets.TwoPlayers++
 	}
 	countScore(facets, item.Score)
-	return !((filter.Genre != "" && !hasValue(item.Genres, filter.Genre)) || !playersMatch(item.Players, filter.Players) ||
-		(filter.GameLanguage != "" && !hasValue(item.Languages, filter.GameLanguage)) || !scoreMatches(item.Score, filter.Score) ||
+	return !(!choiceTakesAny(filter.Genre, item.Genres) || !playersMatch(item.Players, filter.Players) ||
+		!choiceTakesAny(filter.GameLanguage, item.Languages) || !scoreMatches(item.Score, filter.Score) ||
 		!publisherMatches(item.Publisher, filter.Publisher))
 }
 
@@ -440,7 +439,7 @@ func (f *libraryFilter) play(item *TitleItem) bool {
 			state = "none"
 		}
 		f.facets.Play[state]++
-		return f.filter.Play == "" || state == f.filter.Play
+		return choiceTakes(f.filter.Play, state)
 	}
 	return f.filter.Play == ""
 }
@@ -505,7 +504,7 @@ func (f *libraryFilter) sortFacets() {
 	facets.ShowFolders = len(f.folders) > 1
 	facets.Folders = []FolderChoice{}
 	for _, folder := range f.folders {
-		if count := f.folderCounts[folder.Id]; count > 0 || folder.Id == f.filter.Folder {
+		if count := f.folderCounts[folder.Id]; count > 0 || hasChoice(f.filter.Folder, folder.Id) {
 			facets.Folders = append(facets.Folders, FolderChoice{Id: folder.Id, Name: folder.Name, Count: count})
 		}
 	}

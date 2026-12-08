@@ -838,6 +838,8 @@
 								<span>v{{.Version}}{{if .DisplayVersion}} · {{.DisplayVersion}}{{end}}</span>
 								<span>{{formatSize .Size}}</span>
 								{{- if .RequiredFirmware}}<span title="{{t "Required firmware"}}"><span class="bi bi-cpu me-1" aria-hidden="true"></span>{{.RequiredFirmware}}</span>{{end}}
+								{{- /* where the file is, which a click copies whole (#245) */}}
+								{{- $filePath := .Path}}{{- with fileDir .Path}}<button type="button" class="copy-inline copy-path" data-copy="{{$filePath}}" title="{{t "Copy path"}}" aria-label="{{t "Copy path"}}: {{$filePath}}"><span class="bi bi-folder2" aria-hidden="true"></span><span>{{.}}</span><span class="bi bi-clipboard copy-icon" aria-hidden="true"></span><span class="bi bi-check-lg copied-icon" aria-hidden="true"></span></button>{{end}}
 							</div>
 							{{- with .Works}}{{template "worksWith" .}}{{end}}
 							{{- with .GamesInFile}}

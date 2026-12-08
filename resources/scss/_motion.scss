@@ -803,6 +803,20 @@
 	}
 }
 
+// the folder of a file, which a click copies with its name (#245): a long path wraps, with the
+// clipboard right after its last letter
+.copy-inline.copy-path {
+	display: inline;
+	font-family: var(--bs-font-monospace);
+	text-align: start;
+	overflow-wrap: anywhere;
+
+	> .bi-folder2 { margin-inline-end: .35rem; }
+
+	.copy-icon,
+	.copied-icon { margin-inline-start: .4rem; }
+}
+
 // the change of format of a file being compressed, decompressed or converted
 .format-change {
 	flex: 0 0 auto;

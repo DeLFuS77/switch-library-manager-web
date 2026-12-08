@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- The filters of genre, region, language, format, file check, folder and "My game" take several choices at once, as Publisher does. Thanks to @iManu900809 for the idea (#242)
+- In Issues, each file links to the page of its game. Thanks to @iManu900809 for the idea (#243)
+- The CSV and JSON exports add the console, the format, whether the file holds several titles and the file check. Thanks to @iManu900809 for the idea (#244)
+- In Issues and on the page of each game, a click on the folder of a file copies its full path. Thanks to @iManu900809 for the idea (#245)
+- The Library can show the games as a table, with columns to choose and sort by. A game with updates or DLC opens its titles in rows of their own, each with its region, file and file check. Thanks to @iManu900809 for the idea (#240)
+
 ## 2.0.47
 
 ### Fixes

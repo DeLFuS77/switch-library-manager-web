@@ -144,3 +144,25 @@ func TestIssuesTellAFileHoldsKeptContent(t *testing.T) {
 		t.Fatalf("only the file that holds the latest update is kept: %v", kept)
 	}
 }
+
+// TestIssueGamePrefix: the row of an issue opens the page of its game, known by the library or
+// by the title ID in the name of the file (#243).
+func TestIssueGamePrefix(t *testing.T) {
+	library := map[string]string{
+		filepath.Join("games", "a.nsp"):    "0100000000010",
+		filepath.Join("games", "both.xci"): "",
+	}
+	cases := map[string]string{
+		filepath.Join("games", "a.nsp"):                                      "0100000000010",
+		filepath.Join("games", "both.xci"):                                   "",
+		filepath.Join("old", "Game [0100000000010800][v65536].nsp"):          "0100000000010",
+		filepath.Join("dup", "Game DLC [0100000000011002][v0].nsp"):          "0100000000010",
+		filepath.Join("dup", "Two [0100000000010000][0100000000020000].xci"): "",
+		filepath.Join("misc", "notes.txt"):                                   "",
+	}
+	for path, want := range cases {
+		if got := issueGamePrefix(library, path); got != want {
+			t.Errorf("issueGamePrefix(%q) = %q, want %q", path, got, want)
+		}
+	}
+}

@@ -139,8 +139,19 @@ function initViewToggle() {
 		return;
 	}
 
+	// the table is of the Library alone (#240): elsewhere the covers show
+	const table = document.querySelector('[data-game-table]');
 	const apply = view => {
-		document.querySelectorAll('.game-grid').forEach(grid => grid.classList.toggle('is-compact', view === 'compact'));
+		if (view === 'table' && !table) {
+			view = 'cards';
+		}
+		document.querySelectorAll('.game-grid').forEach(grid => {
+			grid.classList.toggle('is-compact', view === 'compact');
+			grid.hidden = view === 'table';
+		});
+		if (table) {
+			table.hidden = view !== 'table';
+		}
 		buttons.forEach(button => {
 			const active = button.dataset.view === view;
 			button.classList.toggle('active', active);
@@ -296,5 +307,100 @@ function initPageTabs() {
 				}
 			});
 		});
+	});
+}
+const TABLE_COLUMNS_KEY = 'slm-table-columns';
+
+// the table of the Library (#240): the columns chosen, remembered by the browser, and a click on
+// a row opens the page of its game
+function initGameTable() {
+	const view = document.querySelector('[data-game-table]');
+	if (!view) {
+		return;
+	}
+	const table = view.querySelector('.game-table');
+	const boxes = [...view.querySelectorAll('[data-table-column]')];
+
+	const show = chosen => {
+		boxes.forEach(box => {
+			const shown = chosen.includes(box.dataset.tableColumn);
+			box.checked = shown;
+			table.classList.toggle('hide-' + box.dataset.tableColumn, !shown);
+		});
+	};
+	const defaults = () => boxes.filter(box => box.hasAttribute('data-default')).map(box => box.dataset.tableColumn);
+	const save = chosen => {
+		try {
+			localStorage.setItem(TABLE_COLUMNS_KEY, JSON.stringify(chosen));
+		} catch (e) {
+			// not remembered
+		}
+	};
+
+	let chosen = defaults();
+	try {
+		const kept = JSON.parse(localStorage.getItem(TABLE_COLUMNS_KEY) || 'null');
+		if (Array.isArray(kept)) {
+			chosen = kept.filter(key => typeof key === 'string');
+		}
+	} catch (e) {
+		// storage may be blocked or hold something else: the columns by default show
+	}
+	show(chosen);
+
+	boxes.forEach(box => box.addEventListener('change', () => {
+		chosen = boxes.filter(other => other.checked).map(other => other.dataset.tableColumn);
+		show(chosen);
+		save(chosen);
+	}));
+	view.querySelector('[data-table-columns-reset]')?.addEventListener('click', () => {
+		chosen = defaults();
+		show(chosen);
+		save(chosen);
+	});
+
+	// a game with updates or DLC opens its titles in rows under it, and one button opens or
+	// closes them all (#240)
+	const toggles = [...table.querySelectorAll('[data-table-toggle]')];
+	const expandAll = view.querySelector('[data-table-expand-all]');
+	const expand = (toggle, open) => {
+		toggle.setAttribute('aria-expanded', String(open));
+		table.querySelectorAll('tr[data-part-of="' + toggle.dataset.tableToggle + '"]').forEach(row => {
+			row.hidden = !open;
+		});
+	};
+	const allOpen = () => toggles.length > 0 && toggles.every(toggle => toggle.getAttribute('aria-expanded') === 'true');
+	const showExpandAll = () => {
+		if (!expandAll) {
+			return;
+		}
+		const open = allOpen();
+		expandAll.hidden = toggles.length === 0;
+		expandAll.querySelector('[data-expand-label]').hidden = open;
+		expandAll.querySelector('[data-collapse-label]').hidden = !open;
+	};
+	toggles.forEach(toggle => toggle.addEventListener('click', () => {
+		expand(toggle, toggle.getAttribute('aria-expanded') !== 'true');
+		showExpandAll();
+	}));
+	expandAll?.addEventListener('click', () => {
+		const open = !allOpen();
+		toggles.forEach(toggle => expand(toggle, open));
+		showExpandAll();
+	});
+	showExpandAll();
+
+	// the whole row opens the game, as its name does; a link, a button or selected text of the
+	// row keep their own click
+	table.addEventListener('click', e => {
+		const row = e.target.closest('tr[data-href]');
+		if (!row || e.target.closest('a, button, input, label') || String(window.getSelection())) {
+			return;
+		}
+		if (e.ctrlKey || e.metaKey || e.button === 1) {
+			window.open(row.dataset.href, '_blank', 'noopener');
+		} else {
+			window.location.href = row.dataset.href;
+		}
 	});
 }

@@ -48,6 +48,7 @@
 					{{- if eq .Page "index"}}
 					<option value="size"{{if eq .Filter.SortBy "size"}} selected{{end}}>{{t "Size"}}</option>
 					<option value="added"{{if eq .Filter.SortBy "added"}} selected{{end}}>{{t "Date added"}}</option>
+					<option value="check"{{if eq .Filter.SortBy "check"}} selected{{end}}>{{t "File check"}}</option>
 					{{- if or .TimesToBeat (eq .Filter.SortBy "duration")}}
 					<option value="duration"{{if eq .Filter.SortBy "duration"}} selected{{end}}>{{t "Time to beat"}}</option>
 					{{- end}}
@@ -75,6 +76,9 @@
 				<div class="btn-group view-toggle" role="group" aria-label="{{t "View"}}">
 					<button type="button" class="btn btn-outline-secondary" data-view="cards" title="{{t "Large covers"}}" aria-pressed="true"><span class="bi bi-grid" aria-hidden="true"></span><span class="visually-hidden">{{t "Large covers"}}</span></button>
 					<button type="button" class="btn btn-outline-secondary" data-view="compact" title="{{t "Small covers"}}" aria-pressed="false"><span class="bi bi-grid-3x3-gap" aria-hidden="true"></span><span class="visually-hidden">{{t "Small covers"}}</span></button>
+					{{- if eq .Page "index"}}
+					<button type="button" class="btn btn-outline-secondary" data-view="table" title="{{t "Table"}}" aria-pressed="false"><span class="bi bi-table" aria-hidden="true"></span><span class="visually-hidden">{{t "Table"}}</span></button>
+					{{- end}}
 				</div>
 				{{- end}}
 				{{- if or (eq .Page "index") (eq .Page "missing")}}
@@ -174,12 +178,13 @@
 								{{- if or $fc.PlayUsed $f.Play}}
 								<section class="filter-group">
 									<h4 class="filter-group-title"><span class="bi bi-joystick" aria-hidden="true"></span>{{t "My game"}}</h4>
+									<p class="form-text mt-0 mb-1">{{t "Choose one or more"}}</p>
 									<div class="filter-choices">
 										<a class="filter-choice{{if not $f.Play}} active{{end}}" href="{{filterUrl $f "play" ""}}">{{t "Any"}}</a>
 										{{- range playStates}}
-										<a class="filter-choice{{if eq $f.Play .Value}} active{{end}}" href="{{filterUrl $f "play" .Value}}"><span class="bi {{.Icon}}" aria-hidden="true"></span> {{t .Name}} <span class="filter-count">{{num (index $fc.Play .Value)}}</span></a>
+										<a class="filter-choice{{if $f.Chosen "play" .Value}} active{{end}}" href="{{filterUrl $f "play" ($f.Toggled "play" .Value)}}"{{if $f.Chosen "play" .Value}} aria-current="true"{{end}}><span class="bi {{.Icon}}" aria-hidden="true"></span> {{t .Name}} <span class="filter-count">{{num (index $fc.Play .Value)}}</span></a>
 										{{- end}}
-										<a class="filter-choice{{if eq $f.Play "none"}} active{{end}}" href="{{filterUrl $f "play" "none"}}">{{t "Without a state"}} <span class="filter-count">{{num (index $fc.Play "none")}}</span></a>
+										<a class="filter-choice{{if $f.Chosen "play" "none"}} active{{end}}" href="{{filterUrl $f "play" ($f.Toggled "play" "none")}}"{{if $f.Chosen "play" "none"}} aria-current="true"{{end}}>{{t "Without a state"}} <span class="filter-count">{{num (index $fc.Play "none")}}</span></a>
 									</div>
 								</section>
 								{{- else}}
@@ -201,10 +206,11 @@
 								{{- if $formats}}
 								<section class="filter-group">
 									<h4 class="filter-group-title"><span class="bi bi-file-earmark" aria-hidden="true"></span>{{t "Format"}}</h4>
+									<p class="form-text mt-0 mb-1">{{t "Choose one or more"}}</p>
 									<div class="filter-choices">
 										<a class="filter-choice{{if not $f.Format}} active{{end}}" href="{{filterUrl $f "format" ""}}">{{t "All formats"}}</a>
 										{{- range $fc.Formats}}
-										<a class="filter-choice{{if eq $f.Format .}} active{{end}}" href="{{filterUrl $f "format" (toLower .)}}">{{.}}</a>
+										<a class="filter-choice{{if $f.Chosen "format" .}} active{{end}}" href="{{filterUrl $f "format" (toLower ($f.Toggled "format" .))}}"{{if $f.Chosen "format" .}} aria-current="true"{{end}}>{{.}}</a>
 										{{- end}}
 									</div>
 								</section>
@@ -226,11 +232,12 @@
 									in one with several titles */}}
 								<section class="filter-group">
 									<h4 class="filter-group-title"><span class="bi bi-shield-check" aria-hidden="true"></span>{{t "File check"}}</h4>
+									<p class="form-text mt-0 mb-1">{{t "Choose one or more"}}</p>
 									<div class="filter-choices">
 										<a class="filter-choice{{if not $f.Check}} active{{end}}" href="{{filterUrl $f "check" ""}}">{{t "Any"}}</a>
-										<a class="filter-choice{{if eq $f.Check "modified"}} active{{end}}" href="{{filterUrl $f "check" "modified"}}"><span class="bi bi-patch-exclamation text-warning" aria-hidden="true"></span> <span class="help-name">{{t "Modified"}}</span><span class="form-text">{{t "The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged."}}</span> <span class="filter-count">{{num $fc.CheckModified}}</span></a>
-										<a class="filter-choice{{if eq $f.Check "corrupted"}} active{{end}}" href="{{filterUrl $f "check" "corrupted"}}"><span class="bi bi-x-circle text-danger" aria-hidden="true"></span> <span class="help-name">{{t "Corrupted"}}</span><span class="form-text">{{t "The game, an update or a DLC has data that does not match its hashes."}}</span> <span class="filter-count">{{num $fc.CheckCorrupted}}</span></a>
-										<a class="filter-choice{{if eq $f.Check "unchecked"}} active{{end}}" href="{{filterUrl $f "check" "unchecked"}}"><span class="help-name">{{t "Not checked"}}</span><span class="form-text">{{t "A file of the game, of an update or of a DLC has not been checked yet."}}</span> <span class="filter-count">{{num $fc.CheckUnchecked}}</span></a>
+										<a class="filter-choice{{if $f.Chosen "check" "modified"}} active{{end}}" href="{{filterUrl $f "check" ($f.Toggled "check" "modified")}}"{{if $f.Chosen "check" "modified"}} aria-current="true"{{end}}><span class="bi bi-patch-exclamation text-warning" aria-hidden="true"></span> <span class="help-name">{{t "Modified"}}</span><span class="form-text">{{t "The game, an update or a DLC has an NCA not signed by Nintendo, with nothing damaged."}}</span> <span class="filter-count">{{num $fc.CheckModified}}</span></a>
+										<a class="filter-choice{{if $f.Chosen "check" "corrupted"}} active{{end}}" href="{{filterUrl $f "check" ($f.Toggled "check" "corrupted")}}"{{if $f.Chosen "check" "corrupted"}} aria-current="true"{{end}}><span class="bi bi-x-circle text-danger" aria-hidden="true"></span> <span class="help-name">{{t "Corrupted"}}</span><span class="form-text">{{t "The game, an update or a DLC has data that does not match its hashes."}}</span> <span class="filter-count">{{num $fc.CheckCorrupted}}</span></a>
+										<a class="filter-choice{{if $f.Chosen "check" "unchecked"}} active{{end}}" href="{{filterUrl $f "check" ($f.Toggled "check" "unchecked")}}"{{if $f.Chosen "check" "unchecked"}} aria-current="true"{{end}}><span class="help-name">{{t "Not checked"}}</span><span class="form-text">{{t "A file of the game, of an update or of a DLC has not been checked yet."}}</span> <span class="filter-count">{{num $fc.CheckUnchecked}}</span></a>
 									</div>
 								</section>
 								{{- end}}
@@ -238,22 +245,24 @@
 								{{- /* the folders by their names alone: the filter tells no path */}}
 								<section class="filter-group">
 									<h4 class="filter-group-title"><span class="bi bi-folder2" aria-hidden="true"></span>{{t "Folder"}}</h4>
+									<p class="form-text mt-0 mb-1">{{t "Choose one or more"}}</p>
 									<div class="filter-choices">
 										<a class="filter-choice{{if not $f.Folder}} active{{end}}" href="{{filterUrl $f "folder" ""}}">{{t "All folders"}}</a>
 										{{- range $fc.Folders}}
-										<a class="filter-choice{{if eq $f.Folder .Id}} active{{end}}" href="{{filterUrl $f "folder" .Id}}"><span class="bi bi-folder2" aria-hidden="true"></span> {{.Name}} <span class="filter-count">{{num .Count}}</span></a>
+										<a class="filter-choice{{if $f.Chosen "folder" .Id}} active{{end}}" href="{{filterUrl $f "folder" ($f.Toggled "folder" .Id)}}"{{if $f.Chosen "folder" .Id}} aria-current="true"{{end}}><span class="bi bi-folder2" aria-hidden="true"></span> {{.Name}} <span class="filter-count">{{num .Count}}</span></a>
 										{{- end}}
 									</div>
 								</section>
 								{{- end}}
 								{{- if $regions}}
-								{{- $open := false}}{{range $i, $r := $fc.Regions}}{{if and (ge $i 8) (eq $f.Region $r)}}{{$open = true}}{{end}}{{end}}
+								{{- $open := false}}{{range $i, $r := $fc.Regions}}{{if and (ge $i 8) ($f.Chosen "region" $r)}}{{$open = true}}{{end}}{{end}}
 								<section class="filter-group">
 									<h4 class="filter-group-title"><span class="bi bi-globe2" aria-hidden="true"></span>{{t "Region"}}</h4>
+									<p class="form-text mt-0 mb-1">{{t "Choose one or more"}}</p>
 									<div class="filter-choices">
 										<a class="filter-choice{{if not $f.Region}} active{{end}}" href="{{filterUrl $f "region" ""}}">{{t "All regions"}}</a>
 										{{- range $i, $r := $fc.Regions}}{{if lt $i 8}}
-										<a class="filter-choice{{if eq $f.Region $r}} active{{end}}" href="{{filterUrl $f "region" (toLower $r)}}"><span class="fi fi-{{$r | toLower}}" aria-hidden="true"></span> {{$r}}</a>
+										<a class="filter-choice{{if $f.Chosen "region" $r}} active{{end}}" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" $r))}}"{{if $f.Chosen "region" $r}} aria-current="true"{{end}}><span class="fi fi-{{$r | toLower}}" aria-hidden="true"></span> {{$r}}</a>
 										{{- end}}{{end}}
 									</div>
 									{{- if gt (len $fc.Regions) 8}}
@@ -261,7 +270,7 @@
 										<summary>{{t "Show %v more" (sub (len $fc.Regions) 8)}}<span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
 										<div class="filter-choices">
 											{{- range $i, $r := $fc.Regions}}{{if ge $i 8}}
-											<a class="filter-choice{{if eq $f.Region $r}} active{{end}}" href="{{filterUrl $f "region" (toLower $r)}}"><span class="fi fi-{{$r | toLower}}" aria-hidden="true"></span> {{$r}}</a>
+											<a class="filter-choice{{if $f.Chosen "region" $r}} active{{end}}" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" $r))}}"{{if $f.Chosen "region" $r}} aria-current="true"{{end}}><span class="fi fi-{{$r | toLower}}" aria-hidden="true"></span> {{$r}}</a>
 											{{- end}}{{end}}
 										</div>
 									</details>
@@ -274,13 +283,14 @@
 							<div class="panel-col">
 								<h3 class="panel-part-title">{{t "The game"}}</h3>
 								{{- if $genres}}
-								{{- $open := false}}{{range $i, $g := $fc.Genres}}{{if and (ge $i 8) (eq $f.Genre $g.Name)}}{{$open = true}}{{end}}{{end}}
+								{{- $open := false}}{{range $i, $g := $fc.Genres}}{{if and (ge $i 8) ($f.Chosen "genre" $g.Name)}}{{$open = true}}{{end}}{{end}}
 								<section class="filter-group">
 									<h4 class="filter-group-title"><span class="bi bi-tags" aria-hidden="true"></span>{{t "Genre"}}</h4>
+									<p class="form-text mt-0 mb-1">{{t "Choose one or more"}}</p>
 									<div class="filter-choices">
 										<a class="filter-choice{{if not $f.Genre}} active{{end}}" href="{{filterUrl $f "genre" ""}}">{{t "All genres"}}</a>
 										{{- range $i, $g := $fc.Genres}}{{if lt $i 8}}
-										<a class="filter-choice{{if eq $f.Genre $g.Name}} active{{end}}" href="{{filterUrl $f "genre" $g.Name}}">{{t $g.Name}} <span class="filter-count">{{num $g.Count}}</span></a>
+										<a class="filter-choice{{if $f.Chosen "genre" $g.Name}} active{{end}}" href="{{filterUrl $f "genre" ($f.Toggled "genre" $g.Name)}}"{{if $f.Chosen "genre" $g.Name}} aria-current="true"{{end}}>{{t $g.Name}} <span class="filter-count">{{num $g.Count}}</span></a>
 										{{- end}}{{end}}
 									</div>
 									{{- if gt (len $fc.Genres) 8}}
@@ -288,7 +298,7 @@
 										<summary>{{t "Show %v more" (sub (len $fc.Genres) 8)}}<span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
 										<div class="filter-choices">
 											{{- range $i, $g := $fc.Genres}}{{if ge $i 8}}
-											<a class="filter-choice{{if eq $f.Genre $g.Name}} active{{end}}" href="{{filterUrl $f "genre" $g.Name}}">{{t $g.Name}} <span class="filter-count">{{num $g.Count}}</span></a>
+											<a class="filter-choice{{if $f.Chosen "genre" $g.Name}} active{{end}}" href="{{filterUrl $f "genre" ($f.Toggled "genre" $g.Name)}}"{{if $f.Chosen "genre" $g.Name}} aria-current="true"{{end}}>{{t $g.Name}} <span class="filter-count">{{num $g.Count}}</span></a>
 											{{- end}}{{end}}
 										</div>
 									</details>
@@ -348,13 +358,14 @@
 								</section>
 								{{- end}}
 								{{- if $languages}}
-								{{- $open := false}}{{range $i, $l := $fc.Languages}}{{if and (ge $i 6) (eq $f.GameLanguage $l.Name)}}{{$open = true}}{{end}}{{end}}
+								{{- $open := false}}{{range $i, $l := $fc.Languages}}{{if and (ge $i 6) ($f.Chosen "languages" $l.Name)}}{{$open = true}}{{end}}{{end}}
 								<section class="filter-group">
 									<h4 class="filter-group-title"><span class="bi bi-translate" aria-hidden="true"></span>{{t "Language of the game"}}</h4>
+									<p class="form-text mt-0 mb-1">{{t "Choose one or more"}}</p>
 									<div class="filter-choices">
 										<a class="filter-choice{{if not $f.GameLanguage}} active{{end}}" href="{{filterUrl $f "languages" ""}}">{{t "Any language"}}</a>
 										{{- range $i, $l := $fc.Languages}}{{if lt $i 6}}
-										<a class="filter-choice{{if eq $f.GameLanguage $l.Name}} active{{end}}" href="{{filterUrl $f "languages" $l.Name}}">{{t (gameLanguage $l.Name)}} <span class="filter-count">{{num $l.Count}}</span></a>
+										<a class="filter-choice{{if $f.Chosen "languages" $l.Name}} active{{end}}" href="{{filterUrl $f "languages" ($f.Toggled "languages" $l.Name)}}"{{if $f.Chosen "languages" $l.Name}} aria-current="true"{{end}}>{{t (gameLanguage $l.Name)}} <span class="filter-count">{{num $l.Count}}</span></a>
 										{{- end}}{{end}}
 									</div>
 									{{- if gt (len $fc.Languages) 6}}
@@ -362,7 +373,7 @@
 										<summary>{{t "Show %v more" (sub (len $fc.Languages) 6)}}<span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
 										<div class="filter-choices">
 											{{- range $i, $l := $fc.Languages}}{{if ge $i 6}}
-											<a class="filter-choice{{if eq $f.GameLanguage $l.Name}} active{{end}}" href="{{filterUrl $f "languages" $l.Name}}">{{t (gameLanguage $l.Name)}} <span class="filter-count">{{num $l.Count}}</span></a>
+											<a class="filter-choice{{if $f.Chosen "languages" $l.Name}} active{{end}}" href="{{filterUrl $f "languages" ($f.Toggled "languages" $l.Name)}}"{{if $f.Chosen "languages" $l.Name}} aria-current="true"{{end}}>{{t (gameLanguage $l.Name)}} <span class="filter-count">{{num $l.Count}}</span></a>
 											{{- end}}{{end}}
 										</div>
 									</details>
@@ -388,19 +399,19 @@
 				{{- with $f.Collection}}<a class="active-filter" href="{{filterUrl $f "collection" ""}}"><span class="bi bi-bookmark" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- if $f.Kind}}<a class="active-filter" href="{{filterUrl $f "kind" ""}}"><span class="bi bi-controller" aria-hidden="true"></span>{{if eq $f.Kind "demo"}}{{t "Demos only"}}{{else}}{{t "Games only"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Console}}<a class="active-filter" href="{{filterUrl $f "console" "all"}}"><span class="bi bi-nintendo-switch" aria-hidden="true"></span>{{if eq . "switch2"}}Switch 2{{else}}Switch{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				{{- with $f.Region}}<a class="active-filter" href="{{filterUrl $f "region" ""}}"><span class="fi fi-{{. | toLower}}" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				{{- with $f.Folder}}{{$id := .}}{{$name := t "Folder"}}{{range $.Folders}}{{if eq .Id $id}}{{$name = .Name}}{{end}}{{end}}<a class="active-filter" href="{{filterUrl $f "folder" ""}}"><span class="bi bi-folder2" aria-hidden="true"></span>{{$name}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				{{- with $f.Format}}<a class="active-filter" href="{{filterUrl $f "format" ""}}"><span class="bi bi-file-earmark" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- range $f.Choices "region"}}<a class="active-filter" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" .))}}"><span class="fi fi-{{. | toLower}}" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- range $f.Choices "folder"}}{{$id := .}}{{$name := t "Folder"}}{{range $.Folders}}{{if eq .Id $id}}{{$name = .Name}}{{end}}{{end}}<a class="active-filter" href="{{filterUrl $f "folder" ($f.Toggled "folder" $id)}}"><span class="bi bi-folder2" aria-hidden="true"></span>{{$name}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- range $f.Choices "format"}}<a class="active-filter" href="{{filterUrl $f "format" (toLower ($f.Toggled "format" .))}}"><span class="bi bi-file-earmark" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Emulators}}<a class="active-filter" href="{{filterUrl $f "emulators" ""}}"><span class="bi bi-display" aria-hidden="true"></span>{{if eq . "as_is"}}{{t "Emulators: as it is"}}{{else}}{{t "Emulators: decompress it first"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				{{- with $f.Check}}<a class="active-filter" href="{{filterUrl $f "check" ""}}"><span class="bi bi-shield-check" aria-hidden="true"></span>{{if eq . "modified"}}{{t "Modified"}}{{else if eq . "corrupted"}}{{t "Corrupted"}}{{else}}{{t "Not checked"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				{{- with $f.Genre}}<a class="active-filter" href="{{filterUrl $f "genre" ""}}"><span class="bi bi-tags" aria-hidden="true"></span>{{t .}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- range $f.Choices "check"}}<a class="active-filter" href="{{filterUrl $f "check" ($f.Toggled "check" .)}}"><span class="bi bi-shield-check" aria-hidden="true"></span>{{if eq . "modified"}}{{t "Modified"}}{{else if eq . "corrupted"}}{{t "Corrupted"}}{{else}}{{t "Not checked"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- range $f.Choices "genre"}}<a class="active-filter" href="{{filterUrl $f "genre" ($f.Toggled "genre" .)}}"><span class="bi bi-tags" aria-hidden="true"></span>{{t .}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- range $f.Publishers}}<a class="active-filter" href="{{filterUrl $f "publisher" ($f.PublisherToggled .)}}"><span class="bi bi-building" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Players}}<a class="active-filter" href="{{filterUrl $f "players" ""}}"><span class="bi bi-people" aria-hidden="true"></span>{{if eq . "1"}}{{t "1 player"}}{{else if eq . "2"}}{{t "2 or more"}}{{else}}{{t "4 or more"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				{{- with $f.GameLanguage}}<a class="active-filter" href="{{filterUrl $f "languages" ""}}"><span class="bi bi-translate" aria-hidden="true"></span>{{t (gameLanguage .)}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- range $f.Choices "languages"}}<a class="active-filter" href="{{filterUrl $f "languages" ($f.Toggled "languages" .)}}"><span class="bi bi-translate" aria-hidden="true"></span>{{t (gameLanguage .)}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Score}}<a class="active-filter" href="{{filterUrl $f "score" ""}}"><span class="bi bi-award" aria-hidden="true"></span>{{t "Score of %v or more" .}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- if $f.Extra}}<a class="active-filter" href="{{filterUrl $f "extra" ""}}"><span class="bi bi-funnel" aria-hidden="true"></span>{{if eq $f.Extra "recent"}}{{t "Added in the last 30 days"}}{{else if eq $f.Extra "no_cover"}}{{t "Without a cover"}}{{else if eq $f.Extra "favorites"}}{{t "Favorites only"}}{{else if eq $f.Extra "cheats"}}{{t "With cheats for my version"}}{{else if eq $f.Extra "cheats_other"}}{{t "With cheats for another version"}}{{else if eq $f.Extra "firmware"}}{{t "Need a newer firmware"}}{{else}}{{t "Not recognized"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- if $f.OnConsole}}<a class="active-filter" href="{{filterUrl $f "on_console" ""}}"><span class="bi bi-nintendo-switch" aria-hidden="true"></span>{{or $.OnConsole (t "On the console")}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				{{- with $f.Play}}<a class="active-filter" href="{{filterUrl $f "play" ""}}"><span class="bi bi-joystick" aria-hidden="true"></span>{{if eq . "none"}}{{t "Without a state"}}{{else}}{{t (playStateName .)}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- range $f.Choices "play"}}<a class="active-filter" href="{{filterUrl $f "play" ($f.Toggled "play" .)}}"><span class="bi bi-joystick" aria-hidden="true"></span>{{if eq . "none"}}{{t "Without a state"}}{{else}}{{t (playStateName .)}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				<a class="btn btn-sm btn-link text-decoration-none px-1" href="{{filterUrl $f "collection" "" "kind" "" "region" "" "format" "" "emulators" "" "check" "" "extra" "" "genre" "" "publisher" "" "players" "" "languages" "" "play" "" "score" "" "folder" "" "on_console" ""}}">{{t "Clear filters"}}</a>
 			</div>
 			{{- end}}
