@@ -48,6 +48,7 @@
 					{{- if eq .Page "index"}}
 					<option value="size"{{if eq .Filter.SortBy "size"}} selected{{end}}>{{t "Size"}}</option>
 					<option value="added"{{if eq .Filter.SortBy "added"}} selected{{end}}>{{t "Date added"}}</option>
+					<option value="check"{{if eq .Filter.SortBy "check"}} selected{{end}}>{{t "File check"}}</option>
 					{{- if or .TimesToBeat (eq .Filter.SortBy "duration")}}
 					<option value="duration"{{if eq .Filter.SortBy "duration"}} selected{{end}}>{{t "Time to beat"}}</option>
 					{{- end}}
@@ -75,6 +76,9 @@
 				<div class="btn-group view-toggle" role="group" aria-label="{{t "View"}}">
 					<button type="button" class="btn btn-outline-secondary" data-view="cards" title="{{t "Large covers"}}" aria-pressed="true"><span class="bi bi-grid" aria-hidden="true"></span><span class="visually-hidden">{{t "Large covers"}}</span></button>
 					<button type="button" class="btn btn-outline-secondary" data-view="compact" title="{{t "Small covers"}}" aria-pressed="false"><span class="bi bi-grid-3x3-gap" aria-hidden="true"></span><span class="visually-hidden">{{t "Small covers"}}</span></button>
+					{{- if eq .Page "index"}}
+					<button type="button" class="btn btn-outline-secondary" data-view="table" title="{{t "Table"}}" aria-pressed="false"><span class="bi bi-table" aria-hidden="true"></span><span class="visually-hidden">{{t "Table"}}</span></button>
+					{{- end}}
 				</div>
 				{{- end}}
 				{{- if or (eq .Page "index") (eq .Page "missing")}}

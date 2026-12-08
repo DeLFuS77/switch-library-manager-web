@@ -413,6 +413,35 @@ type TitleItem struct {
 	checkUnchecked bool
 }
 
+// CheckState is what the file checks found of the game, its updates and its DLC, the worst
+// first: CHECK_CORRUPTED, CHECK_MODIFIED, CHECK_UNCHECKED, or "" when every file was checked and
+// found as Nintendo made it; the column File check of the table of the Library (#240).
+func (t TitleItem) CheckState() string {
+	switch {
+	case t.checkCorrupted:
+		return CHECK_CORRUPTED
+	case t.checkModified:
+		return CHECK_MODIFIED
+	case t.checkUnchecked:
+		return CHECK_UNCHECKED
+	}
+	return ""
+}
+
+// checkRank orders the games by what the checks found: those found fine first, then those not
+// checked, modified and corrupted.
+func (t TitleItem) checkRank() int {
+	switch t.CheckState() {
+	case CHECK_CORRUPTED:
+		return 3
+	case CHECK_MODIFIED:
+		return 2
+	case CHECK_UNCHECKED:
+		return 1
+	}
+	return 0
+}
+
 // IsSwitch2 reports whether the game is of the Nintendo Switch 2 alone: its card says so.
 func (t TitleItem) IsSwitch2() bool {
 	return db.Switch2(t.Id)
@@ -618,7 +647,32 @@ type LibraryPageData struct {
 	SmartSavable     bool
 }
 
+// TableColumn is a column of the table of the Library (#240): its key, its header, the order it
+// sorts the list in ("" when the list cannot be sorted by it), and whether it shows by default.
+type TableColumn struct {
+	Key   string
+	Label string
+	Sort  string
+	Shown bool
+}
+
+// tableColumns are the columns of the table of the Library after the name, in their order; the
+// browser remembers the ones chosen.
+var tableColumns = []TableColumn{
+	{Key: "id", Label: "Title ID", Sort: "id", Shown: true},
+	{Key: "version", Label: "Version", Shown: true},
+	{Key: "region", Label: "Region", Sort: "region", Shown: true},
+	{Key: "format", Label: "Format", Sort: "type", Shown: true},
+	{Key: "size", Label: "Size", Sort: "size", Shown: true},
+	{Key: "status", Label: "Status", Shown: true},
+	{Key: "dlc", Label: "DLC"},
+	{Key: "check", Label: "File check", Sort: "check", Shown: true},
+	{Key: "publisher", Label: "Publisher"},
+	{Key: "release", Label: "Release date", Sort: "release_date"},
+}
+
 var funcMap = template.FuncMap{
+	"tableColumns": func() []TableColumn { return tableColumns },
 	// the program has the zstd library in C: several threads on each NSZ
 	"nativeZstd": func() bool { return switchfs.NativeZstd },
 	// mul multiplies, e.g. megabytes into bytes for formatSize

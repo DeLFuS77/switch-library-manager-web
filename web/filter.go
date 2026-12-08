@@ -150,7 +150,7 @@ const recentDays = 30
 
 var (
 	allowedPerPage = map[int]struct{}{12: {}, 24: {}, 48: {}, 96: {}}
-	allowedSortBy  = map[string]struct{}{"added": {}, "favorite": {}, "id": {}, "latest_update_date": {}, "missing": {}, "name": {}, "region": {}, "release_date": {}, "size": {}, "type": {}, "duration": {}, "score": {}, "folder": {}, SORT_PLAYED: {}, SORT_PLAYED_RECENT: {}}
+	allowedSortBy  = map[string]struct{}{"added": {}, "favorite": {}, "id": {}, "latest_update_date": {}, "missing": {}, "name": {}, "region": {}, "release_date": {}, "size": {}, "type": {}, "duration": {}, "score": {}, "folder": {}, "check": {}, SORT_PLAYED: {}, SORT_PLAYED_RECENT: {}}
 	allowedStatus  = map[string]struct{}{"": {}, STATUS_UPDATE: {}, STATUS_DLC: {}, STATUS_COMPLETE: {}, userdata.STATUS_WANTED: {}}
 	allowedKind    = map[string]struct{}{"": {}, KIND_GAME: {}, KIND_DEMO: {}}
 	allowedConsole = map[string]struct{}{"": {}, CONSOLE_SWITCH: {}, CONSOLE_SWITCH2: {}, CONSOLE_ALL: {}}
@@ -644,6 +644,25 @@ func sortItems(filter *TitleItemFilter, items []TitleItem) error {
 		sort.Sort(TitleItemByName(unknown))
 		copy(items, append(known, unknown...))
 		return nil
+	case "check":
+		// the games not in the library, which nothing checked, go last in both orders
+		known := items[:0:0]
+		unknown := []TitleItem{}
+		for _, item := range items {
+			if !item.Missing && !item.NoFile {
+				known = append(known, item)
+			} else {
+				unknown = append(unknown, item)
+			}
+		}
+		var sorter sort.Interface = TitleItemByCheck(known)
+		if filter.SortOrder == "desc" {
+			sorter = sort.Reverse(sorter)
+		}
+		sort.Sort(sorter)
+		sort.Sort(TitleItemByName(unknown))
+		copy(items, append(known, unknown...))
+		return nil
 	case "duration", "score":
 		// the games without a time or a score go last in both orders
 		known := items[:0:0]
@@ -897,4 +916,17 @@ func regionTakes(chosen string, region string, others []string) bool {
 		}
 	}
 	return false
+}
+
+// TitleItemByCheck orders the games by what the file checks found of them (see checkRank), then
+// by name.
+type TitleItemByCheck []TitleItem
+
+func (a TitleItemByCheck) Len() int      { return len(a) }
+func (a TitleItemByCheck) Swap(i, j int) { a[i], a[j] = a[j], a[i] }
+func (a TitleItemByCheck) Less(i, j int) bool {
+	if a[i].checkRank() == a[j].checkRank() {
+		return lessName(a[i], a[j])
+	}
+	return a[i].checkRank() < a[j].checkRank()
 }

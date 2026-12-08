@@ -71,3 +71,87 @@
 {{- define "regionFlags"}}
 {{- if showRegion .}}<span class="card-region"><span class="d-inline-flex gap-1"><span class="fi fi-{{.Region | toLower}}" title="{{.Region}}"><span class="visually-hidden">{{.Region}}</span></span>{{range .OtherFlags}}<span class="fi fi-{{. | toLower}}" title="{{.}}"><span class="visually-hidden">{{.}}</span></span>{{end}}{{range .MissingFlags}}<span class="fi fi-{{. | toLower}} flag-missing" title="{{.}}: {{t "Not in your library"}}"><span class="visually-hidden">{{.}}: {{t "Not in your library"}}</span></span>{{end}}{{with .HiddenRegions}}<span class="badge flags-more" tabindex="0" aria-label="{{range $i, $r := .}}{{if $i}}, {{end}}{{$r}}{{end}}: {{t "Not in your library"}}">+{{len .}}<span class="flags-more-list" aria-hidden="true"><span class="flags-more-caption">{{t "Not in your library"}}</span><span class="flags-more-row">{{range .}}<span class="fi fi-{{. | toLower}} flag-missing" title="{{.}}"></span>{{end}}</span></span></span>{{end}}</span></span>{{end}}
 {{- end}}
+
+{{- /* the Library as a table (#240): one row per game, the columns chosen in the browser (see
+	initGameTable), sorted by its headers where the list can be sorted that way */}}
+{{- define "gameTable"}}
+			{{- $f := .Filter}}
+			<div class="game-table-view" data-game-table hidden>
+				<div class="game-table-tools">
+					<div class="dropdown">
+						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><span class="bi bi-layout-three-columns me-1" aria-hidden="true"></span>{{t "Columns"}}</button>
+						<div class="dropdown-menu dropdown-menu-end game-table-columns">
+							{{- range tableColumns}}
+							<label class="dropdown-item"><input class="form-check-input me-2" type="checkbox" data-table-column="{{.Key}}"{{if .Shown}} data-default{{end}}> {{t .Label}}</label>
+							{{- end}}
+							<div class="dropdown-divider"></div>
+							<button type="button" class="dropdown-item" data-table-columns-reset><span class="bi bi-arrow-counterclockwise me-2" aria-hidden="true"></span>{{t "Reset"}}</button>
+						</div>
+					</div>
+				</div>
+				<div class="game-table-wrap">
+					<table class="game-table">
+						<thead>
+							<tr>
+								{{- template "gameTableHead" (dict "Filter" $f "Col" "name" "Sort" "name" "Label" (t "Name"))}}
+								{{- range tableColumns}}{{template "gameTableHead" (dict "Filter" $f "Col" .Key "Sort" .Sort "Label" (t .Label))}}{{end}}
+							</tr>
+						</thead>
+						<tbody>
+							{{- range .TitleItems}}
+							<tr class="{{if .Missing}}is-missing{{end}}" data-href="/title/{{.Id}}.html">
+								<td data-col="name">
+									<div class="game-table-name">
+										<img src="{{if eq .ImageUrl ""}}/resources/static/noimage.png{{else}}{{thumb .ImageUrl}}{{end}}" alt="" loading="lazy" decoding="async">
+										<div class="min-w-0">
+											<a class="game-table-link" href="/title/{{.Id}}.html">{{.Name}}</a>
+											<div class="game-table-sub">{{if .IsSwitch2}}<span class="badge badge-switch2">Switch 2</span> {{end}}{{.Publisher}}</div>
+										</div>
+									</div>
+								</td>
+								<td data-col="id"><span class="font-monospace">{{.Id}}</span></td>
+								<td data-col="version">{{if .Version}}{{.Version}}{{else if .LocalUpdate}}v{{.LocalUpdate}}{{end}}</td>
+								<td data-col="region">{{if showRegion .}}{{template "regionFlags" .}}{{else if .Region}}<span class="card-region"><span class="fi fi-{{.Region | toLower}}" title="{{.Region}}"><span class="visually-hidden">{{.Region}}</span></span></span>{{end}}</td>
+								<td data-col="format">{{if and .Type (not .Missing)}}<span class="badge game-table-format">{{.Type}}</span>{{end}}</td>
+								<td data-col="size" class="text-end">{{if and .Size (not .Missing)}}{{formatSize .Size}}{{end}}</td>
+								<td data-col="status">
+									<div class="d-flex flex-wrap gap-1">
+									{{- if .Missing}}<span class="chip chip-muted"><span class="bi bi-cart" aria-hidden="true"></span>{{t "Not in your library"}}</span>
+									{{- else if .NoFile}}<span class="chip chip-own"><svg class="own-icon" aria-hidden="true"><use href="#own-on"></use></svg>{{t "I have it · no file"}}</span>
+									{{- else}}
+									{{- if .UpdateAvailable}}<span class="chip chip-warning"><span class="bi bi-arrow-up-circle" aria-hidden="true"></span>{{t "Update available"}}</span>{{end}}
+									{{- if gt .MissingDlcCount 0}}<span class="chip chip-info"><span class="bi bi-puzzle" aria-hidden="true"></span>{{t "%v DLC missing" .MissingDlcCount}}</span>{{end}}
+									{{- if and .Region (not .UpdateAvailable) (eq .MissingDlcCount 0) (not .VersionsUnknown)}}<span class="chip chip-success"><span class="bi bi-check-circle" aria-hidden="true"></span>{{t "Up to date"}}</span>{{end}}
+									{{- end}}
+									</div>
+								</td>
+								<td data-col="dlc" class="text-end">{{if and (gt .DlcTotal 0) (not .NoFile) (not .Missing)}}{{.DlcOwned}}/{{.DlcTotal}}{{end}}</td>
+								<td data-col="check">
+									{{- if not (or .Missing .NoFile)}}
+									{{- $c := .CheckState}}
+									{{- if eq $c "corrupted"}}<span class="chip chip-danger"><span class="bi bi-x-circle" aria-hidden="true"></span>{{t "Corrupted"}}</span>
+									{{- else if eq $c "modified"}}<span class="chip chip-warning"><span class="bi bi-patch-exclamation" aria-hidden="true"></span>{{t "Modified"}}</span>
+									{{- else if eq $c "unchecked"}}<span class="chip chip-muted">{{t "Not checked"}}</span>
+									{{- else}}<span class="chip chip-success"><span class="bi bi-shield-check" aria-hidden="true"></span>{{t "Checked"}}</span>{{end}}
+									{{- end}}
+								</td>
+								<td data-col="publisher">{{.Publisher}}</td>
+								<td data-col="release">{{if not .ReleaseDate.IsZero}}{{.ReleaseDate | formatTime}}{{end}}</td>
+							</tr>
+							{{- end}}
+						</tbody>
+					</table>
+				</div>
+			</div>
+{{- end}}
+
+{{- /* a header of the table of the Library: a link that sorts the list by it, the other way when
+	it is sorted by it already */}}
+{{- define "gameTableHead"}}
+{{- $sorted := and .Sort (eq .Filter.SortBy .Sort)}}
+{{- $next := "asc"}}{{if and $sorted (eq .Filter.SortOrder "asc")}}{{$next = "desc"}}{{end}}
+<th scope="col" data-col="{{.Col}}"{{if $sorted}} aria-sort="{{if eq .Filter.SortOrder "asc"}}ascending{{else}}descending{{end}}"{{end}}>
+	{{- if .Sort}}<a class="game-table-sort{{if $sorted}} is-sorted{{end}}" href="{{filterUrl .Filter "sort_by" .Sort "sort_order" $next}}">{{.Label}}<span class="bi {{if not $sorted}}bi-arrow-down-up{{else if eq .Filter.SortOrder "asc"}}bi-sort-up-alt{{else}}bi-sort-down{{end}}" aria-hidden="true"></span></a>
+	{{- else}}{{.Label}}{{end -}}
+</th>
+{{- end}}

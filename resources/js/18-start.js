@@ -43,6 +43,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	initSdPlanner();
 	initIgnoreTypes();
 	initViewToggle();
+	initGameTable();
 	initTaskView();
 	initVerifyLevel();
 	initTaskSections();

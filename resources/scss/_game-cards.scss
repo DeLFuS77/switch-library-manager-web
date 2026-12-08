@@ -579,3 +579,175 @@
 		line-height: 1;
 	}
 }
+
+// ---------------------------------------------------------------------------------------
+// The Library as a table (#240): one row per game, the columns chosen in the browser
+// ---------------------------------------------------------------------------------------
+.game-table-tools {
+	display: flex;
+	justify-content: flex-end;
+	margin-bottom: .5rem;
+}
+
+.game-table-columns {
+	min-width: 13rem;
+
+	.dropdown-item {
+		display: flex;
+		align-items: center;
+		cursor: pointer;
+	}
+
+	.form-check-input {
+		margin-top: 0;
+	}
+}
+
+.game-table-wrap {
+	overflow-x: auto;
+	border: 1px solid var(--slm-border);
+	border-radius: var(--bs-border-radius-xl);
+	background: var(--slm-surface);
+	box-shadow: var(--slm-shadow);
+}
+
+.game-table {
+	width: 100%;
+	margin: 0;
+	border-collapse: separate;
+	border-spacing: 0;
+	font-size: var(--slm-text-sm);
+
+	th,
+	td {
+		padding: .5rem .75rem;
+		border-bottom: 1px solid var(--slm-border);
+		vertical-align: middle;
+		white-space: nowrap;
+	}
+
+	tbody tr:last-child td {
+		border-bottom: 0;
+	}
+
+	th {
+		position: sticky;
+		top: 0;
+		z-index: 2;
+		background: var(--slm-surface-raised);
+		color: var(--bs-secondary-color);
+		font-size: var(--slm-text-xs);
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: .03em;
+	}
+
+	// the name stays in sight when the table slides sideways, on a phone
+	[data-col="name"] {
+		position: sticky;
+		left: 0;
+		z-index: 1;
+		min-width: 15rem;
+		max-width: 24rem;
+		background: var(--slm-surface);
+		white-space: normal;
+	}
+
+	th[data-col="name"] {
+		z-index: 3;
+		background: var(--slm-surface-raised);
+	}
+
+	tbody tr {
+		cursor: pointer;
+		transition: background-color .12s;
+
+		&:hover td {
+			background: var(--slm-surface-muted);
+		}
+	}
+
+	tr.is-missing td {
+		color: var(--bs-secondary-color);
+
+		img {
+			opacity: .45;
+			filter: grayscale(1);
+		}
+	}
+
+	.chip {
+		white-space: nowrap;
+	}
+
+	// a column taken away in the menu Columns
+	@each $column in id, version, region, format, size, status, dlc, check, publisher, release {
+		&.hide-#{$column} [data-col="#{$column}"] {
+			display: none;
+		}
+	}
+}
+
+.game-table-sort {
+	display: inline-flex;
+	align-items: center;
+	gap: .35rem;
+	color: inherit;
+	text-decoration: none;
+
+	.bi {
+		opacity: .45;
+	}
+
+	&:hover,
+	&.is-sorted {
+		color: var(--bs-body-color);
+
+		.bi {
+			opacity: 1;
+		}
+	}
+}
+
+.game-table-name {
+	display: flex;
+	align-items: center;
+	gap: .65rem;
+
+	img {
+		flex: 0 0 auto;
+		width: 2.4rem;
+		height: 2.4rem;
+		border-radius: var(--bs-border-radius);
+		object-fit: cover;
+		background: var(--slm-surface-muted);
+	}
+}
+
+.game-table-link {
+	color: var(--bs-body-color);
+	font-weight: 600;
+	text-decoration: none;
+
+	&:hover,
+	&:focus-visible {
+		text-decoration: underline;
+	}
+}
+
+.game-table-sub {
+	color: var(--bs-secondary-color);
+	font-size: var(--slm-text-xs);
+}
+
+.game-table-format {
+	background: var(--slm-surface-muted);
+	color: var(--bs-body-color);
+	font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.game-table tbody tr {
+		transition: none;
+	}
+}
