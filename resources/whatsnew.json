@@ -1,4 +1,61 @@
 {
+  "2.0.48": {
+    "en": [
+      "The Library can show the games as a table, with columns to choose and sort by; a game with updates or DLC opens them in rows of their own.",
+      "The filters take several choices at once, and each file in Issues links to its game.",
+      "The CSV and JSON exports add the console, format and file check; a click on the folder of a file copies its path."
+    ],
+    "es": [
+      "La Biblioteca puede mostrar los juegos como una tabla, con columnas a elegir y ordenar; un juego con actualizaciones o DLC los despliega en filas propias.",
+      "Los filtros admiten varias opciones a la vez, y cada archivo de Problemas enlaza a su juego.",
+      "Las exportaciones CSV y JSON añaden la consola, el formato y la revisión de archivos; al pulsar la carpeta de un archivo se copia su ruta."
+    ],
+    "de": [
+      "Die Bibliothek kann die Spiele als Tabelle zeigen, mit wählbaren und sortierbaren Spalten; ein Spiel mit Updates oder DLC klappt sie in eigene Zeilen auf.",
+      "Die Filter nehmen mehrere Werte zugleich, und jede Datei unter Probleme führt zu ihrem Spiel.",
+      "Die Exporte als CSV und JSON enthalten Konsole, Format und Dateiprüfung; ein Klick auf den Ordner einer Datei kopiert ihren Pfad."
+    ],
+    "fr": [
+      "La Bibliothèque peut afficher les jeux en tableau, avec des colonnes à choisir et à trier ; un jeu avec des mises à jour ou des DLC les déplie sur leurs propres lignes.",
+      "Les filtres acceptent plusieurs choix à la fois, et chaque fichier des Problèmes mène à son jeu.",
+      "Les exports CSV et JSON ajoutent la console, le format et la vérification des fichiers ; un clic sur le dossier d'un fichier copie son chemin."
+    ],
+    "it": [
+      "La Libreria può mostrare i giochi come tabella, con colonne da scegliere e ordinare; un gioco con aggiornamenti o DLC li apre in righe proprie.",
+      "I filtri accettano più scelte insieme, e ogni file in Problemi porta al suo gioco.",
+      "Le esportazioni CSV e JSON aggiungono console, formato e controllo dei file; un clic sulla cartella di un file ne copia il percorso."
+    ],
+    "pt": [
+      "A Biblioteca pode mostrar os jogos como uma tabela, com colunas a escolher e ordenar; um jogo com atualizações ou DLC abre-os em linhas próprias.",
+      "Os filtros aceitam várias opções ao mesmo tempo, e cada arquivo em Problemas leva ao seu jogo.",
+      "As exportações CSV e JSON incluem a consola, o formato e a verificação de arquivos; um clique na pasta de um arquivo copia o seu caminho."
+    ],
+    "nl": [
+      "De Bibliotheek kan de games als tabel tonen, met kolommen om te kiezen en op te sorteren; een game met updates of DLC klapt ze open in eigen rijen.",
+      "De filters nemen meerdere keuzes tegelijk, en elk bestand bij Problemen linkt naar zijn game.",
+      "De CSV- en JSON-export bevatten nu console, formaat en bestandscontrole; een klik op de map van een bestand kopieert het pad."
+    ],
+    "ru": [
+      "Библиотека может показывать игры таблицей со столбцами, которые можно выбирать и сортировать; игра с обновлениями или DLC раскрывает их в отдельных строках.",
+      "Фильтры принимают несколько значений сразу, а каждый файл в «Проблемах» ведёт к своей игре.",
+      "Экспорт в CSV и JSON добавляет консоль, формат и проверку файлов; щелчок по папке файла копирует его путь."
+    ],
+    "ja": [
+      "ライブラリーでゲームを表で表示できるようになりました。列は選択・並べ替えでき、更新データや DLC のあるゲームはそれぞれを行に展開できます。",
+      "フィルターで複数の項目を同時に選べるようになり、「問題」の各ファイルからそのゲームへ移動できます。",
+      "CSV と JSON のエクスポートにコンソール、形式、ファイルチェックが加わりました。ファイルのフォルダーをクリックするとパスをコピーします。"
+    ],
+    "ko": [
+      "라이브러리에서 게임을 표로 볼 수 있으며, 열을 고르고 정렬할 수 있습니다. 업데이트나 DLC가 있는 게임은 각각을 행으로 펼칩니다.",
+      "필터에서 여러 항목을 한 번에 고를 수 있고, 문제 페이지의 각 파일은 해당 게임으로 연결됩니다.",
+      "CSV와 JSON 내보내기에 콘솔, 형식, 파일 검사가 추가되었습니다. 파일의 폴더를 누르면 경로가 복사됩니다."
+    ],
+    "zh": [
+      "游戏库可以以表格显示游戏，列可选择和排序；带更新或 DLC 的游戏可将其展开为单独的行。",
+      "筛选器可同时选择多个选项，“问题”中的每个文件都链接到其游戏。",
+      "CSV 和 JSON 导出新增主机、格式和文件检查；点击文件的文件夹即可复制其路径。"
+    ]
+  },
   "2.0.47": {
     "en": [
       "In a file with several titles, a modified DLC no longer marks its game and update as modified too."
