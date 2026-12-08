@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.48
+  <Changes>### 2.0.49
+- A No region choice in the Region filter
+### 2.0.48
 - The Library as a table, several choices in the filters, more columns in the exports and copy the path of a file
 ### 2.0.47
 - A modified DLC in a file of several titles no longer marks its game and update
