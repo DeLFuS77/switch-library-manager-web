@@ -126,7 +126,7 @@
 						<div class="issue-reason" title="{{issue .Reason}}">{{shortPaths (issue .Reason)}}</div>
 						{{- end}}
 						<div class="item-meta">
-							{{- $issueFile := .File}}{{- with fileDir .File}}<button type="button" class="copy-inline font-monospace text-break text-start" data-copy="{{$issueFile}}" title="{{t "Copy path"}}" aria-label="{{t "Copy path"}}: {{$issueFile}}"><span class="bi bi-folder2" aria-hidden="true"></span><span>{{.}}</span><span class="bi bi-clipboard copy-icon" aria-hidden="true"></span><span class="bi bi-check-lg copied-icon" aria-hidden="true"></span></button>{{end}}
+							{{- $issueFile := .File}}{{- with fileDir .File}}<button type="button" class="copy-inline copy-path" data-copy="{{$issueFile}}" title="{{t "Copy path"}}" aria-label="{{t "Copy path"}}: {{$issueFile}}"><span class="bi bi-folder2" aria-hidden="true"></span><span>{{.}}</span><span class="bi bi-clipboard copy-icon" aria-hidden="true"></span><span class="bi bi-check-lg copied-icon" aria-hidden="true"></span></button>{{end}}
 							{{- if ge .Size 0}}<span class="issue-size">{{formatSize .Size}}</span>{{end}}
 						</div>
 						{{- with .GamesInFile}}<div class="small text-body-secondary mt-1"><span class="bi bi-collection me-1" aria-hidden="true"></span>{{t "This file holds %v games: %v" (len .) (join . ", ")}}</div>{{end}}

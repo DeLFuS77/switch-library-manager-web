@@ -31,29 +31,29 @@ type ExportDlc struct {
 }
 
 type ExportTitle struct {
-	Id             string       `json:"id"`
-	Name           string       `json:"name"`
-	Publisher      string       `json:"publisher,omitempty"`
-	Region         string       `json:"region,omitempty"`
-	ReleaseDate    string       `json:"releaseDate,omitempty"`
-	Version        string       `json:"version,omitempty"`
-	LocalUpdate    int          `json:"localUpdate"`
-	LatestUpdate   int          `json:"latestUpdate"`
-	UpdateMissing  bool         `json:"updateMissing"`
-	UpdatesIgnored bool         `json:"updatesIgnored,omitempty"`
-	DlcOwned       int          `json:"dlcOwned"`
-	DlcMissing     int          `json:"dlcMissing"`
-	Size           int64        `json:"size"`
+	Id             string `json:"id"`
+	Name           string `json:"name"`
+	Publisher      string `json:"publisher,omitempty"`
+	Region         string `json:"region,omitempty"`
+	ReleaseDate    string `json:"releaseDate,omitempty"`
+	Version        string `json:"version,omitempty"`
+	LocalUpdate    int    `json:"localUpdate"`
+	LatestUpdate   int    `json:"latestUpdate"`
+	UpdateMissing  bool   `json:"updateMissing"`
+	UpdatesIgnored bool   `json:"updatesIgnored,omitempty"`
+	DlcOwned       int    `json:"dlcOwned"`
+	DlcMissing     int    `json:"dlcMissing"`
+	Size           int64  `json:"size"`
 	// the console of the game ("Switch" or "Switch 2"), the format of its file (NSP, NSZ, XCI,
 	// XCZ, NUP, NX...), whether that file holds more titles than the game (its update or DLC, or
 	// other games), and what the checks of the files found of all its titles: "Corrupted",
 	// "Modified", "Unchecked" or "OK" (#244)
-	Console      string `json:"console"`
-	Format       string `json:"format,omitempty"`
-	MultiContent bool   `json:"multiContent"`
-	FileCheck    string `json:"fileCheck"`
-	Files          []ExportFile `json:"files"`
-	Dlc            []ExportDlc  `json:"dlc"`
+	Console      string       `json:"console"`
+	Format       string       `json:"format,omitempty"`
+	MultiContent bool         `json:"multiContent"`
+	FileCheck    string       `json:"fileCheck"`
+	Files        []ExportFile `json:"files"`
+	Dlc          []ExportDlc  `json:"dlc"`
 }
 
 func exportFile(file *TitleFile) *ExportFile {

@@ -224,8 +224,9 @@ func TestLibraryCheckFilter(t *testing.T) {
 	request = request.WithContext(context.WithValue(request.Context(), principalKey{}, &Principal{Name: "bob", Role: ROLE_ADMIN}))
 	web.router.ServeHTTP(recorder, request)
 	body := recorder.Body.String()
-	if recorder.Code != http.StatusOK || !strings.Contains(body, "File check") || !strings.Contains(body, "check=corrupted") ||
-		!strings.Contains(body, `<a class="filter-choice active" href="?check=modified`) || !strings.Contains(body, "Not checked") {
+	// a choice adds its check to the one chosen, which a click takes away (#242)
+	if recorder.Code != http.StatusOK || !strings.Contains(body, "File check") || !strings.Contains(body, "check=modified%7Ccorrupted") ||
+		!strings.Contains(body, `<a class="filter-choice active" href="?`) || !strings.Contains(body, `aria-current="true"`) || !strings.Contains(body, "Not checked") {
 		t.Fatalf("the group of the filter: %d\n%s", recorder.Code, body)
 	}
 

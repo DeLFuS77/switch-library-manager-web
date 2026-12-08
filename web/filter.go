@@ -207,12 +207,14 @@ func (f *TitleItemFilter) Normalize() {
 		f.Status = ""
 	}
 	// the format is compared with the formats of the library, anything else matches nothing
-	f.Format = strings.ToUpper(strings.TrimSpace(f.Format))
-	if len(f.Format) > 16 {
-		f.Format = ""
-	}
+	f.Format = joinChoices(f.Format, func(format string) string {
+		if format = strings.ToUpper(format); len(format) > 16 {
+			return ""
+		}
+		return format
+	})
 	f.Emulators = cleanEmulators(f.Emulators)
-	f.Check = cleanCheck(f.Check)
+	f.Check = joinChoices(f.Check, cleanCheck)
 	if _, ok := allowedKind[f.Kind]; !ok {
 		f.Kind = ""
 	}
@@ -226,9 +228,12 @@ func (f *TitleItemFilter) Normalize() {
 	if f.WithMissing != "0" {
 		f.WithMissing = ""
 	}
-	if !knownGenreSet[f.Genre] {
-		f.Genre = ""
-	}
+	f.Genre = joinChoices(f.Genre, func(genre string) string {
+		if !knownGenreSet[genre] {
+			return ""
+		}
+		return genre
+	})
 	f.Publisher = cleanPublisher(f.Publisher)
 	if f.Players != "1" && f.Players != "2" && f.Players != "4" {
 		f.Players = ""
@@ -236,21 +241,30 @@ func (f *TitleItemFilter) Normalize() {
 	if f.Score != "70" && f.Score != "80" && f.Score != "90" {
 		f.Score = ""
 	}
-	f.GameLanguage = strings.ToLower(strings.TrimSpace(f.GameLanguage))
-	if _, ok := gameLanguageNames[f.GameLanguage]; !ok {
-		f.GameLanguage = ""
-	}
-	if _, ok := userdata.PlayStateLooks[f.Play]; !ok && f.Play != "none" {
-		f.Play = ""
-	}
-	f.Region = strings.ToUpper(strings.TrimSpace(f.Region))
-	if !regionPattern.MatchString(f.Region) {
-		f.Region = ""
-	}
-	f.Folder = strings.ToLower(strings.TrimSpace(f.Folder))
-	if !folderIdPattern.MatchString(f.Folder) {
-		f.Folder = ""
-	}
+	f.GameLanguage = joinChoices(f.GameLanguage, func(language string) string {
+		if _, ok := gameLanguageNames[strings.ToLower(language)]; !ok {
+			return ""
+		}
+		return strings.ToLower(language)
+	})
+	f.Play = joinChoices(f.Play, func(play string) string {
+		if _, ok := userdata.PlayStateLooks[play]; !ok && play != "none" {
+			return ""
+		}
+		return play
+	})
+	f.Region = joinChoices(f.Region, func(region string) string {
+		if region = strings.ToUpper(region); !regionPattern.MatchString(region) {
+			return ""
+		}
+		return region
+	})
+	f.Folder = joinChoices(f.Folder, func(folder string) string {
+		if folder = strings.ToLower(folder); !folderIdPattern.MatchString(folder) {
+			return ""
+		}
+		return folder
+	})
 	if f.List != CATALOGUE_MISSING {
 		f.List = ""
 	}
@@ -744,4 +758,143 @@ func (f *TitleItemFilter) PublisherToggled(name string) string {
 		chosen = append(chosen, name)
 	}
 	return cleanPublisher(strings.Join(chosen, publisherSeparator))
+}
+
+// choiceSeparator joins the values chosen together in a filter that takes several, as the
+// publishers do (#214): genres, regions, languages, formats, file checks, folders and how the games
+// go (#242). None of their values has it.
+const choiceSeparator = "|"
+
+// maxChoices is the most values a filter takes at once.
+const maxChoices = 50
+
+// splitChoices is the values of a filter that takes several, each one cleaned by clean (which
+// gives "" for a value it does not take), without repeats.
+func splitChoices(value string, clean func(string) string) []string {
+	chosen := []string{}
+	seen := map[string]bool{}
+	for _, part := range strings.Split(value, choiceSeparator) {
+		part = clean(strings.TrimSpace(part))
+		key := strings.ToLower(part)
+		if part == "" || seen[key] || len(chosen) == maxChoices {
+			continue
+		}
+		seen[key] = true
+		chosen = append(chosen, part)
+	}
+	return chosen
+}
+
+// joinChoices is the values of a filter that takes several, cleaned (see splitChoices), as the
+// filter keeps them.
+func joinChoices(value string, clean func(string) string) string {
+	return strings.Join(splitChoices(value, clean), choiceSeparator)
+}
+
+// choices is the values chosen in a filter that takes several, as it keeps them.
+func choices(chosen string) []string {
+	if chosen == "" {
+		return nil
+	}
+	return strings.Split(chosen, choiceSeparator)
+}
+
+// hasChoice reports whether a value is one of the values chosen in a filter.
+func hasChoice(chosen string, value string) bool {
+	for _, choice := range choices(chosen) {
+		if strings.EqualFold(choice, value) {
+			return true
+		}
+	}
+	return false
+}
+
+// choiceTakes reports whether a filter that takes several values takes a game with that value:
+// when nothing is chosen, or the value is one of those chosen.
+func choiceTakes(chosen string, value string) bool {
+	return chosen == "" || hasChoice(chosen, value)
+}
+
+// choiceTakesAny reports whether a filter that takes several values takes a game with those
+// values (its genres, its languages): when nothing is chosen, or one of them is chosen.
+func choiceTakesAny(chosen string, values []string) bool {
+	if chosen == "" {
+		return true
+	}
+	for _, value := range values {
+		if hasChoice(chosen, value) {
+			return true
+		}
+	}
+	return false
+}
+
+// toggledChoice is the values of a filter with a value added, or taken away when it was chosen:
+// what a click on that value leaves.
+func toggledChoice(chosen string, value string) string {
+	kept := []string{}
+	found := false
+	for _, choice := range choices(chosen) {
+		if strings.EqualFold(choice, value) {
+			found = true
+			continue
+		}
+		kept = append(kept, choice)
+	}
+	if !found && len(kept) < maxChoices {
+		kept = append(kept, value)
+	}
+	return strings.Join(kept, choiceSeparator)
+}
+
+// choiceField is the value of the filter of a parameter that takes several values ("" for the
+// others).
+func (f *TitleItemFilter) choiceField(param string) string {
+	switch param {
+	case "genre":
+		return f.Genre
+	case "region":
+		return f.Region
+	case "languages":
+		return f.GameLanguage
+	case "format":
+		return f.Format
+	case "check":
+		return f.Check
+	case "folder":
+		return f.Folder
+	case "play":
+		return f.Play
+	}
+	return ""
+}
+
+// Chosen reports whether a value is chosen in the filter of a parameter (genre, region...).
+func (f *TitleItemFilter) Chosen(param string, value string) bool {
+	return hasChoice(f.choiceField(param), value)
+}
+
+// Toggled is the values of the filter of a parameter with a value added, or taken away when it
+// was chosen: what a click on that value leaves.
+func (f *TitleItemFilter) Toggled(param string, value string) string {
+	return toggledChoice(f.choiceField(param), value)
+}
+
+// Choices is the values chosen in the filter of a parameter, one by one.
+func (f *TitleItemFilter) Choices(param string) []string {
+	return choices(f.choiceField(param))
+}
+
+// regionTakes reports whether the regions chosen take a game of a region, with copies of other
+// regions (their codes, see regionCode): when none is chosen, or the game or a copy is of one.
+func regionTakes(chosen string, region string, others []string) bool {
+	if chosen == "" {
+		return true
+	}
+	for _, choice := range choices(chosen) {
+		if strings.EqualFold(region, choice) || hasValue(others, regionCode(choice)) {
+			return true
+		}
+	}
+	return false
 }

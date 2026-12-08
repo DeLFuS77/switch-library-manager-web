@@ -41,15 +41,15 @@
 							{{- with $f.Collection}}<span class="catalogue-part">{{.}}</span>{{end}}
 							{{- with .OnConsole}}<span class="catalogue-part">{{.}}</span>{{end}}
 							{{- if eq $f.Kind "demo"}}<span class="catalogue-part">{{t "Demos only"}}</span>{{else if eq $f.Kind "game"}}<span class="catalogue-part">{{t "Games only"}}</span>{{end}}
-							{{- with $f.Region}}<span class="catalogue-part">{{.}}</span>{{end}}
-							{{- with $f.Format}}<span class="catalogue-part">{{.}}</span>{{end}}
-							{{- with $f.Emulators}}<span class="catalogue-part">{{if eq . "as_is"}}{{t "Emulators: as it is"}}{{else}}{{t "Emulators: decompress it first"}}{{end}}</span>{{end}}{{with $f.Check}}<span class="catalogue-part">{{if eq . "modified"}}{{t "Modified"}}{{else if eq . "corrupted"}}{{t "Corrupted"}}{{else}}{{t "Not checked"}}{{end}}</span>{{end}}{{with $.Folder}}<span class="catalogue-part"><span class="bi bi-folder2 me-1" aria-hidden="true"></span>{{.}}</span>{{end}}
-							{{- with $f.Genre}}<span class="catalogue-part">{{t .}}</span>{{end}}
+							{{- with $f.Choices "region"}}<span class="catalogue-part">{{join . ", "}}</span>{{end}}
+							{{- with $f.Choices "format"}}<span class="catalogue-part">{{join . ", "}}</span>{{end}}
+							{{- with $f.Emulators}}<span class="catalogue-part">{{if eq . "as_is"}}{{t "Emulators: as it is"}}{{else}}{{t "Emulators: decompress it first"}}{{end}}</span>{{end}}{{range $f.Choices "check"}}<span class="catalogue-part">{{if eq . "modified"}}{{t "Modified"}}{{else if eq . "corrupted"}}{{t "Corrupted"}}{{else}}{{t "Not checked"}}{{end}}</span>{{end}}{{with $.Folder}}<span class="catalogue-part"><span class="bi bi-folder2 me-1" aria-hidden="true"></span>{{.}}</span>{{end}}
+							{{- range $f.Choices "genre"}}<span class="catalogue-part">{{t .}}</span>{{end}}
 							{{- with $f.Players}}<span class="catalogue-part">{{if eq . "1"}}{{t "1 player"}}{{else if eq . "2"}}{{t "2 or more"}}{{else}}{{t "4 or more"}}{{end}}</span>{{end}}
-							{{- with $f.GameLanguage}}<span class="catalogue-part">{{t (gameLanguage .)}}</span>{{end}}
+							{{- range $f.Choices "languages"}}<span class="catalogue-part">{{t (gameLanguage .)}}</span>{{end}}
 							{{- with $f.Score}}<span class="catalogue-part">{{t "Score of %v or more" .}}</span>{{end}}
 							{{- if $f.Extra}}<span class="catalogue-part">{{if eq $f.Extra "recent"}}{{t "Added in the last 30 days"}}{{else if eq $f.Extra "no_cover"}}{{t "Without a cover"}}{{else if eq $f.Extra "favorites"}}{{t "Favorites only"}}{{else if eq $f.Extra "cheats"}}{{t "With cheats for my version"}}{{else if eq $f.Extra "cheats_other"}}{{t "With cheats for another version"}}{{else if eq $f.Extra "firmware"}}{{t "Need a newer firmware"}}{{else}}{{t "Not recognized"}}{{end}}</span>{{end}}
-							{{- with $f.Play}}<span class="catalogue-part">{{if eq . "none"}}{{t "Without a state"}}{{else}}{{t (playStateName .)}}{{end}}</span>{{end}}
+							{{- range $f.Choices "play"}}<span class="catalogue-part">{{if eq . "none"}}{{t "Without a state"}}{{else}}{{t (playStateName .)}}{{end}}</span>{{end}}
 							{{- ""}}<span class="catalogue-count">{{t "%v games" (num (len .Games))}} · {{formatTime .Date}}</span>
 						</p>
 					</header>
