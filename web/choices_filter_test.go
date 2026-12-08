@@ -86,3 +86,40 @@ func TestRegionFilterTakesSeveral(t *testing.T) {
 		t.Fatalf("the page: %d", page.Code)
 	}
 }
+
+// The games without a region have a choice of their own, last, that goes with the others (#239).
+func TestRegionFilterNoRegion(t *testing.T) {
+	web := newTestWeb(t)
+	web.embedFS = os.DirFS("..")
+	title := func(id string, name string, region string) *db.SwitchTitle {
+		return &db.SwitchTitle{Attributes: db.TitleAttributes{Id: id, Name: name, Region: region}}
+	}
+	web.state.set(&db.SwitchTitlesDB{TitlesMap: map[string]*db.SwitchTitle{
+		"0100000000010": title("0100000000010000", "Racing Party", "US"),
+		"0100000000020": title("0100000000020000", "Quiet Puzzle", "JP"),
+		"0100000000030": title("0100000000030000", "Puzzle Duo", ""),
+	}}, &db.LocalSwitchFilesDB{TitlesMap: map[string]*db.SwitchGameFiles{}, Skipped: map[db.ExtendedFileInfo]db.SkippedFile{}})
+
+	_, _, facets := web.getMissingGamesWithFacets(defaultFilter(), "en")
+	if strings.Join(facets.Regions, ",") != "JP,US,NONE" {
+		t.Fatalf("no region last: %v", facets.Regions)
+	}
+	filter := defaultFilter()
+	filter.Region = "none|us"
+	filter.Normalize()
+	if items, _, _ := web.getMissingGamesWithFacets(filter, "en"); len(items) != 2 {
+		t.Fatalf("no region with another: %+v", items)
+	}
+	if !regionTakes(REGION_NONE, "", nil) || regionTakes(REGION_NONE, "", []string{"EU"}) || regionTakes(REGION_NONE, "US", nil) {
+		t.Fatal("a game with a region, or a copy of one, is not without a region")
+	}
+
+	web.HandleMissing()
+	page := httptest.NewRecorder()
+	web.router.ServeHTTP(page, httptest.NewRequest("GET", "/missing.html?region=none", nil))
+	body := page.Body.String()
+	if page.Code != 200 || !strings.Contains(body, "Puzzle Duo") || strings.Contains(body, "Racing Party</") ||
+		!strings.Contains(body, "No region") || strings.Contains(body, "fi-none") {
+		t.Fatalf("the page: %d", page.Code)
+	}
+}

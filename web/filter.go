@@ -911,11 +911,36 @@ func regionTakes(chosen string, region string, others []string) bool {
 		return true
 	}
 	for _, choice := range choices(chosen) {
+		if choice == REGION_NONE && region == "" && len(others) == 0 {
+			return true
+		}
 		if strings.EqualFold(region, choice) || hasValue(others, regionCode(choice)) {
 			return true
 		}
 	}
 	return false
+}
+
+// REGION_NONE is the choice of the region filter for the games without a region, neither theirs
+// nor one of a copy (#239).
+const REGION_NONE = "NONE"
+
+// sortedRegions are the regions found, in order, with REGION_NONE last.
+func sortedRegions(found map[string]struct{}) []string {
+	regions := make([]string, 0, len(found))
+	none := false
+	for region := range found {
+		if region == REGION_NONE {
+			none = true
+			continue
+		}
+		regions = append(regions, region)
+	}
+	sort.Strings(regions)
+	if none {
+		regions = append(regions, REGION_NONE)
+	}
+	return regions
 }
 
 // TitleItemByCheck orders the games by what the file checks found of them (see checkRank), then

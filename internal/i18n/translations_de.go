@@ -1282,6 +1282,7 @@ func init() {
 		"Games only":           "Nur Spiele",
 		"Demos only":           "Nur Demos",
 		"All regions":          "Alle Regionen",
+		"No region":            "Ohne Region",
 		"Without a cover":      "Ohne Cover",
 		"Not recognized":       "Nicht erkannt",
 		"Games the titles database does not know":                                  "Spiele, die die Titeldatenbank nicht kennt",

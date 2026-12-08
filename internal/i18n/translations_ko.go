@@ -1197,6 +1197,7 @@ func init() {
 		"All formats":     "모든 형식",
 		"All genres":      "모든 장르",
 		"All regions":     "모든 지역",
+		"No region":       "지역 없음",
 		"All your games and DLC have their latest update.":               "모든 게임과 DLC가 최신 버전입니다.",
 		"Also delete duplicate files":                                    "중복 파일도 삭제",
 		"Copy of a duplicate to keep":                                    "중복 파일 보관 기준",

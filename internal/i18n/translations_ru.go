@@ -1197,6 +1197,7 @@ func init() {
 		"All formats":     "Все форматы",
 		"All genres":      "Все жанры",
 		"All regions":     "Все регионы",
+		"No region":       "Без региона",
 		"All your games and DLC have their latest update.":               "У всех ваших игр и DLC установлено последнее обновление.",
 		"Also delete duplicate files":                                    "Также удалять дубликаты",
 		"Copy of a duplicate to keep":                                    "Какую копию дубликата оставить",

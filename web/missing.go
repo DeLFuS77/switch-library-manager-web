@@ -6,7 +6,6 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/internal/userdata"
 	"github.com/dtrunk90/switch-library-manager-web/pagination"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
-	"sort"
 	"strings"
 	"time"
 )
@@ -74,8 +73,10 @@ func (web *Web) getMissingGamesWithFacets(filter *TitleItemFilter, lang string) 
 		}
 		if item.Region != "" {
 			regions[item.Region] = struct{}{}
+		} else {
+			regions[REGION_NONE] = struct{}{}
 		}
-		if !choiceTakes(filter.Region, item.Region) {
+		if !regionTakes(filter.Region, item.Region, nil) {
 			continue
 		}
 		if !once.takes(item) {
@@ -127,10 +128,7 @@ func (web *Web) getMissingGamesWithFacets(filter *TitleItemFilter, lang string) 
 		facets.All++
 		matched = append(matched, index)
 	}
-	for region := range regions {
-		facets.Regions = append(facets.Regions, region)
-	}
-	sort.Strings(facets.Regions)
+	facets.Regions = sortedRegions(regions)
 	facets.Genres = sortedCounts(genreCounts)
 	facets.Languages = sortedCounts(languageCounts)
 	facets.Publishers = sortedCounts(publisherCounts)

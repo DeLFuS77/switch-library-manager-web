@@ -20,6 +20,7 @@
 			</div>
 {{- end}}
 
+{{- define "regionChoice"}}{{if eq . "NONE"}}<span class="bi bi-globe" aria-hidden="true"></span> {{t "No region"}}{{else}}<span class="fi fi-{{. | toLower}}" aria-hidden="true"></span> {{.}}{{end}}{{end}}
 {{- define "filter"}}
 			<form class="toolbar{{if or (eq .Page "index") (eq .Page "missing")}} has-filters{{end}}" role="search">
 				<div class="toolbar-search">
@@ -262,7 +263,7 @@
 									<div class="filter-choices">
 										<a class="filter-choice{{if not $f.Region}} active{{end}}" href="{{filterUrl $f "region" ""}}">{{t "All regions"}}</a>
 										{{- range $i, $r := $fc.Regions}}{{if lt $i 8}}
-										<a class="filter-choice{{if $f.Chosen "region" $r}} active{{end}}" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" $r))}}"{{if $f.Chosen "region" $r}} aria-current="true"{{end}}><span class="fi fi-{{$r | toLower}}" aria-hidden="true"></span> {{$r}}</a>
+										<a class="filter-choice{{if $f.Chosen "region" $r}} active{{end}}" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" $r))}}"{{if $f.Chosen "region" $r}} aria-current="true"{{end}}>{{template "regionChoice" $r}}</a>
 										{{- end}}{{end}}
 									</div>
 									{{- if gt (len $fc.Regions) 8}}
@@ -270,7 +271,7 @@
 										<summary>{{t "Show %v more" (sub (len $fc.Regions) 8)}}<span class="bi bi-chevron-down" aria-hidden="true"></span></summary>
 										<div class="filter-choices">
 											{{- range $i, $r := $fc.Regions}}{{if ge $i 8}}
-											<a class="filter-choice{{if $f.Chosen "region" $r}} active{{end}}" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" $r))}}"{{if $f.Chosen "region" $r}} aria-current="true"{{end}}><span class="fi fi-{{$r | toLower}}" aria-hidden="true"></span> {{$r}}</a>
+											<a class="filter-choice{{if $f.Chosen "region" $r}} active{{end}}" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" $r))}}"{{if $f.Chosen "region" $r}} aria-current="true"{{end}}>{{template "regionChoice" $r}}</a>
 											{{- end}}{{end}}
 										</div>
 									</details>
@@ -399,7 +400,7 @@
 				{{- with $f.Collection}}<a class="active-filter" href="{{filterUrl $f "collection" ""}}"><span class="bi bi-bookmark" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- if $f.Kind}}<a class="active-filter" href="{{filterUrl $f "kind" ""}}"><span class="bi bi-controller" aria-hidden="true"></span>{{if eq $f.Kind "demo"}}{{t "Demos only"}}{{else}}{{t "Games only"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Console}}<a class="active-filter" href="{{filterUrl $f "console" "all"}}"><span class="bi bi-nintendo-switch" aria-hidden="true"></span>{{if eq . "switch2"}}Switch 2{{else}}Switch{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
-				{{- range $f.Choices "region"}}<a class="active-filter" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" .))}}"><span class="fi fi-{{. | toLower}}" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
+				{{- range $f.Choices "region"}}<a class="active-filter" href="{{filterUrl $f "region" (toLower ($f.Toggled "region" .))}}">{{if eq . "NONE"}}<span class="bi bi-globe" aria-hidden="true"></span>{{t "No region"}}{{else}}<span class="fi fi-{{. | toLower}}" aria-hidden="true"></span>{{.}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- range $f.Choices "folder"}}{{$id := .}}{{$name := t "Folder"}}{{range $.Folders}}{{if eq .Id $id}}{{$name = .Name}}{{end}}{{end}}<a class="active-filter" href="{{filterUrl $f "folder" ($f.Toggled "folder" $id)}}"><span class="bi bi-folder2" aria-hidden="true"></span>{{$name}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- range $f.Choices "format"}}<a class="active-filter" href="{{filterUrl $f "format" (toLower ($f.Toggled "format" .))}}"><span class="bi bi-file-earmark" aria-hidden="true"></span>{{.}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}
 				{{- with $f.Emulators}}<a class="active-filter" href="{{filterUrl $f "emulators" ""}}"><span class="bi bi-display" aria-hidden="true"></span>{{if eq . "as_is"}}{{t "Emulators: as it is"}}{{else}}{{t "Emulators: decompress it first"}}{{end}}<span class="bi bi-x" aria-label="{{t "Remove"}}"></span></a>{{end}}

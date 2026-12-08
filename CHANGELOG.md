@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- The Region filter has a "No region" choice for the games without one, and it goes with the other regions. Thanks to @iManu900809 for the idea (#239)
+
 ## 2.0.48
 
 ### New

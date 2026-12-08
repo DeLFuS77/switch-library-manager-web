@@ -1335,7 +1335,7 @@ func TestLibraryKindRegionAndExtraFilters(t *testing.T) {
 	web.state.set(switchDB, localDB)
 
 	_, _, facets := web.getLibraryWithFacets(defaultFilter(), "en")
-	if facets.Demos != 1 || facets.Games != 1 || facets.Unknown != 1 || facets.NoCover != 2 || len(facets.Regions) != 1 {
+	if facets.Demos != 1 || facets.Games != 1 || facets.Unknown != 1 || facets.NoCover != 2 || strings.Join(facets.Regions, ",") != "US,NONE" {
 		t.Fatalf("unexpected facets: %+v", facets)
 	}
 
@@ -1358,7 +1358,7 @@ func TestLibraryKindRegionAndExtraFilters(t *testing.T) {
 	filter = defaultFilter()
 	filter.Region = "us"
 	filter.Normalize()
-	if items, _, facets := web.getLibraryWithFacets(filter, "en"); len(items) != 1 || items[0].Region != "US" || len(facets.Regions) != 1 {
+	if items, _, facets := web.getLibraryWithFacets(filter, "en"); len(items) != 1 || items[0].Region != "US" || len(facets.Regions) != 2 {
 		t.Fatalf("region: %+v", items)
 	}
 
