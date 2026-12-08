@@ -138,7 +138,8 @@ func (web *Web) getExport() []ExportTitle {
 			title.Console = "Switch 2"
 		}
 		title.Format = exportFormat(local)
-		title.MultiContent = local.MultiContent || (detail.Base != nil && (len(detail.Base.AlsoHolds) > 0 || len(detail.Base.GamesInFile) > 1))
+		// a NUP or NX tells its parts instead of what else it holds (see nupParts)
+		title.MultiContent = local.MultiContent || (detail.Base != nil && (len(detail.Base.AlsoHolds) > 0 || len(detail.Base.Parts) > 1 || len(detail.Base.GamesInFile) > 1))
 		title.FileCheck = exportFileCheck(checks.game(local))
 
 		for _, file := range title.Files {

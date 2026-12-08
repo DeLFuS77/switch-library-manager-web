@@ -37,6 +37,9 @@ func TestFiltersTakeSeveral(t *testing.T) {
 	if !choiceTakesAny("Action|Puzzle", []string{"Racing", "Puzzle"}) || choiceTakesAny("Action", []string{"Puzzle"}) || !choiceTakesAny("", nil) {
 		t.Fatal("a game of any of the genres chosen is kept")
 	}
+	if query := cleanSmartQuery("region=us|eu&check=modified|corrupted&page=2"); !strings.Contains(query, "region=us%7Ceu") || !strings.Contains(query, "check=modified%7Ccorrupted") {
+		t.Fatalf("a smart collection keeps every value: %q", query)
+	}
 	single := defaultFilter()
 	single.Region = "us"
 	single.Genre = "Not a genre"
