@@ -315,8 +315,12 @@
 		animation-iteration-count: infinite !important;
 	}
 
+	// (longhands: the shorthand would also keep it running out of the window, see [data-offscreen])
 	.game-cover:has(img.is-loading) {
-		animation: slm-shimmer 3.6s linear infinite !important;
+		animation-name: slm-shimmer !important;
+		animation-duration: 3.6s !important;
+		animation-timing-function: linear !important;
+		animation-iteration-count: infinite !important;
 	}
 
 	// windows and notifications still fade in and out, without moving
@@ -325,6 +329,10 @@
 	.toast-note.fade {
 		transition-property: opacity !important;
 		transition-duration: .15s !important;
+	}
+
+	.modal.fade:where(:not(.show)) .modal-dialog {
+		transform: none;
 	}
 }
 

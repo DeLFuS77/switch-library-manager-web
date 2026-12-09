@@ -1081,7 +1081,8 @@
 }
 
 // the leading edge of a bar at work carries a small light in the blue of work, which breathes;
-// still with less motion. Inside the bar (which clips its stripes), half of it past the edge.
+// still with less motion. Inside the bar, which clips its stripes, its bright core just short
+// of the edge.
 // Not on the bars of unknown length (w-100), which have no edge to follow. --head-delay keeps
 // it breathing in step when Tasks draws the bar again.
 .progress-bar-animated:is(.is-work, .task-total-bar):not(.w-100) {
@@ -1092,13 +1093,12 @@
 		position: absolute;
 		z-index: 1;
 		top: 50%;
-		right: 0;
+		right: -.3rem;
 		width: 1.1rem;
 		height: 1.1rem;
 		margin-top: -.55rem;
 		border-radius: 50%;
-		background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(var(--slm-work-rgb), .6) 45%, transparent 70%);
-		transform: translateX(50%);
+		background: radial-gradient(circle, #fff 12%, rgba(255, 255, 255, .85) 25%, rgba(var(--slm-work-rgb), .6) 48%, transparent 70%);
 		pointer-events: none;
 	}
 }
@@ -1113,7 +1113,7 @@
 @keyframes slm-head-breathe {
 	50% {
 		opacity: .5;
-		transform: translateX(50%) scale(.8);
+		transform: scale(.8);
 	}
 }
 

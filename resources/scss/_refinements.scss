@@ -801,7 +801,9 @@ html {
 
 // a paused task, and one that has not moved for a while: its bars stand still
 .task-card.is-paused .progress-bar-animated,
-.task-card.is-stalled .progress-bar-animated {
+.task-card.is-stalled .progress-bar-animated,
+.task-card.is-paused .progress-bar-animated::before,
+.task-card.is-stalled .progress-bar-animated::before {
 	animation: none;
 }
 

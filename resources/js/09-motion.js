@@ -217,6 +217,11 @@ function countUpText(element, duration = 900) {
 		return;
 	}
 	const number = /\d+(?:([.,])(\d+))?/g;
+	// a screen reader reads the figure once, when it has stopped counting
+	const live = element.closest('[aria-live]');
+	if (live) {
+		live.setAttribute('aria-busy', 'true');
+	}
 	const start = performance.now();
 	const step = now => {
 		const progress = Math.min(1, (now - start) / duration);
@@ -232,9 +237,14 @@ function countUpText(element, duration = 900) {
 		}
 	};
 	requestAnimationFrame(step);
-	setTimeout(() => nodes.forEach(({ node, text }) => {
-		node.nodeValue = text;
-	}), duration + 100);
+	setTimeout(() => {
+		nodes.forEach(({ node, text }) => {
+			node.nodeValue = text;
+		});
+		if (live) {
+			live.removeAttribute('aria-busy');
+		}
+	}, duration + 100);
 }
 
 // The moment a long work ends well (Organize applied, a compression or a pack done): the card
