@@ -141,9 +141,38 @@ function initViewToggle() {
 
 	// the table is of the Library alone (#240): elsewhere the covers show
 	const table = document.querySelector('[data-game-table]');
+	// the Library has only the view the server was told of by the cookie slm-view, the table or
+	// the covers: the other one comes with a reload
+	const hasTable = !!document.querySelector('[data-view="table"]');
+	const elsewhere = document.querySelector('[data-view-elsewhere]');
+	const needsReload = view => !!elsewhere && (view === 'table') === (elsewhere.dataset.viewElsewhere === 'table');
+	const cookieSays = view => (view === 'table') === /(?:^|;\s*)slm-view=table(?:;|$)/.test(document.cookie);
+	const remember = view => {
+		try {
+			localStorage.setItem(VIEW_STORAGE_KEY, view);
+		} catch (e) {
+			// not remembered
+		}
+		if (hasTable) {
+			document.cookie = view === 'table' ? 'slm-view=table; path=/; max-age=31536000; SameSite=Lax' : 'slm-view=; path=/; max-age=0; SameSite=Lax';
+		}
+	};
+	// shows view, loading the page again when it is not on it (and the cookie could be set, so the
+	// page comes with it)
+	const show = view => {
+		if (needsReload(view) && cookieSays(view)) {
+			window.location.reload();
+			return;
+		}
+		apply(view);
+	};
 	const apply = view => {
 		if (view === 'table' && !table) {
 			view = 'cards';
+		}
+		// the table alone on the page, the cookie not kept by the browser
+		if (view !== 'table' && table && !document.querySelector('.game-grid')) {
+			view = 'table';
 		}
 		document.querySelectorAll('.game-grid').forEach(grid => {
 			grid.classList.toggle('is-compact', view === 'compact');
@@ -165,15 +194,15 @@ function initViewToggle() {
 	} catch (e) {
 		// storage may be blocked, the default view is used
 	}
-	apply(view);
+	// the view chosen before the page had only one of them: the cookie is set the first time
+	if (needsReload(view)) {
+		remember(view);
+	}
+	show(view);
 
 	buttons.forEach(button => button.addEventListener('click', () => {
-		apply(button.dataset.view);
-		try {
-			localStorage.setItem(VIEW_STORAGE_KEY, button.dataset.view);
-		} catch (e) {
-			// not remembered
-		}
+		remember(button.dataset.view);
+		show(button.dataset.view);
 	}));
 }
 

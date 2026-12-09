@@ -72,7 +72,7 @@ func TestPackTakesTheCompressedCopies(t *testing.T) {
 		info("Game [v65536].nsz"):   {ReasonCode: db.REASON_OLD_UPDATE},
 		info("Other game [v0].nsz"): {ReasonCode: db.REASON_DUPLICATE},
 	}
-	sources := packSources(local, skipped)
+	sources := packSources(local, duplicateCopies(skipped))
 	want := []string{"Game [v0].nsz", "Game [v131072].nsz", "DLC [v0].nsz"}
 	if len(sources) != len(want) {
 		t.Fatalf("sources: %v", sources)
@@ -85,7 +85,7 @@ func TestPackTakesTheCompressedCopies(t *testing.T) {
 	// only a duplicate of the same name: an old update or another game is never taken
 	delete(skipped, info("DLC [v0].nsz"))
 	skipped[info("DLC [v0].nsz")] = db.SkippedFile{ReasonCode: db.REASON_OLD_UPDATE}
-	if sources := packSources(local, skipped); sources[2] != filepath.Join("games", "DLC [v0].nsp") {
+	if sources := packSources(local, duplicateCopies(skipped)); sources[2] != filepath.Join("games", "DLC [v0].nsp") {
 		t.Fatalf("the DLC without a compressed copy: %v", sources)
 	}
 }

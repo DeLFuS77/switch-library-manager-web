@@ -158,7 +158,11 @@ type Web struct {
 	sameContents      sync.Map
 	sameContentsCount atomic.Int64
 	// the titles a file holds, by its path, size and time: read once for the duplicates
-	titlesHeld        sync.Map
+	titlesHeld sync.Map
+	// the compressed copies and the games of the library by path, for the packs (see packs.go)
+	packIndex packIndex
+	// how the files the pages of the games read are stored (see workswith.go)
+	storages          storageCache
 	timeToBeatRunning atomic.Bool
 	// the download of the screenshots for offline use going on (see offlineshots.go)
 	offlineShots offlineShots
@@ -191,6 +195,8 @@ type Web struct {
 	// the NUP files sent to nx2-flow on a Switch 2, and the address each user sends to
 	nx2flow        nx2flowSends
 	netInventories sync.Mutex
+	// the inventories of the consoles read, by their file (see readNetInventory)
+	netInventoryFiles netInventoryFiles
 	// the choices of the consoles for each game (see netprefs.go)
 	netPrefs sync.Mutex
 	// the reports the consoles send (see netreports.go)
@@ -393,6 +399,8 @@ type TitleItem struct {
 	sortKey     string
 	searchKey   string
 	searchWords []string
+	// the position of the item in its list while an order of it is made (see sortOrder)
+	position int32
 	// shown as a game of the library on the page of a series
 	InLibrary bool
 	// library: the game is marked as owned and has no file in the library (see owned.go), and the

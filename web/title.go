@@ -382,7 +382,7 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 		entries := archiveEntries(local)
 		detail.ArchiveFiles = len(entries)
 		detail.ArchiveSize = archiveSize(entries)
-		for _, file := range withCompressedCopies(packFiles(local), localDB.Skipped) {
+		for _, file := range withCompressedCopies(packFiles(local), web.duplicateCopies(localDB)) {
 			detail.PackFiles++
 			detail.PackSize += file.Size
 		}
@@ -655,7 +655,7 @@ func (web *Web) HandleTitle() {
 			http.NotFound(w, r)
 			return
 		}
-		readUnknownStorage(&detail)
+		web.readUnknownStorage(&detail)
 		data := TitlePageData{GlobalPageData: web.globalPageData("title"), Title: detail,
 			Collections: web.collections().Of(detail.Id), AllCollections: web.collections().Names(),
 			Favorite: web.favorites().Has(detail.Id), Saga: web.sameSaga(detail.Id, detail.Name, web.requestLanguage(r)),

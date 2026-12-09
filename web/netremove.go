@@ -188,5 +188,6 @@ func (web *Web) netInventoryDrop(keyId string, prefix string) error {
 	if _, err := os.Stat(web.netInventoryPath(keyId)); err != nil {
 		return err
 	}
+	defer web.netInventoryFiles.forget(web.netInventoryPath(keyId))
 	return durable.WriteFile(web.netInventoryPath(keyId), data)
 }

@@ -63,11 +63,11 @@ func (web *Web) getMissingGamesWithFacets(filter *TitleItemFilter, lang string) 
 	genreCounts := map[string]int{}
 	languageCounts := map[string]int{}
 	publisherCounts := map[string]int{}
-	matched := make([]int, 0, len(all))
+	matched := make([]int, 0, all.Len())
 	once := web.newMissingOnce()
 	filter.searchIn(all)
-	for index := range all {
-		item := &all[index]
+	for index := 0; index < all.Len(); index++ {
+		item := all.At(index)
 		if (filter.Status == userdata.STATUS_WANTED && !item.Wished) || !filter.MatchesItem(item) {
 			continue
 		}
@@ -137,7 +137,7 @@ func (web *Web) getMissingGamesWithFacets(filter *TitleItemFilter, lang string) 
 	p := pagination.Calculate(filter.Page, filter.PerPage, len(matched))
 	items := make([]TitleItem, 0, p.End-p.Start)
 	for _, index := range matched[p.Start:p.End] {
-		item := all[index]
+		item := *all.At(index)
 		// one card of all the regions of the game, as in the Library
 		if once != nil {
 			item.MissingFlags = missingRegions(item, once.byName)

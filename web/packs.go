@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/diskfree"
@@ -81,18 +82,28 @@ func gameFiles(local *db.SwitchGameFiles) []db.ExtendedFileInfo {
 	return result
 }
 
-// withCompressedCopies swaps each NSP or XCI of a pack for its compressed copy, the NSZ or XCZ
-// of the same name the library holds as its duplicate: the copy was checked when it was made,
-// and the pack is compressed too, half the size, instead of all the separate NSP added up.
-func withCompressedCopies(files []db.ExtendedFileInfo, skipped map[db.ExtendedFileInfo]db.SkippedFile) []db.ExtendedFileInfo {
-	if files == nil {
-		return nil
-	}
-	copies := map[string]db.ExtendedFileInfo{}
+// compressedCopies are the compressed copies the library holds as duplicates, by their path,
+// for withCompressedCopies.
+type compressedCopies map[string]db.ExtendedFileInfo
+
+// duplicateCopies lists the duplicates of skipped by their path: made once for the whole library
+// rather than for each game, which took seconds on a library with thousands of duplicates.
+func duplicateCopies(skipped map[db.ExtendedFileInfo]db.SkippedFile) compressedCopies {
+	copies := compressedCopies{}
 	for file, reason := range skipped {
 		if reason.ReasonCode == db.REASON_DUPLICATE && !file.IsDir {
 			copies[filepath.Clean(filepath.Join(file.BaseFolder, file.FileName))] = file
 		}
+	}
+	return copies
+}
+
+// withCompressedCopies swaps each NSP or XCI of a pack for its compressed copy, the NSZ or XCZ
+// of the same name the library holds as its duplicate: the copy was checked when it was made,
+// and the pack is compressed too, half the size, instead of all the separate NSP added up.
+func withCompressedCopies(files []db.ExtendedFileInfo, copies compressedCopies) []db.ExtendedFileInfo {
+	if files == nil {
+		return nil
 	}
 	result := make([]db.ExtendedFileInfo, 0, len(files))
 	for _, file := range files {
@@ -107,9 +118,9 @@ func withCompressedCopies(files []db.ExtendedFileInfo, skipped map[db.ExtendedFi
 
 // packSources gives the paths of the files of the pack of the game, the compressed copies when
 // the library holds them (see withCompressedCopies).
-func packSources(local *db.SwitchGameFiles, skipped map[db.ExtendedFileInfo]db.SkippedFile) []string {
+func packSources(local *db.SwitchGameFiles, copies compressedCopies) []string {
 	sources := []string{}
-	for _, file := range withCompressedCopies(packFiles(local), skipped) {
+	for _, file := range withCompressedCopies(packFiles(local), copies) {
 		sources = append(sources, filepath.Join(file.BaseFolder, file.FileName))
 	}
 	if len(sources) == 0 {
@@ -171,8 +182,9 @@ func (web *Web) packedGames() []CompressCandidate {
 			return games
 		}
 		scanned := web.scannedPaths()
+		copies := web.duplicateCopies(localDB)
 		for _, local := range localDB.TitlesMap {
-			files := withCompressedCopies(packFiles(local), localDB.Skipped)
+			files := withCompressedCopies(packFiles(local), copies)
 			if files == nil || local.File.Metadata == nil {
 				continue
 			}
@@ -201,8 +213,9 @@ func (web *Web) packCandidates() []CompressCandidate {
 			return candidates
 		}
 		scanned := web.scannedPaths()
+		copies := web.duplicateCopies(localDB)
 		for _, local := range localDB.TitlesMap {
-			files := withCompressedCopies(packFiles(local), localDB.Skipped)
+			files := withCompressedCopies(packFiles(local), copies)
 			if files == nil || local.File.Metadata == nil {
 				continue
 			}
@@ -233,12 +246,42 @@ func (web *Web) packCandidates() []CompressCandidate {
 	}).([]CompressCandidate)
 }
 
-// skippedFiles are the files the library left aside (duplicates, old updates), or nil.
-func (web *Web) skippedFiles() map[db.ExtendedFileInfo]db.SkippedFile {
-	if _, localDB := web.state.get(); localDB != nil {
-		return localDB.Skipped
+// packIndex keeps, for one library, what the packs look up in it for each game: the
+// compressed copies of its duplicates and its games by the path of their base file. Made once
+// for each library, as "pack all" asks for every game and each look-up walked the whole library.
+type packIndex struct {
+	mutex   sync.Mutex
+	localDB *db.LocalSwitchFilesDB
+	skipped int
+	copies  compressedCopies
+	games   map[string]*db.SwitchGameFiles
+}
+
+// get gives the copies and the games of localDB, made again when the library is another one.
+func (l *packIndex) get(localDB *db.LocalSwitchFilesDB) (compressedCopies, map[string]*db.SwitchGameFiles) {
+	l.mutex.Lock()
+	defer l.mutex.Unlock()
+	if l.localDB != localDB || l.skipped != len(localDB.Skipped) {
+		l.localDB, l.skipped = localDB, len(localDB.Skipped)
+		l.copies = duplicateCopies(localDB.Skipped)
+		l.games = make(map[string]*db.SwitchGameFiles, len(localDB.TitlesMap))
+		for _, local := range localDB.TitlesMap {
+			if local.BaseExist && local.File.Metadata != nil {
+				l.games[filepath.Join(local.File.ExtendedInfo.BaseFolder, local.File.ExtendedInfo.FileName)] = local
+			}
+		}
 	}
-	return nil
+	return l.copies, l.games
+}
+
+// duplicateCopies are the compressed copies of the duplicates of the library (see
+// withCompressedCopies), or nil.
+func (web *Web) duplicateCopies(localDB *db.LocalSwitchFilesDB) compressedCopies {
+	if localDB == nil {
+		return nil
+	}
+	copies, _ := web.packIndex.get(localDB)
+	return copies
 }
 
 // packGame is the game of the library whose base file is at path, with its title ID.
@@ -247,17 +290,34 @@ func (web *Web) packGame(path string) (*db.SwitchGameFiles, string) {
 	if localDB == nil {
 		return nil, ""
 	}
+	_, games := web.packIndex.get(localDB)
 	// the library may still have the paths from before Organize moved the files, and path the
 	// new ones, or the other way round: both where the files are now
 	path = web.moves.resolve(path)
 	// the game compressed (or decompressed, converted) since, its original kept: the library may
 	// have the copy as the game now
-	for _, wanted := range []string{path, switchfs.CompressedPath(path), switchfs.DecompressedPath(path), switchfs.ConvertedPath(path)} {
-		for _, local := range localDB.TitlesMap {
-			if !local.BaseExist || local.File.Metadata == nil {
-				continue
+	wanted := []string{path, switchfs.CompressedPath(path), switchfs.DecompressedPath(path), switchfs.ConvertedPath(path)}
+	matches := func(local *db.SwitchGameFiles, want string) bool {
+		return local != nil && local.BaseExist && local.File.Metadata != nil &&
+			web.moves.resolve(filepath.Join(local.File.ExtendedInfo.BaseFolder, local.File.ExtendedInfo.FileName)) == want
+	}
+	// a game is where the library has it unless the app moved its file since: the games at the
+	// paths the moves start from are looked at too
+	moved := web.moves.from(func(path string) bool { return games[path] != nil })
+	for _, want := range wanted {
+		if local := games[want]; matches(local, want) {
+			return local, local.File.Metadata.TitleId
+		}
+		for _, from := range moved {
+			if local := games[from]; matches(local, want) {
+				return local, local.File.Metadata.TitleId
 			}
-			if web.moves.resolve(filepath.Join(local.File.ExtendedInfo.BaseFolder, local.File.ExtendedInfo.FileName)) == wanted {
+		}
+	}
+	// a game changed in the library without the library being replaced is looked for the long way
+	for _, want := range wanted {
+		for _, local := range localDB.TitlesMap {
+			if matches(local, want) {
 				return local, local.File.Metadata.TitleId
 			}
 		}
@@ -272,7 +332,8 @@ func (web *Web) packTarget(path string, name string) (target string, sources []s
 	if local == nil {
 		return "", nil, 0, errorString("The game is not in your library.")
 	}
-	sources = web.moves.resolveAll(packSources(local, web.skippedFiles()))
+	_, localDB := web.state.get()
+	sources = web.moves.resolveAll(packSources(local, web.duplicateCopies(localDB)))
 	if len(sources) == 0 {
 		return "", nil, 0, errorString("This game has nothing to combine.")
 	}
@@ -301,7 +362,7 @@ func (web *Web) packTask(titleId string, name string, deleteOriginals bool) (Que
 	if err != nil || localDB == nil || localDB.TitlesMap[prefix] == nil {
 		return QueuedTask{}, errorString("The game is not in your library.")
 	}
-	sources := packSources(localDB.TitlesMap[prefix], localDB.Skipped)
+	sources := packSources(localDB.TitlesMap[prefix], web.duplicateCopies(localDB))
 	if len(sources) == 0 {
 		return QueuedTask{}, errorString("This game has nothing to combine.")
 	}
@@ -313,9 +374,11 @@ func (web *Web) packTask(titleId string, name string, deleteOriginals bool) (Que
 func (web *Web) startPacks(paths []string, names map[string]string, deleteOriginals bool, trigger string) bool {
 	// a pack reads every file of its game
 	sizes := make([]int64, len(paths))
+	_, localDB := web.state.get()
+	copies := web.duplicateCopies(localDB)
 	for i, path := range paths {
 		if local, _ := web.packGame(path); local != nil {
-			for _, source := range web.moves.resolveAll(packSources(local, web.skippedFiles())) {
+			for _, source := range web.moves.resolveAll(packSources(local, copies)) {
 				if info, err := os.Stat(source); err == nil {
 					sizes[i] += info.Size()
 				}

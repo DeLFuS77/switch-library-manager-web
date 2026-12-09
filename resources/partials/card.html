@@ -76,7 +76,7 @@
 	initGameTable), sorted by its headers where the list can be sorted that way */}}
 {{- define "gameTable"}}
 			{{- $f := .Filter}}
-			<div class="game-table-view" data-game-table hidden>
+			<div class="game-table-view" data-game-table hidden data-view-elsewhere="cards">
 				<div class="game-table-tools">
 					<div class="dropdown">
 						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><span class="bi bi-layout-three-columns me-1" aria-hidden="true"></span>{{t "Columns"}}</button>

@@ -2,12 +2,18 @@ package web
 
 import (
 	"bytes"
+	"compress/gzip"
 	"crypto/sha256"
 	"encoding/hex"
 	"fmt"
 	"io/fs"
 	"log"
+	"mime"
 	"net/http"
+	"path"
+	"strings"
+	"sync"
+	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 )
@@ -61,6 +67,62 @@ func cached(files http.Handler) http.Handler {
 	})
 }
 
+// precompressed serves the files of the build that gzip makes smaller already compressed to the
+// browsers that accept it: each file is compressed once, at its best, the first time it is asked
+// for, instead of on each request (see withCompression, which leaves them as they are). Other
+// requests, and the other files, go to next.
+func precompressed(files fs.FS, next http.Handler) http.Handler {
+	// *gzippedFile by name, nil for a file sent as it is
+	var known sync.Map
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.Header.Get("Range") != "" || !strings.Contains(r.Header.Get("Accept-Encoding"), "gzip") {
+			next.ServeHTTP(w, r)
+			return
+		}
+		name := strings.TrimPrefix(path.Clean("/"+r.URL.Path), "/")
+		entry, _ := known.LoadOrStore(name, &gzippedFile{})
+		file := entry.(*gzippedFile)
+		file.once.Do(func() { file.compress(files, name) })
+		if file.data == nil {
+			next.ServeHTTP(w, r)
+			return
+		}
+		w.Header().Set("Content-Type", file.contentType)
+		w.Header().Set("Content-Encoding", "gzip")
+		// the tag of the build set by cached answers "not modified" as the file server does
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(file.data))
+	})
+}
+
+// gzippedFile is a file of the build compressed, or nothing when it is not worth it.
+type gzippedFile struct {
+	once        sync.Once
+	contentType string
+	data        []byte
+}
+
+func (f *gzippedFile) compress(files fs.FS, name string) {
+	// the file server sends a folder or its index.html otherwise
+	if name == "" || name == "index.html" || strings.HasSuffix(name, "/index.html") {
+		return
+	}
+	contentType := mime.TypeByExtension(path.Ext(name))
+	if contentType == "" || !compressible(contentType) {
+		return
+	}
+	data, err := fs.ReadFile(files, name)
+	if err != nil {
+		return
+	}
+	var compressed bytes.Buffer
+	writer, _ := gzip.NewWriterLevel(&compressed, gzip.BestCompression)
+	writer.Write(data)
+	if writer.Close() != nil || compressed.Len() >= len(data) {
+		return
+	}
+	f.contentType, f.data = contentType, compressed.Bytes()
+}
+
 func (web *Web) HandleResources() {
 	fSys, err := fs.Sub(web.embedFS, "resources/static")
 	if err != nil {
@@ -68,14 +130,14 @@ func (web *Web) HandleResources() {
 		log.Fatal(err)
 	}
 	assetVersion = computeAssetVersion(fSys)
-	http.Handle("/resources/static/", cached(http.StripPrefix("/resources/static/", http.FileServer(http.FS(filesOnly{fSys})))))
+	http.Handle("/resources/static/", cached(http.StripPrefix("/resources/static/", precompressed(fSys, http.FileServer(http.FS(filesOnly{fSys}))))))
 
 	fSys, err = fs.Sub(web.embedFS, "node_modules")
 	if err != nil {
 		web.sugarLogger.Error(fmt.Errorf("getting vendor files failed: %w", err))
 		log.Fatal(err)
 	}
-	http.Handle("/resources/vendor/", cached(http.StripPrefix("/resources/vendor/", http.FileServer(http.FS(filesOnly{fSys})))))
+	http.Handle("/resources/vendor/", cached(http.StripPrefix("/resources/vendor/", precompressed(fSys, http.FileServer(http.FS(filesOnly{fSys}))))))
 
 	// the service worker is served from the root so it can handle every page; its cache
 	// is named after the version, so a new version replaces the cached files

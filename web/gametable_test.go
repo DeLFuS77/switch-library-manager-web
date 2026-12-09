@@ -17,12 +17,30 @@ func TestLibraryShowsTheGamesAsATable(t *testing.T) {
 	web.state.set(testDatabases(t))
 	web.HandleIndex()
 
+	// the covers, as the browser shows them unless it says otherwise: the table is not on the page
 	recorder := httptest.NewRecorder()
 	web.router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/index.html?sort_by=size&sort_order=desc", nil))
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("library page: %v", recorder.Code)
 	}
 	body := recorder.Body.String()
+	if !strings.Contains(body, `data-view="table"`) || !strings.Contains(body, `class="game-grid" data-view-elsewhere="table"`) ||
+		strings.Contains(body, `data-game-table`) || strings.Contains(body, `data-table-toggle=`) {
+		t.Error("the covers come without the table")
+	}
+
+	// the table, as the cookie of the browser says
+	request := httptest.NewRequest(http.MethodGet, "/index.html?sort_by=size&sort_order=desc", nil)
+	request.AddCookie(&http.Cookie{Name: viewCookie, Value: "table"})
+	recorder = httptest.NewRecorder()
+	web.router.ServeHTTP(recorder, request)
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("library page: %v", recorder.Code)
+	}
+	body = recorder.Body.String()
+	if strings.Contains(body, `class="game-grid"`) || !strings.Contains(body, `data-view-elsewhere="cards"`) {
+		t.Error("the table comes without the covers")
+	}
 	for _, want := range []string{
 		`data-view="table"`, `data-game-table hidden`, `data-table-column="release"`,
 		`data-table-column="check"`, `data-href="/title/0100000000010000.html"`, `data-col="check"`,

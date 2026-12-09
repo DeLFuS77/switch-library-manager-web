@@ -1,7 +1,9 @@
 package web
 
 import (
+	"bytes"
 	"encoding/json"
+	"fmt"
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 	"github.com/gorilla/mux"
@@ -114,132 +116,152 @@ func (web *Web) serveDownload(w http.ResponseWriter, r *http.Request, file db.Ex
 func (web *Web) HandleApi() {
 	web.router.HandleFunc("/api/titles", func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
+		w.Write(web.apiTitlesJSON())
+	})
 
-		items := map[string]ApiTitleItem{}
-		switchDB, localDB := web.state.get()
+	web.handleApiFiles()
+}
 
-		if localDB != nil {
-			for k, v := range localDB.TitlesMap {
-				if v.BaseExist && v.File.Metadata != nil {
-					var switchTitle *db.SwitchTitle
-					if switchDB != nil {
-						switchTitle = switchDB.TitlesMap[k]
+// apiTitlesJSON is the answer of /api/titles, made once for the library and the settings as they
+// are: tools asking for it often built and encoded the whole library each time, megabytes of it.
+func (web *Web) apiTitlesJSON() []byte {
+	// the covers named depend on the language of the covers
+	key := fmt.Sprintf("apiTitles|%s|%t", defaultCoverLanguage(), coversInLanguage.Load())
+	return web.derivedLatest("apiTitles|", key, func() any {
+		var encoded bytes.Buffer
+		json.NewEncoder(&encoded).Encode(web.apiTitles())
+		return encoded.Bytes()
+	}).([]byte)
+}
+
+// apiTitles lists the games of the library for /api/titles, by their title IDs.
+func (web *Web) apiTitles() map[string]ApiTitleItem {
+	items := map[string]ApiTitleItem{}
+	switchDB, localDB := web.state.get()
+
+	if localDB != nil {
+		for k, v := range localDB.TitlesMap {
+			if v.BaseExist && v.File.Metadata != nil {
+				var switchTitle *db.SwitchTitle
+				if switchDB != nil {
+					switchTitle = switchDB.TitlesMap[k]
+				}
+
+				titleId := strings.ToUpper(v.File.Metadata.TitleId)
+				// a game rebuilt with its update in it holds that update (see UpdateLevel)
+				latestUpdate := ApiUpdateItem{ApiExtendedFileInfo: ApiExtendedFileInfo{Version: v.UpdateLevel()}}
+				name := map[string]string{}
+
+				if v.File.Metadata.Ncap != nil {
+					latestUpdate.DisplayVersion = v.File.Metadata.Ncap.DisplayVersion
+				}
+
+				if update, ok := v.Updates[v.LatestUpdate]; ok && update.Metadata != nil {
+					latestUpdate.DownloadUrl = "/api/titles/" + titleId + "/updates/" + strconv.Itoa(v.LatestUpdate)
+					latestUpdate.Size = update.ExtendedInfo.Size
+					latestUpdate.Type = fileType(update.ExtendedInfo.FileName)
+					latestUpdate.RequiredSystemVersion = update.Metadata.RequiredTitleVersion
+
+					if update.Metadata.Ncap != nil {
+						latestUpdate.DisplayVersion = update.Metadata.Ncap.DisplayVersion
 					}
+				}
 
-					titleId := strings.ToUpper(v.File.Metadata.TitleId)
-					// a game rebuilt with its update in it holds that update (see UpdateLevel)
-					latestUpdate := ApiUpdateItem{ApiExtendedFileInfo: ApiExtendedFileInfo{Version: v.UpdateLevel()}}
-					name := map[string]string{}
-
-					if v.File.Metadata.Ncap != nil {
-						latestUpdate.DisplayVersion = v.File.Metadata.Ncap.DisplayVersion
-					}
-
-					if update, ok := v.Updates[v.LatestUpdate]; ok && update.Metadata != nil {
-						latestUpdate.DownloadUrl = "/api/titles/" + titleId + "/updates/" + strconv.Itoa(v.LatestUpdate)
-						latestUpdate.Size = update.ExtendedInfo.Size
-						latestUpdate.Type = fileType(update.ExtendedInfo.FileName)
-						latestUpdate.RequiredSystemVersion = update.Metadata.RequiredTitleVersion
-
-						if update.Metadata.Ncap != nil {
-							latestUpdate.DisplayVersion = update.Metadata.Ncap.DisplayVersion
+				if v.File.Metadata.Ncap != nil {
+					for _, langV := range v.File.Metadata.Ncap.TitleName {
+						if langV.Title != "" {
+							name[langV.Language.ToLanguageTag()] = langV.Title
 						}
 					}
+				}
 
-					if v.File.Metadata.Ncap != nil {
-						for _, langV := range v.File.Metadata.Ncap.TitleName {
-							if langV.Title != "" {
-								name[langV.Language.ToLanguageTag()] = langV.Title
-							}
-						}
-					}
+				if len(name) == 0 {
+					name["unknown"] = db.ParseTitleNameFromFileName(v.File.ExtendedInfo.FileName)
+				}
 
-					if len(name) == 0 {
-						name["unknown"] = db.ParseTitleNameFromFileName(v.File.ExtendedInfo.FileName)
-					}
+				items[titleId] = ApiTitleItem{
+					ApiFileInfo: ApiFileInfo{
+						DownloadUrl: "/api/titles/" + titleId,
+						Size:        v.File.ExtendedInfo.Size,
+						Type:        fileType(v.File.ExtendedInfo.FileName),
+					},
+					ApiSystemInfo: ApiSystemInfo{
+						RequiredSystemVersion: v.File.Metadata.RequiredTitleVersion,
+					},
+					LatestUpdate: latestUpdate,
+					Name:         name,
+				}
 
-					items[titleId] = ApiTitleItem{
-						ApiFileInfo: ApiFileInfo{
-							DownloadUrl: "/api/titles/" + titleId,
-							Size:        v.File.ExtendedInfo.Size,
-							Type:        fileType(v.File.ExtendedInfo.FileName),
-						},
-						ApiSystemInfo: ApiSystemInfo{
-							RequiredSystemVersion: v.File.Metadata.RequiredTitleVersion,
-						},
-						LatestUpdate: latestUpdate,
-						Name:         name,
-					}
-
-					if switchTitle != nil {
-						if item, ok2 := items[titleId]; ok2 {
-							item.Region = switchTitle.Attributes.Region
-							items[titleId] = item
-						}
-					}
-
-					if item, ok1 := items[titleId]; ok1 {
-						if banner := gameBannerIn(switchDB, k, v, defaultCoverLanguage()); banner != "" {
-							item.BannerUrl = "/i/" + banner
-						}
-
-						if icon := gameIcon(switchDB, k, v); icon != "" {
-							item.IconUrl = "/i/" + icon
-						}
-
-						if item.IconUrl != "" {
-							item.ThumbnailUrl = item.IconUrl + "?width=90"
-						} else if item.BannerUrl != "" {
-							item.ThumbnailUrl = item.BannerUrl + "?width=90"
-						}
-
-						item.Dlc = map[string]ApiDlcItem{}
-
-						for id, dlc := range v.Dlc {
-							if dlc.Metadata == nil {
-								continue
-							}
-							dlcTitleId := strings.ToUpper(id)
-
-							item.Dlc[dlcTitleId] = ApiDlcItem{
-								ApiExtendedFileInfo: ApiExtendedFileInfo{
-									ApiFileInfo: ApiFileInfo{
-										DownloadUrl: "/api/titles/" + titleId + "/dlc/" + dlcTitleId,
-										Size:        dlc.ExtendedInfo.Size,
-										Type:        fileType(dlc.ExtendedInfo.FileName),
-									},
-									Version: dlc.Metadata.Version,
-								},
-								RequiredApplicationVersion: dlc.Metadata.RequiredTitleVersion,
-							}
-
-							if switchTitle != nil {
-								if entry, ok2 := switchTitle.Dlc[id]; ok2 {
-									if dlcItem, ok3 := item.Dlc[dlcTitleId]; ok3 {
-										dlcItem.Name = entry.Name
-										item.Dlc[dlcTitleId] = dlcItem
-									}
-								}
-							}
-
-							if entry, ok2 := item.Dlc[dlcTitleId]; ok2 {
-								if dlc.Metadata.Ncap != nil {
-									entry.DisplayVersion = dlc.Metadata.Ncap.DisplayVersion
-								}
-
-								item.Dlc[dlcTitleId] = entry
-							}
-						}
-
+				if switchTitle != nil {
+					if item, ok2 := items[titleId]; ok2 {
+						item.Region = switchTitle.Attributes.Region
 						items[titleId] = item
 					}
 				}
+
+				if item, ok1 := items[titleId]; ok1 {
+					if banner := gameBannerIn(switchDB, k, v, defaultCoverLanguage()); banner != "" {
+						item.BannerUrl = "/i/" + banner
+					}
+
+					if icon := gameIcon(switchDB, k, v); icon != "" {
+						item.IconUrl = "/i/" + icon
+					}
+
+					if item.IconUrl != "" {
+						item.ThumbnailUrl = item.IconUrl + "?width=90"
+					} else if item.BannerUrl != "" {
+						item.ThumbnailUrl = item.BannerUrl + "?width=90"
+					}
+
+					item.Dlc = map[string]ApiDlcItem{}
+
+					for id, dlc := range v.Dlc {
+						if dlc.Metadata == nil {
+							continue
+						}
+						dlcTitleId := strings.ToUpper(id)
+
+						item.Dlc[dlcTitleId] = ApiDlcItem{
+							ApiExtendedFileInfo: ApiExtendedFileInfo{
+								ApiFileInfo: ApiFileInfo{
+									DownloadUrl: "/api/titles/" + titleId + "/dlc/" + dlcTitleId,
+									Size:        dlc.ExtendedInfo.Size,
+									Type:        fileType(dlc.ExtendedInfo.FileName),
+								},
+								Version: dlc.Metadata.Version,
+							},
+							RequiredApplicationVersion: dlc.Metadata.RequiredTitleVersion,
+						}
+
+						if switchTitle != nil {
+							if entry, ok2 := switchTitle.Dlc[id]; ok2 {
+								if dlcItem, ok3 := item.Dlc[dlcTitleId]; ok3 {
+									dlcItem.Name = entry.Name
+									item.Dlc[dlcTitleId] = dlcItem
+								}
+							}
+						}
+
+						if entry, ok2 := item.Dlc[dlcTitleId]; ok2 {
+							if dlc.Metadata.Ncap != nil {
+								entry.DisplayVersion = dlc.Metadata.Ncap.DisplayVersion
+							}
+
+							item.Dlc[dlcTitleId] = entry
+						}
+					}
+
+					items[titleId] = item
+				}
 			}
 		}
+	}
 
-		json.NewEncoder(w).Encode(items)
-	})
+	return items
+}
 
+func (web *Web) handleApiFiles() {
 	web.router.HandleFunc("/api/titles/{titleId}", func(w http.ResponseWriter, r *http.Request) {
 		_, localDB := web.state.get()
 		if title := findLocalTitle(localDB, mux.Vars(r)["titleId"]); title != nil {
