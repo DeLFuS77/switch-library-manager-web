@@ -19,6 +19,7 @@
 ### Fixes
 
 - Organize no longer hangs when two DLC have the same file name and files are not renamed
+- Uploads write to the disk as they go, so they no longer sit at 100% for a long time on slow disks; the end shows "Writing to the disk..." and the log tells how long the disk took. Thanks to @LinkPlayG for the report (#251)
 - The password hint of the account asks for the 10 characters really needed
 
 ## 2.0.50

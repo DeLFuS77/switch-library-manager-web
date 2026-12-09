@@ -440,6 +440,7 @@ func init() {
 		"Uploading games":                        "Games uploaden",
 		"Starting...":                            "Starten...",
 		"Connection lost, trying again...":       "Verbinding verbroken, opnieuw proberen...",
+		"Writing to the disk...":                 "Wordt naar de schijf geschreven...",
 		"Uploaded: the library is being scanned": "Geüpload: de bibliotheek wordt gescand",
 		"The upload failed. Choose the file again to go on where it stopped.":                    "Het uploaden is mislukt. Kies het bestand opnieuw om verder te gaan waar het stopte.",
 		"Drop the games to upload them to the library folder":                                    "Zet de games hier neer om ze naar de bibliotheekmap te uploaden",

@@ -440,6 +440,7 @@ func init() {
 		"Uploading games":                        "正在上传游戏",
 		"Starting...":                            "正在开始...",
 		"Connection lost, trying again...":       "连接已断开,正在重试...",
+		"Writing to the disk...":                 "正在写入磁盘...",
 		"Uploaded: the library is being scanned": "已上传:正在分析游戏库",
 		"The upload failed. Choose the file again to go on where it stopped.":                    "上传失败。再次选择该文件即可从中断处继续。",
 		"Drop the games to upload them to the library folder":                                    "将游戏拖放到此处以上传到游戏库文件夹",

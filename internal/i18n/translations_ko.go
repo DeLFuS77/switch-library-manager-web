@@ -440,6 +440,7 @@ func init() {
 		"Uploading games":                        "게임 업로드 중",
 		"Starting...":                            "시작하는 중…",
 		"Connection lost, trying again...":       "연결이 끊어졌습니다. 다시 연결하는 중…",
+		"Writing to the disk...":                 "디스크에 쓰는 중…",
 		"Uploaded: the library is being scanned": "업로드 완료. 라이브러리를 스캔하는 중입니다.",
 		"The upload failed. Choose the file again to go on where it stopped.":                    "업로드하지 못했습니다. 같은 파일을 선택하면 중단된 위치부터 이어서 업로드합니다.",
 		"Drop the games to upload them to the library folder":                                    "게임 파일을 놓아 라이브러리에 업로드",

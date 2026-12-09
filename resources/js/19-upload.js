@@ -174,6 +174,8 @@ function initGameUpload() {
 		if (job.cancelled) {
 			return false;
 		}
+		// the server writes the end of the file to the disk: on a slow disk it takes a while (#251)
+		setState(job, text('saving'), job.file.size);
 		const finished = await fetch('/uploads/finish', {
 			method: 'POST',
 			body: new URLSearchParams({ id: job.id, name: job.file.name }).toString(),

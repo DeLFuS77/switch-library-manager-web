@@ -440,6 +440,7 @@ func init() {
 		"Uploading games":                        "Spiele werden hochgeladen",
 		"Starting...":                            "Wird gestartet...",
 		"Connection lost, trying again...":       "Verbindung verloren, neuer Versuch...",
+		"Writing to the disk...":                 "Wird auf die Festplatte geschrieben...",
 		"Uploaded: the library is being scanned": "Hochgeladen: Die Bibliothek wird analysiert",
 		"The upload failed. Choose the file again to go on where it stopped.":                    "Das Hochladen ist fehlgeschlagen. Wähle die Datei erneut, um dort weiterzumachen, wo es aufgehört hat.",
 		"Drop the games to upload them to the library folder":                                    "Spiele hier ablegen, um sie in den Bibliotheksordner hochzuladen",

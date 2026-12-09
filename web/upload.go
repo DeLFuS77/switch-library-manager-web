@@ -46,6 +46,14 @@ const (
 
 const TASK_UPLOAD = "upload"
 
+// what is received is written to the disk every this many bytes, and not only at the end: on
+// a slow disk or a network folder the end would otherwise wait for the whole file, with the
+// bar at 100% for many minutes, and the speed shown would be the one of the memory (#251)
+var uploadSyncEvery int64 = 256 << 20
+
+// a write to the disk this slow is told in the log
+const uploadSlowSync = 10 * time.Second
+
 // the extensions of the games that can be uploaded
 var uploadExtensions = map[string]bool{".nsp": true, ".nsz": true, ".xci": true, ".xcz": true, ".nup": true, ".nx": true}
 
@@ -66,8 +74,10 @@ type gameUpload struct {
 	Name     string
 	Size     int64
 	Received int64
-	part     string
-	final    string
+	// how much of the file is on the disk already
+	synced int64
+	part   string
+	final  string
 	// the user who started it, so another user cannot adopt an upload in progress
 	owner   string
 	touched time.Time
@@ -476,6 +486,9 @@ func (web *Web) HandleUploads() {
 		body := http.MaxBytesReader(w, r.Body, min(uploadChunkMax, left))
 		written, err := io.Copy(file, body)
 		upload.Received += written
+		if upload.Received-upload.synced >= uploadSyncEvery {
+			web.syncUpload(upload, file)
+		}
 		upload.touched = time.Now()
 		web.uploads.lastWrite.Store(time.Now().UnixNano())
 		web.uploadTask(upload)
@@ -513,6 +526,8 @@ func (web *Web) HandleUploads() {
 			writeGlobalError(w, http.StatusConflict, lang, UPLOAD_EXISTS)
 			return
 		}
+		web.sugarLogger.Infof("[Upload] %s received, writing it to the disk", upload.Name)
+		writeStart := time.Now()
 		err := durable.CommitFile(upload.part, upload.final)
 		if err != nil {
 			// the task ends with the failure instead of staying at 100%, and the file sent is
@@ -529,7 +544,7 @@ func (web *Web) HandleUploads() {
 		upload.mutex.Unlock()
 		// the store is always locked before an upload, never while one is
 		web.uploads.remove(upload)
-		web.sugarLogger.Infof("[Upload] %s saved in %s", upload.Name, filepath.Dir(upload.final))
+		web.sugarLogger.Infof("[Upload] %s saved in %s (the end written to the disk in %v)", upload.Name, filepath.Dir(upload.final), time.Since(writeStart).Round(time.Millisecond))
 		web.invalidateDerived()
 		web.Rescan(tasklog.TRIGGER_UPLOAD)
 		writeJSON(w, http.StatusOK, map[string]any{"name": upload.Name, "path": upload.final})
@@ -550,4 +565,18 @@ func (web *Web) HandleUploads() {
 		web.sugarLogger.Infof("[Upload] %s cancelled", upload.Name)
 		writeJSON(w, http.StatusOK, map[string]any{})
 	}).Methods("POST")
+}
+
+// syncUpload writes to the disk what was received of an upload, so its end does not wait for
+// the whole file. The upload is locked.
+func (web *Web) syncUpload(upload *gameUpload, file *os.File) {
+	start := time.Now()
+	if err := file.Sync(); err != nil {
+		web.sugarLogger.Warnf("[Upload] %s could not be written to the disk yet: %v", upload.Name, err)
+		return
+	}
+	upload.synced = upload.Received
+	if took := time.Since(start); took >= uploadSlowSync {
+		web.sugarLogger.Warnf("[Upload] %s: the disk took %v to write %d MB, the folder of the library is slow to write to", upload.Name, took.Round(time.Second), uploadSyncEvery>>20)
+	}
 }

@@ -440,6 +440,7 @@ func init() {
 		"Uploading games":                        "ゲームをアップロード中",
 		"Starting...":                            "開始中...",
 		"Connection lost, trying again...":       "接続が切れました。再試行しています...",
+		"Writing to the disk...":                 "ディスクに書き込んでいます...",
 		"Uploaded: the library is being scanned": "アップロード完了:ライブラリを分析しています",
 		"The upload failed. Choose the file again to go on where it stopped.":                    "アップロードに失敗しました。もう一度ファイルを選ぶと、止まったところから続けます。",
 		"Drop the games to upload them to the library folder":                                    "ゲームをドロップしてライブラリフォルダーにアップロード",
