@@ -1,5 +1,8 @@
 {{define "title"}}{{t "Activity"}}{{end}}
 {{define "main"}}
+			<div class="row g-4">
+			{{- template "settingsNav" "activity"}}
+			<div class="col-lg-9">
 			<div class="d-flex flex-wrap align-items-end justify-content-between gap-2">
 				{{- template "pageHeader" (dict "Title" (t "Activity") "Count" -1 "Subtitle" (t "Who changed what in the app, and the sign-in attempts. The newest first."))}}
 				<a class="btn btn-outline-secondary rounded-pill mb-3" href="/activity.csv"><span class="bi bi-filetype-csv me-2" aria-hidden="true"></span>{{t "Export (CSV)"}}</a>
@@ -15,10 +18,17 @@
 					<option value="">{{t "Any action"}}</option>
 					{{- range .Actions}}<option value="{{.Value}}">{{.Name}}</option>{{end}}
 				</select>
+				{{- if .FailedSignIns}}
+				<button type="button" class="filter-pill activity-failed-filter" aria-pressed="false" data-activity-failed><span class="bi bi-shield-exclamation" aria-hidden="true"></span>{{t "Failed sign-ins"}} <span class="filter-count">{{num .FailedSignIns}}</span></button>
+				{{- end}}
 			</div>
 			<ul class="item-list" data-activity-list>
 				{{- range .Activity}}
-				<li class="item-row item-row-wide" data-activity-row data-user="{{.User}}" data-action="{{.Action}}">
+				{{- with .Day}}
+				<li class="activity-day" data-activity-day><h2 class="activity-day-title">{{.}}</h2></li>
+				{{- end}}
+				<li class="item-row item-row-wide activity-row{{if .Failed}} is-failed{{end}}" data-activity-row data-user="{{.User}}" data-action="{{.Action}}"{{if .Failed}} data-failed{{end}}>
+					<span class="activity-icon" aria-hidden="true"><span class="bi {{.Icon}}"></span></span>
 					<div class="item-main">
 						<div class="item-name">{{t .Action}}{{with .Detail}} <span class="fw-normal text-body-secondary">&middot; {{.}}</span>{{end}}</div>
 						<div class="item-meta">
@@ -34,4 +44,6 @@
 			{{- else}}
 			{{- template "emptyState" (dict "Icon" "bi-journal-text" "Tone" "" "Title" (t "No activity yet") "Text" (t "Who changed what in the app, and the sign-in attempts, will appear here.") "ActionHref" "" "ActionLabel" "" "ActionIcon" "")}}
 			{{- end}}
+			</div>
+			</div>
 {{- end}}
