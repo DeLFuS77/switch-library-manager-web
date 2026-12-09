@@ -300,6 +300,9 @@ function initOrganize() {
 			currentAction = null;
 			showSyncAlert();
 			watchSync();
+			if (response.changes > 0 && !response.errors) {
+				playSuccessMoment(result, title);
+			}
 		}
 		result.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 	};

@@ -240,12 +240,31 @@
 		animation: slm-pop .4s cubic-bezier(.3, 1.6, .5, 1) both;
 	}
 
-	.cover-ribbon {
-		animation: slm-pulse 2.4s ease-in-out infinite;
+	// the ribbon and the badge of cheats send out a ring now and then: a layer of their own that
+	// grows and fades, instead of a shadow drawn again at every frame
+	.cover-ribbon::after,
+	.game-cover-meta .badge-cheats::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		box-shadow: 0 0 0 3px rgba($warning, .55);
+		pointer-events: none;
+		animation: slm-pulse 2.4s ease-out infinite;
 	}
 
 	.game-cover-meta .badge-cheats {
-		animation: slm-pulse-cheats 2.4s ease-in-out infinite;
+		position: relative;
+	}
+
+	.game-cover-meta .badge-cheats::after {
+		box-shadow: 0 0 0 3px rgba(168, 85, 247, .6);
+	}
+
+	// empty states: a ring of the blue of work grows from behind the floating icon every 3s
+	.empty-state .empty-icon::after {
+		opacity: 0;
+		animation: slm-halo 3s ease-out infinite;
 	}
 
 	// cards tilt slightly towards the pointer (set by script)
@@ -309,25 +328,28 @@
 	}
 }
 
-@keyframes slm-pulse-cheats {
-	0%,
-	100% {
-		box-shadow: 0 2px 8px -1px rgba(0, 0, 0, .45), 0 0 0 0 rgba(168, 85, 247, .6);
+@keyframes slm-pulse {
+	0% {
+		opacity: 1;
+		transform: scale(1);
 	}
 
-	50% {
-		box-shadow: 0 2px 8px -1px rgba(0, 0, 0, .45), 0 0 0 6px rgba(168, 85, 247, 0);
+	50%,
+	100% {
+		opacity: 0;
+		transform: scale(1.3);
 	}
 }
 
-@keyframes slm-pulse {
-	0%,
-	100% {
-		box-shadow: 0 4px 12px -2px rgba(0, 0, 0, .45), 0 0 0 0 rgba($warning, .55);
+@keyframes slm-halo {
+	0% {
+		opacity: .9;
+		transform: scale(.8);
 	}
 
-	50% {
-		box-shadow: 0 4px 12px -2px rgba(0, 0, 0, .45), 0 0 0 7px rgba($warning, 0);
+	100% {
+		opacity: 0;
+		transform: scale(1.5);
 	}
 }
 
@@ -2073,4 +2095,273 @@ html[data-section="backup"] #settingsForm .save-bar {
 	0% { transform: scale(.4); opacity: 0; }
 	70% { transform: scale(1.15); opacity: 1; }
 	100% { transform: scale(1); }
+}
+
+// ---------------------------------------------------------------------------------------
+// Motion pass: ticks drawn, notifications with their time, windows that rise, chips, rows,
+// numbers that gleam and the moment a long work ends well
+// ---------------------------------------------------------------------------------------
+
+// a tick of success drawn as a line (the notifications of success, the checks of Diagnostics
+// that pass): whole at once with less motion
+.slm-tick {
+	width: 1em;
+	height: 1em;
+	flex-shrink: 0;
+	overflow: visible;
+
+	circle {
+		fill: currentColor;
+		fill-opacity: .15;
+		stroke: currentColor;
+		stroke-width: 2.5;
+	}
+
+	path {
+		fill: none;
+		stroke: currentColor;
+		stroke-width: 4;
+		stroke-linecap: round;
+		stroke-linejoin: round;
+		stroke-dasharray: 30;
+		stroke-dashoffset: 0;
+	}
+}
+
+.toast-note .slm-tick {
+	width: 1.15em;
+	height: 1.15em;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.slm-tick path {
+		animation: slm-tick-draw .4s .1s ease-out both;
+	}
+
+	@for $i from 1 through 8 {
+		.check-row:nth-child(#{$i}) .slm-tick path {
+			animation-delay: #{.15 + ($i - 1) * .12}s;
+		}
+	}
+}
+
+@keyframes slm-tick-draw {
+	from {
+		stroke-dashoffset: 30;
+	}
+}
+
+// the time a notification has left: a thin line of the blue of work that empties, still while
+// the pointer or the focus is on it; it leaves sliding to the right and the others close up
+.toast-note {
+	overflow: hidden;
+}
+
+.toast-timer {
+	display: none;
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	height: 2px;
+	background: rgb(var(--slm-work-rgb));
+	transform-origin: left center;
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.toast-timer {
+		display: block;
+		animation: slm-toast-timer var(--toast-ms, 5s) linear forwards;
+	}
+
+	.toast-note:hover .toast-timer,
+	.toast-note:focus-within .toast-timer {
+		animation-play-state: paused;
+	}
+
+	.toast-note.is-leaving {
+		pointer-events: none;
+		animation: slm-toast-out .22s ease-in forwards;
+	}
+}
+
+@keyframes slm-toast-timer {
+	from {
+		transform: scaleX(1);
+	}
+
+	to {
+		transform: scaleX(0);
+	}
+}
+
+@keyframes slm-toast-out {
+	to {
+		opacity: 0;
+		transform: translateX(110%);
+	}
+}
+
+// windows rise 16px and grow a little into place, and do the opposite, quicker, as they close
+// (the quick search keeps its own, later in the styles); only their fade with less motion
+@media (prefers-reduced-motion: no-preference) {
+	.modal.fade .modal-dialog {
+		transition: transform .24s cubic-bezier(.2, .8, .2, 1);
+	}
+
+	.modal.fade:where(:not(.show)) .modal-dialog {
+		transform: translateY(16px) scale(.97);
+		transition-duration: .16s;
+		transition-timing-function: cubic-bezier(.4, 0, 1, 1);
+	}
+}
+
+// the chips of the filters: a new one pops in, one taken away shrinks before the page changes,
+// and the count of the Filters button gives a beat (initFilterChips)
+@media (prefers-reduced-motion: no-preference) {
+	.active-filter.is-new {
+		animation: slm-chip-in .22s cubic-bezier(.3, 1.6, .5, 1) both;
+	}
+
+	.active-filter.is-leaving {
+		pointer-events: none;
+		animation: slm-chip-out .15s ease-in forwards;
+	}
+
+	.filter-badge.is-bumping {
+		animation: slm-count-bump .3s ease;
+	}
+}
+
+@keyframes slm-chip-in {
+	from {
+		opacity: 0;
+		transform: scale(.85);
+	}
+}
+
+@keyframes slm-chip-out {
+	to {
+		opacity: 0;
+		transform: scale(.8);
+	}
+}
+
+@keyframes slm-count-bump {
+	40% {
+		transform: scale(1.35);
+	}
+}
+
+// rows of a list come in from the left one after the other, the first ten (slideRowsIn)
+@media (prefers-reduced-motion: no-preference) {
+	.is-sliding-in {
+		animation: slm-row-in .3s ease-out both;
+		animation-delay: calc(var(--row-i, 0) * 25ms);
+	}
+}
+
+@keyframes slm-row-in {
+	from {
+		opacity: 0;
+		transform: translateX(-8px);
+	}
+}
+
+// numbers that end counting: a gleam of light crosses them (initCountUp)
+.stat-value {
+	font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.stat-value.is-gleaming {
+		width: fit-content;
+		background: linear-gradient(100deg, currentColor 40%, rgba(255, 255, 255, .95) 50%, currentColor 60%) 120% 0 / 250% 100% no-repeat;
+		-webkit-background-clip: text;
+		background-clip: text;
+		-webkit-text-fill-color: transparent;
+		animation: slm-text-gleam .8s ease-out forwards;
+	}
+}
+
+@keyframes slm-text-gleam {
+	from {
+		background-position: 120% 0;
+	}
+
+	to {
+		background-position: -20% 0;
+	}
+}
+
+// the moment a long work ends well (Organize applied, a compression or a pack done): the card
+// pops, a ring of the blue of work fades from its edge and one gleam crosses it; the figures
+// count up and the share saved fills in (playSuccessMoment). Nothing of it with less motion.
+.is-success-moment {
+	position: relative;
+}
+
+.success-glow,
+.success-gleam {
+	position: absolute;
+	inset: 0;
+	border-radius: inherit;
+	pointer-events: none;
+}
+
+.success-gleam {
+	overflow: hidden;
+
+	&::before {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 0;
+		left: -40%;
+		width: 35%;
+		background: linear-gradient(100deg, transparent, rgba(255, 255, 255, .18), transparent);
+	}
+}
+
+.success-glow {
+	box-shadow: inset 0 0 0 2px rgb(var(--slm-work-rgb)), 0 0 30px rgba(var(--slm-work-rgb), .5);
+	opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.is-success-moment {
+		animation: slm-success-pop .45s cubic-bezier(.3, 1.4, .5, 1) both;
+	}
+
+	.success-glow {
+		animation: slm-success-glow .9s ease-out;
+	}
+
+	.success-gleam::before {
+		animation: slm-success-gleam 1.1s .4s ease-in-out both;
+	}
+}
+
+@keyframes slm-success-pop {
+	from {
+		opacity: 0;
+		transform: scale(.96);
+	}
+}
+
+@keyframes slm-success-glow {
+	from {
+		opacity: 1;
+	}
+
+	to {
+		opacity: 0;
+	}
+}
+
+@keyframes slm-success-gleam {
+	to {
+		transform: translateX(420%);
+	}
 }
