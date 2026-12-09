@@ -18,6 +18,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
+	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
 
 // The quarantine: a file the app deletes from the library goes first to a hidden folder of
@@ -55,7 +56,17 @@ const (
 	QUARANTINE_SPLIT        = "split"
 	QUARANTINE_PACK         = "pack"
 	QUARANTINE_DELETED      = "deleted"
+	// set aside by Organize as a check found it damaged, or with an NCA not signed by Nintendo
+	// (#248): it waits until put back or deleted by hand
+	QUARANTINE_FAILED   = "failed"
+	QUARANTINE_MODIFIED = "modified"
 )
+
+// setAside tells a file the quarantine keeps until it is put back or deleted by hand: one set
+// aside, not deleted, so it never expires, counts for no limit and makes no room.
+func setAside(reason string) bool {
+	return reason == QUARANTINE_FAILED || reason == QUARANTINE_MODIFIED
+}
 
 // what the Quarantine section says of each reason
 var quarantineReasons = map[string]string{
@@ -70,6 +81,8 @@ var quarantineReasons = map[string]string{
 	QUARANTINE_SPLIT:        "Split into parts",
 	QUARANTINE_PACK:         "Joined in a pack",
 	QUARANTINE_DELETED:      "Deleted from the library",
+	QUARANTINE_FAILED:       "Set aside: damaged",
+	QUARANTINE_MODIFIED:     "Set aside: not signed by Nintendo",
 }
 
 var errQuarantineTaken = errors.New("Another file has its name in its folder now.")
@@ -217,6 +230,13 @@ func (web *Web) putInQuarantine(appSettings *settings.AppSettings, path string, 
 	if err != nil {
 		return err
 	}
+	size := info.Size()
+	if info.IsDir() {
+		// a file split in parts, in its folder
+		if whole, err := switchfs.WholeSize(path); err == nil {
+			size = whole
+		}
+	}
 	root := quarantineRoot(path, scanFolders(appSettings))
 	now := time.Now()
 	q := web.quarantine()
@@ -236,12 +256,16 @@ func (web *Web) putInQuarantine(appSettings *settings.AppSettings, path string, 
 	if err != nil {
 		q.mutex.Unlock()
 		os.Remove(folder)
+		if setAside(reason) {
+			// set aside, not deleted: it stays where it is
+			return err
+		}
 		// another disk, or a folder that cannot be written: it is deleted, as asked
 		web.sugarLogger.Warnf("[Quarantine] %s could not be kept, it is deleted: %v", path, err)
 		return os.Remove(path)
 	}
 	durable.SyncFolder(folder)
-	q.items = append(q.items, QuarantineItem{Id: id, Path: path, Stored: stored, Root: root, Size: info.Size(), Reason: reason, Time: now})
+	q.items = append(q.items, QuarantineItem{Id: id, Path: path, Stored: stored, Root: root, Size: size, Reason: reason, Time: now})
 	q.trim(appSettings.Quarantine.LimitGB)
 	q.save()
 	q.mutex.Unlock()
@@ -257,13 +281,19 @@ func (q *quarantineStore) trim(limitGB int) {
 	limit := int64(limitGB) << 30
 	var total int64
 	for _, item := range q.items {
-		total += item.Size
+		if !setAside(item.Reason) {
+			total += item.Size
+		}
 	}
 	sort.SliceStable(q.items, func(i, j int) bool { return q.items[i].Time.Before(q.items[j].Time) })
-	for total > limit && len(q.items) > 0 {
-		oldest := q.items[0]
+	for i := 0; total > limit && i < len(q.items); {
+		oldest := q.items[i]
+		if setAside(oldest.Reason) {
+			i++
+			continue
+		}
 		oldest.erase()
-		q.items = q.items[1:]
+		q.items = append(q.items[:i], q.items[i+1:]...)
 		total -= oldest.Size
 	}
 }
@@ -276,7 +306,7 @@ func (q *quarantineStore) expire(options settings.QuarantineOptions, now time.Ti
 	kept := q.items[:0]
 	gone := 0
 	for _, item := range q.items {
-		if keep > 0 && now.Sub(item.Time) >= keep {
+		if keep > 0 && now.Sub(item.Time) >= keep && !setAside(item.Reason) {
 			item.erase()
 			gone++
 			continue
@@ -367,7 +397,7 @@ func (web *Web) makeRoom(folder string, need int64) bool {
 			break
 		}
 		item := q.items[i]
-		if item.Root != root {
+		if item.Root != root || setAside(item.Reason) {
 			i++
 			continue
 		}
@@ -403,6 +433,8 @@ type quarantineRow struct {
 func (web *Web) quarantineSummary() quarantineSummary {
 	appSettings := settings.ReadSettings(web.dataFolder)
 	summary := quarantineSummary{}
+	// the size the limit counts: not the files set aside
+	var limited int64
 	keep := quarantineKeeps[appSettings.Quarantine.Keep]
 	for _, item := range web.quarantine().list() {
 		row := quarantineRow{QuarantineItem: item, Label: quarantineReasons[item.Reason]}
@@ -413,7 +445,7 @@ func (web *Web) quarantineSummary() quarantineSummary {
 		if row.Label == "" {
 			row.Label = quarantineReasons[QUARANTINE_DELETED]
 		}
-		if keep > 0 {
+		if keep > 0 && !setAside(item.Reason) {
 			row.Expires = item.Time.Add(keep)
 			if summary.NextExpiry.IsZero() || row.Expires.Before(summary.NextExpiry) {
 				summary.NextExpiry = row.Expires
@@ -421,9 +453,12 @@ func (web *Web) quarantineSummary() quarantineSummary {
 		}
 		summary.Items = append(summary.Items, row)
 		summary.Size += item.Size
+		if !setAside(item.Reason) {
+			limited += item.Size
+		}
 	}
 	if limit := int64(appSettings.Quarantine.LimitGB) << 30; limit > 0 {
-		summary.Percent = int(min(100, summary.Size*100/limit))
+		summary.Percent = int(min(100, limited*100/limit))
 	}
 	return summary
 }
@@ -431,10 +466,11 @@ func (web *Web) quarantineSummary() quarantineSummary {
 // countQuarantine gives the header what its bin shows, when the quarantine is on: the files
 // waiting, the room they take and when the oldest goes for good.
 func (web *Web) countQuarantine(counts *NavCounts) {
-	if !quarantineOn(settings.ReadSettings(web.dataFolder).Quarantine) {
+	summary := web.quarantineSummary()
+	// off, it still shows the files Organize set aside
+	if !quarantineOn(settings.ReadSettings(web.dataFolder).Quarantine) && len(summary.Items) == 0 {
 		return
 	}
-	summary := web.quarantineSummary()
 	counts.QuarantineOn = true
 	counts.QuarantineFiles = len(summary.Items)
 	counts.QuarantineSize = summary.Size

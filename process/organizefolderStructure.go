@@ -37,6 +37,8 @@ const (
 	OP_DELETE  = "delete"
 	OP_SKIP    = "skip"
 	OP_CLEANUP = "cleanup"
+	// a file set aside in the quarantine as a check found it damaged (#248)
+	OP_ASIDE = "aside"
 )
 
 // Operation is a single file system change, planned (dry run) or performed.
@@ -64,7 +66,9 @@ type fileOperations struct {
 	vacated map[string]bool
 	// with a list, the only files that move (see pathKey): the others stay as they are, and
 	// nothing is told of them
-	only   map[string]bool
+	only map[string]bool
+	// the files set aside in the quarantine as they failed a check (see pathKey): they stay out
+	aside  map[string]bool
 	logger *zap.SugaredLogger
 	// how a file to delete goes
 	discard Discard
@@ -86,8 +90,17 @@ func pathKey(path string) string {
 	return path
 }
 
+// PathKey is a path as Organize compares paths: in any case where the disk takes names in
+// any case.
+func PathKey(path string) string {
+	return pathKey(path)
+}
+
 // leftOut tells a file the list of files to move does not have.
 func (f *fileOperations) leftOut(path string) bool {
+	if f.aside[pathKey(path)] {
+		return true
+	}
 	return f.only != nil && !f.only[pathKey(path)]
 }
 
@@ -916,6 +929,12 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 		o.ops.only = map[string]bool{}
 		for _, path := range only {
 			o.ops.only[pathKey(path)] = true
+		}
+	}
+	if len(options.SetAside) > 0 {
+		o.ops.aside = map[string]bool{}
+		for _, path := range options.SetAside {
+			o.ops.aside[pathKey(path)] = true
 		}
 	}
 	// the files of a game go to the folder it has already: when asked, and always for the new

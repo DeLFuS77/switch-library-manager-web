@@ -1,4 +1,39 @@
 {
+  "2.0.50": {
+    "en": [
+      "Organize can set aside the damaged files in the quarantine, and the modified ones too if you want, instead of sorting them with the rest. Turn it on in Organize › Options."
+    ],
+    "es": [
+      "Organizar puede apartar en la cuarentena los archivos dañados, y si quieres también los modificados, en vez de ordenarlos con los demás. Se activa en Organizar › Opciones."
+    ],
+    "de": [
+      "Organisieren kann beschädigte Dateien in die Quarantäne legen, auf Wunsch auch veränderte, statt sie mit den anderen einzusortieren. Einschalten unter Organisieren › Optionen."
+    ],
+    "fr": [
+      "Organiser peut mettre de côté en quarantaine les fichiers endommagés, et aussi les modifiés si vous le souhaitez, au lieu de les ranger avec les autres. À activer dans Organiser › Options."
+    ],
+    "it": [
+      "Organizza può mettere da parte in quarantena i file danneggiati, e se vuoi anche quelli modificati, invece di ordinarli con gli altri. Si attiva in Organizza › Opzioni."
+    ],
+    "pt": [
+      "Organizar pode pôr de parte na quarentena os ficheiros danificados, e também os modificados se quiser, em vez de os arrumar com os outros. Ativa-se em Organizar › Opções."
+    ],
+    "nl": [
+      "Ordenen kan beschadigde bestanden apart zetten in de quarantaine, en desgewenst ook gewijzigde, in plaats van ze met de rest te sorteren. Zet het aan in Ordenen › Opties."
+    ],
+    "ru": [
+      "Упорядочивание может отложить повреждённые файлы в карантин, а по желанию и изменённые, вместо того чтобы раскладывать их вместе с остальными. Включается в «Упорядочить › Параметры»."
+    ],
+    "ja": [
+      "整理で、壊れたファイル（必要なら改変されたファイルも）をほかと一緒に並べ替えず、隔離に取り分けられるようになりました。「整理 › オプション」でオンにできます。"
+    ],
+    "ko": [
+      "파일 정리에서 손상된 파일을, 원하면 수정된 파일도, 다른 파일과 함께 정리하지 않고 격리함에 따로 둘 수 있습니다. 파일 정리 › 옵션에서 켤 수 있습니다."
+    ],
+    "zh": [
+      "整理时可将损坏的文件（如需要也包括被修改的文件）移入隔离区，而不与其他文件一起整理。可在“整理 › 选项”中开启。"
+    ]
+  },
   "2.0.49": {
     "en": [
       "The Region filter has a \"No region\" choice for the games without one, and it goes with the other regions."

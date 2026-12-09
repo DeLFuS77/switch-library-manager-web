@@ -29,7 +29,7 @@ const (
 	TITLE_JSON_FILENAME    = "titles.json"
 	VERSIONS_JSON_FILENAME = "versions.json"
 	SLM_VERSION            = "1.4.0"
-	SLM_WEB_VERSION        = "2.0.49"
+	SLM_WEB_VERSION        = "2.0.50"
 	REPOSITORY_OWNER       = "DeLFuS77"
 	// the release where the "Update title data" workflow of this repository publishes the files
 	// it generates; next to each one it publishes the same file compressed (see CompressedFirst)
@@ -144,6 +144,13 @@ type OrganizeOptions struct {
 	// the folders the scan leaves out (AppSettings.ExcludeFolders), given when organizing: a file
 	// moved into one would leave the library; never saved with these options
 	ExcludeFolders []string `json:"-"`
+	// the files a check found damaged go to the quarantine before organizing, where they wait
+	// until put back or deleted by hand; with SetAsideModified, the ones with an NCA not signed
+	// by Nintendo too (#248)
+	SetAsideFailed   bool `json:"set_aside_failed,omitempty"`
+	SetAsideModified bool `json:"set_aside_modified,omitempty"`
+	// the files set aside by this run, given when organizing: they do not move; never saved
+	SetAside []string `json:"-"`
 }
 
 // The copies of a duplicate the library can keep.

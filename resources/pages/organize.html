@@ -272,9 +272,19 @@
 									<label class="form-check-label" for="keep_updates_with_cheats">{{t "Keep an old update that has cheats when the newer one has none"}}</label>
 									<div class="cheat-update-warning small py-2 px-3 mt-2 mb-0" role="note"><span class="bi bi-exclamation-triangle me-1" aria-hidden="true"></span>{{t "Off: Delete old updates, Space and the automations delete these updates like any other, and their cheats are lost until you get that version again."}}</div>
 								</div>
-								<div class="form-check form-switch">
+								<div class="form-check form-switch mb-2">
 									<input class="form-check-input" type="checkbox" role="switch" id="delete_empty_folders" name="delete_empty_folders" value="true"{{if $o.DeleteEmptyFolders}} checked{{end}}>
 									<label class="form-check-label" for="delete_empty_folders">{{t "Delete empty folders afterwards"}}</label>
+								</div>
+								<div class="form-check form-switch mb-2">
+									<input class="form-check-input" type="checkbox" role="switch" id="set_aside_failed" name="set_aside_failed" value="true" aria-describedby="set_aside_failed_help"{{if $o.SetAsideFailed}} checked{{end}}>
+									<label class="form-check-label" for="set_aside_failed">{{t "Set aside the files that fail a check"}}</label>
+									<div class="form-text" id="set_aside_failed_help">{{t "Before organizing, the files a check found damaged go to the quarantine, where they wait until you put them back or delete them: they are never deleted on their own. A file not checked yet stays."}}</div>
+								</div>
+								<div class="form-check form-switch ms-4" data-set-aside-modified>
+									<input class="form-check-input" type="checkbox" role="switch" id="set_aside_modified" name="set_aside_modified" value="true" aria-describedby="set_aside_modified_help"{{if $o.SetAsideModified}} checked{{end}}{{if not $o.SetAsideFailed}} disabled{{end}}>
+									<label class="form-check-label" for="set_aside_modified">{{t "Also the modified ones (not signed by Nintendo)"}}</label>
+									<div class="form-text" id="set_aside_modified_help">{{t "Some are modified on purpose: translations, mods or files made again by a tool."}}</div>
 								</div>
 							</div>
 						</div>
