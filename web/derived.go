@@ -23,6 +23,26 @@ type derivedCache struct {
 	values     map[string]any
 	// the day the values were computed: the DLC out and the upcoming games change with it
 	day string
+	// the values being computed: a request that needs one waits for it rather than computing
+	// it too, as all the pages asked at once after a scan each built the same lists
+	flights map[derivedKey]*derivedFlight
+}
+
+// derivedKey is a value for the library, the settings and the day it is computed for.
+type derivedKey struct {
+	name            string
+	generation      uint64
+	stateVersion    uint64
+	settingsVersion uint64
+	day             string
+}
+
+// derivedFlight is a value being computed; done is closed once it is.
+type derivedFlight struct {
+	done  chan struct{}
+	value any
+	// false when the computation failed (a panic): the requests that waited compute it themselves
+	ok bool
 }
 
 // derivedDay is the day the cached values are for (2026-11-20).
@@ -44,10 +64,33 @@ func (web *Web) derived(name string, compute func() any) any {
 		return value
 	}
 	generation := cache.generation
+	// the same value for the same library and settings being computed already: waited for
+	key := derivedKey{name: name, generation: generation, stateVersion: stateVersion, settingsVersion: settingsVersion, day: day}
+	if flight, ok := cache.flights[key]; ok {
+		cache.mutex.Unlock()
+		<-flight.done
+		if flight.ok {
+			return flight.value
+		}
+		return compute()
+	}
+	if cache.flights == nil {
+		cache.flights = map[derivedKey]*derivedFlight{}
+	}
+	flight := &derivedFlight{done: make(chan struct{})}
+	cache.flights[key] = flight
 	cache.mutex.Unlock()
+	// the waiting requests go on whatever happens to the computation
+	defer func() {
+		cache.mutex.Lock()
+		delete(cache.flights, key)
+		cache.mutex.Unlock()
+		close(flight.done)
+	}()
 
 	// computed without the lock, so slow pages do not block each other
 	value := compute()
+	flight.value, flight.ok = value, true
 
 	cache.mutex.Lock()
 	// a value computed while the library or the settings changed may be outdated
