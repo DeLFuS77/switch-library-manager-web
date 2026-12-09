@@ -26,15 +26,15 @@ function initPack() {
 			if (!choice) {
 				return;
 			}
-			submit.disabled = true;
+			setButtonBusy(submit, true);
 			const modal = form.closest('.modal');
 			if (modal) {
 				Modal.getOrCreateInstance(modal).hide();
 			}
 			runAsTask(() => postForm('/title/pack', { id: form.dataset.pack, delete_originals: choice }))
 				.catch(error => {
-					submit.disabled = false;
-					insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+					setButtonBusy(submit, false);
+					showFailure(t('Could not combine the files'), error.message);
 				});
 		});
 	});
@@ -55,16 +55,16 @@ function initEmuPack() {
 			if (!choice) {
 				return;
 			}
-			submit.disabled = true;
+			setButtonBusy(submit, true);
 			const modal = form.closest('.modal');
 			if (modal) {
 				Modal.getOrCreateInstance(modal).hide();
 			}
 			runAsTask(() => postForm('/title/emupack', { id: form.dataset.emupack, format: form.elements.format.value, delete_originals: choice }))
-				.then(() => { submit.disabled = false; })
+				.then(() => { setButtonBusy(submit, false); })
 				.catch(error => {
-					submit.disabled = false;
-					insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+					setButtonBusy(submit, false);
+					showFailure(t('Could not make the NUP'), error.message);
 				});
 		});
 	});
@@ -77,16 +77,16 @@ function initOptimize() {
 		const submit = form.querySelector('[type="submit"]');
 		form.addEventListener('submit', e => {
 			e.preventDefault();
-			submit.disabled = true;
+			setButtonBusy(submit, true);
 			const modal = form.closest('.modal');
 			if (modal) {
 				Modal.getOrCreateInstance(modal).hide();
 			}
 			runAsTask(() => postForm('/title/optimize', { id: form.dataset.optimize }))
-				.then(() => { submit.disabled = false; })
+				.then(() => { setButtonBusy(submit, false); })
 				.catch(error => {
-					submit.disabled = false;
-					insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+					setButtonBusy(submit, false);
+					showFailure(t('Could not optimize the game'), error.message);
 				});
 		});
 	});
@@ -97,16 +97,16 @@ function initOptimize() {
 // NUP again. Put in the queue, it says so, and the button stays off. A NUP without an icon > Set
 // the icon: the cover of its game is given to it the same way.
 function initNupFix() {
-	initNupTask('[data-nup-fix]', 'nupFix', '/title/nup-fix', t('Fixing…'));
+	initNupTask('[data-nup-fix]', 'nupFix', '/title/nup-fix', t('Fixing…'), null, t('Could not fix the NUP'));
 	// the icon is the cover shown, cut as chosen in the window of the crop first
 	initNupTask('[data-nup-icon]', 'nupIcon', '/title/nup-icon', t('Setting the icon…'), () => {
 		const cover = document.querySelector('.title-cover');
 		return cropCover(cover ? cover.getAttribute('src') : '', '').then(crop => crop && (crop.fit ? { cropFit: 'true' } : { cropX: crop.x.toFixed(6), cropY: crop.y.toFixed(6), cropSize: crop.size.toFixed(6) }));
-	});
+	}, t('Could not set the icon'));
 }
 
 // before, when given, is asked first: it answers more fields to send, or nothing to stop
-function initNupTask(selector, key, address, busy, before) {
+function initNupTask(selector, key, address, busy, before, failure) {
 	document.querySelectorAll(selector).forEach(button => {
 		const label = [...button.childNodes];
 		button.addEventListener('click', () => (before ? before() : Promise.resolve({})).then(fields => {
@@ -132,7 +132,7 @@ function initNupTask(selector, key, address, busy, before) {
 			})).catch(error => {
 				button.replaceChildren(...label);
 				button.disabled = false;
-				insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				showFailure(failure, error.message);
 			});
 		}));
 	});
@@ -157,7 +157,7 @@ function initMeasure(box = document.querySelector('[data-measure]')) {
 		return row;
 	};
 	button.addEventListener('click', () => {
-		button.disabled = true;
+		setButtonBusy(button, true);
 		result.hidden = false;
 		if (bar) {
 			bar.hidden = false;
@@ -195,6 +195,8 @@ function initMeasure(box = document.querySelector('[data-measure]')) {
 				});
 				if (form && unchanged) {
 					form.dispatchEvent(new Event('slm:saved'));
+				} else if (form) {
+					form.dispatchEvent(new Event('slm:recheck'));
 				}
 			})
 			.catch(error => {
@@ -202,7 +204,7 @@ function initMeasure(box = document.querySelector('[data-measure]')) {
 				result.replaceChildren(line('bi-exclamation-triangle', error.message));
 			})
 			.finally(() => {
-				button.disabled = false;
+				setButtonBusy(button, false);
 				if (bar) {
 					bar.hidden = true;
 				}
@@ -389,30 +391,30 @@ function initOriginPaths() {
 
 // Issues: delete the files of a kind of issue that are of no use, after a confirmation
 function initIssueDelete() {
-	document.querySelectorAll('[data-issue-delete]').forEach(button => button.addEventListener('click', () => {
-		if (!window.confirm(button.dataset.confirm)) {
+	document.querySelectorAll('[data-issue-delete]').forEach(button => button.addEventListener('click', async () => {
+		if (!await confirmDialog({ title: button.dataset.confirm, danger: true, confirmLabel: button.textContent.trim() || t('Delete') })) {
 			return;
 		}
-		button.disabled = true;
+		setButtonBusy(button, true);
 		runAsTask(() => postForm('/issues/delete', { kind: button.dataset.issueDelete }))
 			.catch(error => {
-				button.disabled = false;
-				insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				setButtonBusy(button, false);
+				showFailure(t('Could not delete the files'), error.message);
 			});
 	}));
 }
 
 // Issues: delete one file, after a confirmation; the library is scanned again
 function initIssueDeleteFile() {
-	document.querySelectorAll('[data-issue-delete-file]').forEach(button => button.addEventListener('click', () => {
-		if (!window.confirm(button.dataset.confirm)) {
+	document.querySelectorAll('[data-issue-delete-file]').forEach(button => button.addEventListener('click', async () => {
+		if (!await confirmDialog({ title: button.dataset.confirm, list: [button.dataset.issueDeleteFile], danger: true, confirmLabel: t('Delete') })) {
 			return;
 		}
-		button.disabled = true;
+		setButtonBusy(button, true);
 		runAsTask(() => postForm('/issues/delete-file', { path: button.dataset.issueDeleteFile }))
 			.catch(error => {
-				button.disabled = false;
-				insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				setButtonBusy(button, false);
+				showFailure(t('Could not delete the file'), error.message);
 			});
 	}));
 }
@@ -517,10 +519,10 @@ function initNonGameChoose() {
 			show(json);
 		})).catch(error => {
 			list.replaceChildren();
-			insertAlert(list, 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			insertAlert(list, 'alert-danger', 'bi-exclamation-triangle-fill', t('Could not list the files'), error.message);
 		});
 	});
-	remove.addEventListener('click', () => {
+	remove.addEventListener('click', async () => {
 		const files = chosen();
 		if (!files.length) {
 			return;
@@ -538,17 +540,18 @@ function initNonGameChoose() {
 				? t('Move %v files (%v) to the quarantine? You can put them back from Settings, Quarantine.', files.length, size)
 				: t('Delete %v files (%v)? This cannot be undone.', files.length, size);
 		}
-		if (!window.confirm(question)) {
+		const listed = files.map(box => ({ name: box.closest('.non-game-file').querySelector('.non-game-path > span').textContent, detail: formatSize(Number(box.dataset.size)) }));
+		if (!await confirmDialog({ title: question, list: listed, danger: !quarantine, icon: quarantine ? 'bi-archive' : 'bi-trash3', confirmLabel: removeLabel.textContent })) {
 			return;
 		}
-		remove.disabled = true;
+		setButtonBusy(remove, true);
 		const params = new URLSearchParams();
 		files.forEach(box => params.append('path', box.dataset.path));
 		runAsTask(() => postForm('/issues/delete-non-game', params))
 			.then(() => Modal.getOrCreateInstance(element).hide())
 			.catch(error => {
-				remove.disabled = false;
-				insertAlert(list, 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				setButtonBusy(remove, false);
+				showFailure(t('Could not delete the files'), error.message);
 			});
 	});
 }
@@ -556,11 +559,11 @@ function initNonGameChoose() {
 // Issues: keep this copy of a duplicate, the library is scanned again
 function initIssueKeep() {
 	document.querySelectorAll('[data-issue-keep]').forEach(button => button.addEventListener('click', () => {
-		button.disabled = true;
+		setButtonBusy(button, true);
 		runAsTask(() => postForm('/issues/keep', { path: button.dataset.issueKeep }))
 			.catch(error => {
-				button.disabled = false;
-				insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				setButtonBusy(button, false);
+				showFailure(t('Could not keep this copy'), error.message, () => button.click());
 			});
 	}));
 }
@@ -573,12 +576,12 @@ function initUpdateKeep() {
 		if (!button) {
 			return;
 		}
-		button.disabled = true;
+		setButtonBusy(button, true);
 		postForm('/updates/keep', { path: button.dataset.updateKeep, keep: button.dataset.keep })
 			.then(() => window.location.reload())
 			.catch(error => {
-				button.disabled = false;
-				insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				setButtonBusy(button, false);
+				showFailure(button.dataset.keep === 'true' ? t('Could not keep the update') : t('Could not stop keeping the update'), error.message, () => button.click());
 			});
 	});
 }
@@ -597,12 +600,12 @@ function initDLCKeep() {
 		if (!button) {
 			return;
 		}
-		button.disabled = true;
+		setButtonBusy(button, true);
 		postForm('/dlc/keep', { id: button.dataset.dlcKeep, keep: button.dataset.keep })
 			.then(() => window.location.reload())
 			.catch(error => {
-				button.disabled = false;
-				insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				setButtonBusy(button, false);
+				showFailure(button.dataset.keep === 'true' ? t('Could not keep the DLC') : t('Could not stop keeping the DLC'), error.message, () => button.click());
 			});
 	});
 }
@@ -677,11 +680,11 @@ function initMaintenance() {
 	const button = document.querySelector('[data-maintenance-review]');
 	if (button) {
 		button.addEventListener('click', () => {
-			button.disabled = true;
+			setButtonBusy(button, true);
 			fetch('/maintenance/review', { method: 'POST' })
 				.then(() => setTimeout(() => window.location.reload(), 1500))
 				.catch(() => {
-					button.disabled = false;
+					setButtonBusy(button, false);
 				});
 		});
 	}
@@ -701,7 +704,7 @@ function initMaintenance() {
 function initRegionMain() {
 	document.querySelectorAll('[data-region-main]').forEach(button => {
 		button.addEventListener('click', () => {
-			button.disabled = true;
+			setButtonBusy(button, true);
 			const body = { id: button.dataset.regionMain };
 			if (button.dataset.regionSuggested) {
 				body.suggested = 'true';
@@ -709,8 +712,8 @@ function initRegionMain() {
 			postForm('/regions/main', body)
 				.then(() => window.location.reload())
 				.catch(error => {
-					button.disabled = false;
-					insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+					setButtonBusy(button, false);
+					showFailure(t('Could not choose the main copy'), error.message, () => button.click());
 				});
 		});
 	});
@@ -718,19 +721,19 @@ function initRegionMain() {
 
 function initRegionRemove() {
 	document.querySelectorAll('[data-region-remove]').forEach(button => {
-		button.addEventListener('click', () => {
-			if (!window.confirm(button.dataset.confirmText)) {
+		button.addEventListener('click', async () => {
+			if (!await confirmDialog({ title: button.dataset.confirmText, danger: true, confirmLabel: button.textContent.trim() })) {
 				return;
 			}
-			button.disabled = true;
+			setButtonBusy(button, true);
 			postForm('/space/regions/remove', { id: button.dataset.regionRemove })
 				.then(() => {
 					button.closest('.item-row').classList.add('is-removed');
 					setTimeout(() => window.location.reload(), 1200);
 				})
 				.catch(error => {
-					button.disabled = false;
-					insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+					setButtonBusy(button, false);
+					showFailure(t('Could not delete this copy'), error.message);
 				});
 		});
 	});

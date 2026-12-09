@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
@@ -837,5 +838,43 @@ func TestEmptyFoldersNoteOnlyWhenAFolderCanEmpty(t *testing.T) {
 	preview.deleteEmptyFolders(root, []string{root}, nil)
 	if countKind(preview.operations, OP_CLEANUP) != 1 {
 		t.Fatalf("a file moved out of its folder can leave it empty: %+v", preview.operations)
+	}
+}
+
+// Two DLC with the same file name, kept as they are (renaming off): the second can take no
+// other name, so it stays where it is, told, instead of trying names for ever.
+func TestOrganizeKeepsTwoDlcWithTheSameNameWhenNotRenaming(t *testing.T) {
+	baseFolder := t.TempDir()
+	source := filepath.Join(baseFolder, "incoming")
+	local, remote := fixtureLibrary(t, source)
+	for _, game := range local.TitlesMap {
+		two := game.Dlc[dlcTwoID]
+		two.ExtendedInfo = writeFixture(t, filepath.Join(source, "other", "dlc-one.nsp"), "two")
+		game.Dlc[dlcTwoID] = two
+	}
+	options := organizeOptions()
+	options.RenameFiles = false
+
+	done := make(chan []Operation, 1)
+	go func() {
+		ops, err := OrganizeByFolders(baseFolder, local, remote, options, false, nil)
+		if err != nil {
+			t.Error(err)
+		}
+		done <- ops
+	}()
+	select {
+	case ops := <-done:
+		if failed := failedOps(ops); len(failed) != 0 {
+			t.Fatalf("a name taken is no error: %+v", failed)
+		}
+		dlc := filepath.Join(baseFolder, gameTitle, "DLC", "dlc-one.nsp")
+		if data, _ := os.ReadFile(dlc); string(data) != "one" && string(data) != "two" {
+			t.Fatal("one of the DLC goes to its folder")
+		}
+		assertExists(t, filepath.Join(source, "dlc-one.nsp"), false)
+		assertExists(t, filepath.Join(source, "other", "dlc-one.nsp"), true)
+	case <-time.After(10 * time.Second):
+		t.Fatal("organizing never ended")
 	}
 }

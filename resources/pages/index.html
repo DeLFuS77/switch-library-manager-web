@@ -126,28 +126,34 @@
 			{{- if gt (len .TitleItems) 0}}
 			{{- with .Recommendations}}{{template "recommendations" (dict "Items" . "Open" $.Filter.RecsOpen)}}{{end}}
 			{{- template "markLegend" (dict "Missing" .Filter.ShowsMissing "Favorites" true "Cheats" .Facets.Cheats)}}
-			<div class="library-bulk editor-only d-flex flex-wrap align-items-center gap-2 mb-3" hidden>
-				<span class="fw-semibold me-1"><span data-library-count>0</span> {{t "selected"}}</span>
+			{{- /* the actions on the games selected float at the bottom, so they stay in sight in a long list */}}
+			<div class="selection-bar library-bulk editor-only" hidden>
+				<span class="selection-count"><span data-library-count>0</span> {{t "selected"}}</span>
 				<button type="button" class="btn btn-sm btn-link px-1" data-library-all>{{t "Select all on this page"}}</button>
-				<button type="button" class="btn btn-sm btn-link px-1" data-library-none>{{t "Clear selection"}}</button>
-				<div class="input-group input-group-sm w-auto ms-md-auto">
+				<div class="input-group input-group-sm w-auto selection-collection">
 					<input type="text" class="form-control" list="collectionNames" maxlength="40" placeholder="{{t "Collection"}}" aria-label="{{t "Collection"}}" data-library-collection>
-					<button type="button" class="btn btn-outline-primary" data-library-action="add"><span class="bi bi-bookmark-plus me-1" aria-hidden="true"></span>{{t "Add"}}</button>
+					<button type="button" class="btn btn-outline-secondary" data-library-action="add"><span class="bi bi-bookmark-plus me-1" aria-hidden="true"></span>{{t "Add"}}</button>
 					<button type="button" class="btn btn-outline-secondary" data-library-action="remove"><span class="bi bi-bookmark-dash me-1" aria-hidden="true"></span>{{t "Remove"}}</button>
 				</div>
 				<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill admin-only" data-library-action="ignore"><span class="bi bi-eye-slash me-1" aria-hidden="true"></span>{{t "Ignore their updates"}}</button>
+				<button type="button" class="btn btn-sm btn-link selection-clear" data-library-none title="{{t "Clear selection"}}"><span class="bi bi-x-lg" aria-hidden="true"></span><span class="visually-hidden">{{t "Clear selection"}}</span></button>
 				<datalist id="collectionNames">
 					{{- range .Facets.Collections}}
 					<option value="{{.Name}}"></option>
 					{{- end}}
 				</datalist>
 			</div>
-			<div class="game-grid">
+			{{- /* only the view the browser shows is on the page (viewCookie): the other one is most
+				of the page, and comes with a reload when it is chosen */}}
+			{{- if .Filter.TableView}}
+			{{- template "gameTable" .}}
+			{{- else}}
+			<div class="game-grid" data-view-elsewhere="table">
 				{{- range .TitleItems}}
 				{{- template "card" .}}
 				{{- end}}
 			</div>
-			{{- template "gameTable" .}}
+			{{- end}}
 			{{- template "pagination" .}}
 			{{- else if .Filter.Active}}
 			{{- template "noResults" .Filter}}

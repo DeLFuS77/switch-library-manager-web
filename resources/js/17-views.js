@@ -141,9 +141,38 @@ function initViewToggle() {
 
 	// the table is of the Library alone (#240): elsewhere the covers show
 	const table = document.querySelector('[data-game-table]');
+	// the Library has only the view the server was told of by the cookie slm-view, the table or
+	// the covers: the other one comes with a reload
+	const hasTable = !!document.querySelector('[data-view="table"]');
+	const elsewhere = document.querySelector('[data-view-elsewhere]');
+	const needsReload = view => !!elsewhere && (view === 'table') === (elsewhere.dataset.viewElsewhere === 'table');
+	const cookieSays = view => (view === 'table') === /(?:^|;\s*)slm-view=table(?:;|$)/.test(document.cookie);
+	const remember = view => {
+		try {
+			localStorage.setItem(VIEW_STORAGE_KEY, view);
+		} catch (e) {
+			// not remembered
+		}
+		if (hasTable) {
+			document.cookie = view === 'table' ? 'slm-view=table; path=/; max-age=31536000; SameSite=Lax' : 'slm-view=; path=/; max-age=0; SameSite=Lax';
+		}
+	};
+	// shows view, loading the page again when it is not on it (and the cookie could be set, so the
+	// page comes with it)
+	const show = view => {
+		if (needsReload(view) && cookieSays(view)) {
+			window.location.reload();
+			return;
+		}
+		apply(view);
+	};
 	const apply = view => {
 		if (view === 'table' && !table) {
 			view = 'cards';
+		}
+		// the table alone on the page, the cookie not kept by the browser
+		if (view !== 'table' && table && !document.querySelector('.game-grid')) {
+			view = 'table';
 		}
 		document.querySelectorAll('.game-grid').forEach(grid => {
 			grid.classList.toggle('is-compact', view === 'compact');
@@ -165,15 +194,15 @@ function initViewToggle() {
 	} catch (e) {
 		// storage may be blocked, the default view is used
 	}
-	apply(view);
+	// the view chosen before the page had only one of them: the cookie is set the first time
+	if (needsReload(view)) {
+		remember(view);
+	}
+	show(view);
 
 	buttons.forEach(button => button.addEventListener('click', () => {
-		apply(button.dataset.view);
-		try {
-			localStorage.setItem(VIEW_STORAGE_KEY, button.dataset.view);
-		} catch (e) {
-			// not remembered
-		}
+		remember(button.dataset.view);
+		show(button.dataset.view);
 	}));
 }
 
@@ -307,7 +336,43 @@ function initPageTabs() {
 				}
 			});
 		});
+		pageTabsOverflow(list);
 	});
+}
+
+// a row of tabs wider than the screen fades at the edge that has more, with an arrow that scrolls
+// to it (a mouse has no other sign that it scrolls sideways); the arrows of the keyboard already
+// go from tab to tab, so the buttons are for pointers only
+function pageTabsOverflow(list) {
+	const wrap = document.createElement('div');
+	wrap.className = 'page-tabs-wrap';
+	list.before(wrap);
+	wrap.append(list);
+	const arrow = direction => {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.className = `page-tabs-more is-${direction}`;
+		button.tabIndex = -1;
+		button.setAttribute('aria-hidden', 'true');
+		button.innerHTML = `<span class="bi bi-chevron-${direction}"></span>`;
+		button.addEventListener('click', () => {
+			list.scrollBy({ left: (direction === 'right' ? 1 : -1) * list.clientWidth * .7, behavior: reducedMotion() ? 'auto' : 'smooth' });
+		});
+		wrap.append(button);
+		return button;
+	};
+	arrow('left');
+	arrow('right');
+	const update = () => {
+		const end = list.scrollWidth - list.clientWidth;
+		wrap.classList.toggle('has-before', list.scrollLeft > 2);
+		wrap.classList.toggle('has-after', list.scrollLeft < end - 2);
+	};
+	list.addEventListener('scroll', update, { passive: true });
+	if ('ResizeObserver' in window) {
+		new ResizeObserver(update).observe(list);
+	}
+	update();
 }
 const TABLE_COLUMNS_KEY = 'slm-table-columns';
 

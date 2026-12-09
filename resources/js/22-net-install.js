@@ -84,11 +84,11 @@ function initNetInstall() {
 		remove.type = 'button';
 		remove.className = 'btn btn-sm btn-outline-secondary rounded-pill text-nowrap';
 		remove.textContent = list.dataset.remove;
-		remove.addEventListener('click', () => {
-			if (!window.confirm(list.dataset.confirm.replace('%v', key.name))) {
+		remove.addEventListener('click', async () => {
+			if (!await confirmDialog({ title: list.dataset.confirm.replace('%v', key.name), danger: true, confirmLabel: list.dataset.remove })) {
 				return;
 			}
-			remove.disabled = true;
+			setButtonBusy(remove, true);
 			apiFetch('/api/keys/' + encodeURIComponent(key.id), { method: 'DELETE' })
 				.then(response => readJSON(response).then(json => {
 					if (!response.ok) {
@@ -97,7 +97,7 @@ function initNetInstall() {
 					load();
 				}))
 				.catch(e => {
-					remove.disabled = false;
+					setButtonBusy(remove, false);
 					showError(e.message);
 				});
 		});
@@ -130,7 +130,7 @@ function initNetInstall() {
 			return;
 		}
 		showError('');
-		addButton.disabled = true;
+		setButtonBusy(addButton, true);
 		apiFetch('/api/keys', { method: 'POST', body: new URLSearchParams({ name, role: 'console' }) })
 			.then(response => readJSON(response).then(json => {
 				if (!response.ok) {
@@ -148,7 +148,7 @@ function initNetInstall() {
 			}))
 			.catch(e => showError(e.message))
 			.finally(() => {
-				addButton.disabled = false;
+				setButtonBusy(addButton, false);
 			});
 	};
 	addButton.addEventListener('click', add);

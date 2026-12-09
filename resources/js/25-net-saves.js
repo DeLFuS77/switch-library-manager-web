@@ -4,7 +4,7 @@
 // One of the files joined into resources/static/web.js by scripts/build-js.mjs, in the order of their names.
 
 function netSaveError(response, json) {
-	return (json.globalError && json.globalError.message) || response.statusText || t('Error!');
+	return (json.globalError && json.globalError.message) || response.statusText || t('Unexpected server response (%v).', response.status);
 }
 
 // netSaveChange sends a change of a save and gives the save as it is now.
@@ -21,8 +21,8 @@ function netSaveChange(row, change) {
 	}));
 }
 
-function netSaveFailed(e) {
-	showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), e.message);
+function netSaveFailed(what, e) {
+	showFailure(what, e.message);
 }
 
 function netSaveShowPin(row, pinned) {
@@ -76,7 +76,7 @@ function netSaveEdit(row) {
 			.then(save => netSaveShowNote(row, save.note))
 			.catch(e => {
 				netSaveShowNote(row, before);
-				netSaveFailed(e);
+				netSaveFailed(t('Could not save the note'), e);
 			});
 	};
 	input.addEventListener('keydown', event => {
@@ -110,11 +110,11 @@ function netSaveCounted(root, group) {
 	}
 }
 
-function netSaveDelete(root, row, button) {
-	if (!window.confirm(t('Delete this copy of %v (%v)? It cannot be undone.', row.dataset.netSaveGame, row.dataset.netSaveWhen))) {
+async function netSaveDelete(root, row, button) {
+	if (!await confirmDialog({ title: t('Delete this copy of %v (%v)? It cannot be undone.', row.dataset.netSaveGame, row.dataset.netSaveWhen), danger: true, confirmLabel: t('Delete') })) {
 		return;
 	}
-	button.disabled = true;
+	setButtonBusy(button, true);
 	apiFetch(row.dataset.netSave, { method: 'DELETE', headers: { Accept: 'application/json' } })
 		.then(response => readJSON(response).then(json => {
 			if (!response.ok) {
@@ -125,8 +125,8 @@ function netSaveDelete(root, row, button) {
 			netSaveCounted(root, group);
 		}))
 		.catch(e => {
-			button.disabled = false;
-			netSaveFailed(e);
+			setButtonBusy(button, false);
+			netSaveFailed(t('Could not delete the save'), e);
 		});
 }
 
@@ -149,7 +149,7 @@ function initNetSaves() {
 				.then(save => netSaveShowPin(row, save.pinned))
 				.catch(e => {
 					netSaveShowPin(row, !pinned);
-					netSaveFailed(e);
+					netSaveFailed(pinned ? t('Could not pin the save') : t('Could not unpin the save'), e);
 				})
 				.finally(() => {
 					pin.disabled = false;

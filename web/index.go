@@ -123,7 +123,10 @@ func (web *Web) HandleIndex() {
 
 	web.HandleFiltered("/index.html", func(filter *TitleItemFilter, lang string) any {
 		items, p, facets := web.getLibraryWithFacets(filter, lang)
-		web.withTableParts(items, lang)
+		// only the table shows the titles of each game
+		if filter.TableView() {
+			web.withTableParts(items, lang)
+		}
 		var recommendations []Recommendation
 		// the library recommends games only from the favorites
 		if filter.Plain() && facets.Favorites > 0 {
@@ -154,13 +157,15 @@ func (web *Web) getLibrary(filter *TitleItemFilter, lang string) ([]TitleItem, p
 }
 
 func (web *Web) getLibraryWithFacets(filter *TitleItemFilter, lang string) ([]TitleItem, pagination.Pagination, LibraryFacets) {
-	all := web.sorted("library:"+lang, filter, func() []TitleItem { return web.buildLibrary(lang) })
+	var all sortedItems
 	if filter.ShowsMissing() {
 		all = web.sorted("library+missing:"+lang, filter, func() []TitleItem { return web.buildLibraryWithMissing(lang) })
+	} else {
+		all = web.sorted("library:"+lang, filter, func() []TitleItem { return web.buildLibrary(lang) })
 	}
 	f := web.newLibraryFilter(filter, lang, all)
 	filter.searchIn(all)
-	for index := range all {
+	for index := 0; index < all.Len(); index++ {
 		if f.takes(index) {
 			f.matched = append(f.matched, index)
 		}
@@ -180,7 +185,7 @@ func (web *Web) getLibraryWithFacets(filter *TitleItemFilter, lang string) ([]Ti
 func (web *Web) consoleFacets(f *libraryFilter, lang string) (switch1 int, switch2 int) {
 	if f.filter.Console == "" {
 		for _, index := range f.matched {
-			if f.all[index].IsSwitch2() {
+			if f.all.At(index).IsSwitch2() {
 				switch2++
 			} else {
 				switch1++
@@ -190,9 +195,9 @@ func (web *Web) consoleFacets(f *libraryFilter, lang string) (switch1 int, switc
 	}
 	other := *f.filter
 	other.Console = map[string]string{CONSOLE_SWITCH: CONSOLE_SWITCH2, CONSOLE_SWITCH2: CONSOLE_SWITCH}[f.filter.Console]
-	g := web.newLibraryFilter(&other, lang, f.all)
+	g := f.another(&other, web.newMissingOnce())
 	count := 0
-	for index := range f.all {
+	for index := 0; index < f.all.Len(); index++ {
 		if g.takes(index) {
 			count++
 		}
@@ -208,7 +213,7 @@ func (web *Web) consoleFacets(f *libraryFilter, lang string) (switch1 int, switc
 // the numbers of a filter count the games the filters before it take.
 type libraryFilter struct {
 	filter *TitleItemFilter
-	all    []TitleItem
+	all    sortedItems
 	facets LibraryFacets
 	// positions of the matching items; only the shown page is copied
 	matched          []int
@@ -238,8 +243,8 @@ type libraryFilter struct {
 	played map[string]netPlayStats
 }
 
-func (web *Web) newLibraryFilter(filter *TitleItemFilter, lang string, all []TitleItem) *libraryFilter {
-	f := &libraryFilter{filter: filter, all: all, matched: make([]int, 0, len(all)),
+func (web *Web) newLibraryFilter(filter *TitleItemFilter, lang string, all sortedItems) *libraryFilter {
+	f := &libraryFilter{filter: filter, all: all, matched: make([]int, 0, all.Len()),
 		facets:  LibraryFacets{Formats: []string{}, Regions: []string{}, DemosHidden: settings.ReadSettings(web.dataFolder).HideDemoGames},
 		formats: map[string]struct{}{}, regions: map[string]struct{}{}, recentSince: time.Now().AddDate(0, 0, -recentDays),
 		collectionCounts: map[string]int{}, folderCounts: map[string]int{}, genreCounts: map[string]int{}, languageCounts: map[string]int{}, publisherCounts: map[string]int{}}
@@ -263,10 +268,29 @@ func (web *Web) newLibraryFilter(filter *TitleItemFilter, lang string, all []Tit
 	return f
 }
 
+// another is the filter of the same games for the same user with another choice of the filter
+// (of the same console choice On the console): what f read (the regions, the consoles of the user
+// and their firmware) is used again rather than read twice, and the numbers start from nothing.
+func (f *libraryFilter) another(filter *TitleItemFilter, once *missingOnce) *libraryFilter {
+	g := &libraryFilter{filter: filter, all: f.all, matched: make([]int, 0, f.all.Len()),
+		facets: LibraryFacets{Formats: []string{}, Regions: []string{}, DemosHidden: f.facets.DemosHidden, Played: f.facets.Played,
+			ConsoleFirmwares: f.facets.ConsoleFirmwares, OnConsoleLabel: f.facets.OnConsoleLabel, Play: map[string]int{}, PlayUsed: f.facets.PlayUsed},
+		formats: map[string]struct{}{}, regions: map[string]struct{}{}, recentSince: f.recentSince,
+		collectionCounts: map[string]int{}, folderCounts: map[string]int{}, genreCounts: map[string]int{}, languageCounts: map[string]int{}, publisherCounts: map[string]int{},
+		leftOut: f.leftOut, otherRegions: f.otherRegions, merged: f.merged, once: once, plays: f.plays, folders: f.folders,
+		firmware: f.firmware, played: f.played}
+	// the consoles count the games of each choice: copies, the games installed shared
+	for _, console := range f.consoles {
+		copied := *console
+		g.consoles = append(g.consoles, &copied)
+	}
+	return g
+}
+
 // takes counts the game at index for the numbers of the filters, and reports whether the
 // filter takes it.
 func (f *libraryFilter) takes(index int) bool {
-	item := &f.all[index]
+	item := f.all.At(index)
 	if f.leftOut[item.Id] || !f.filter.MatchesItem(item) {
 		return false
 	}
@@ -529,7 +553,7 @@ func (f *libraryFilter) page() ([]TitleItem, pagination.Pagination) {
 	p := pagination.Calculate(f.filter.Page, f.filter.PerPage, len(f.matched))
 	items := make([]TitleItem, 0, p.End-p.Start)
 	for _, index := range f.matched[p.Start:p.End] {
-		item := f.all[index]
+		item := *f.all.At(index)
 		item.OtherRegions, item.OtherFlags = len(f.otherRegions[item.Id]), f.otherRegions[item.Id]
 		if status, ok := f.merged[item.Id]; ok {
 			status.apply(&item)
@@ -575,7 +599,7 @@ func (web *Web) libraryViews(current string, lang string, console string) Librar
 // titles database that are not in it.
 func (web *Web) buildLibraryWithMissing(lang string) []TitleItem {
 	library := web.derived("library:"+lang, func() any { return web.buildLibrary(lang) }).([]TitleItem)
-	missing := web.derived("missing:"+lang, func() any { return web.buildMissingGames(lang) }).([]TitleItem)
+	missing := web.derived("missingGames:"+lang, func() any { return web.buildMissingGames(lang) }).([]TitleItem)
 	collections := web.collections().Snapshot()
 	items := make([]TitleItem, 0, len(library)+len(missing))
 	items = append(items, library...)

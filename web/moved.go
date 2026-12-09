@@ -107,6 +107,19 @@ func (m *movedFiles) follow(path string) string {
 	return path
 }
 
+// from gives the paths moves start from that keep takes.
+func (m *movedFiles) from(keep func(string) bool) []string {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+	paths := []string{}
+	for path := range m.to {
+		if keep(path) {
+			paths = append(paths, path)
+		}
+	}
+	return paths
+}
+
 // resolveAll is resolve for each path, in a new list.
 func (m *movedFiles) resolveAll(paths []string) []string {
 	resolved := make([]string, len(paths))

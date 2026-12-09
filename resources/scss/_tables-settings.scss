@@ -308,6 +308,32 @@
 		animation-duration: 1s !important;
 		animation-iteration-count: infinite !important;
 	}
+
+	// the stripes of work and the shimmer of a cover loading go on too, at a third of their speed
+	.progress-bar-striped.progress-bar-animated::after {
+		animation-duration: 3s !important;
+		animation-iteration-count: infinite !important;
+	}
+
+	// (longhands: the shorthand would also keep it running out of the window, see [data-offscreen])
+	.game-cover:has(img.is-loading) {
+		animation-name: slm-shimmer !important;
+		animation-duration: 3.6s !important;
+		animation-timing-function: linear !important;
+		animation-iteration-count: infinite !important;
+	}
+
+	// windows and notifications still fade in and out, without moving
+	.modal.fade,
+	.modal-backdrop.fade,
+	.toast-note.fade {
+		transition-property: opacity !important;
+		transition-duration: .15s !important;
+	}
+
+	.modal.fade:where(:not(.show)) .modal-dialog {
+		transform: none;
+	}
 }
 
 .min-w-0 {

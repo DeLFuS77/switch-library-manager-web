@@ -161,6 +161,7 @@ function renderOperations(result) {
 		head.className = 'op-group-head';
 		head.innerHTML = `<span class="bi ${kind.icon}" aria-hidden="true"></span>`;
 		const label = document.createElement('span');
+		label.className = 'op-group-label';
 		label.textContent = kind.label;
 		head.append(label);
 		const count = document.createElement('span');
@@ -236,10 +237,14 @@ function initOrganize() {
 	const actionButtons = document.querySelectorAll('[data-organize-action]');
 	let currentAction = null;
 
-	const setBusy = busy => {
+	// the button pressed shows that it works, the others wait
+	const setBusy = (busy, pressed) => {
 		actionButtons.forEach(button => button.disabled = busy);
 		// nothing ticked, nothing to apply
 		runButton.disabled = busy || chosenChanges() === 0;
+		if (pressed) {
+			setButtonBusy(pressed, busy);
+		}
 	};
 
 	// the groups ticked in the preview (#250): null with every one ticked, as a run of the
@@ -268,7 +273,7 @@ function initOrganize() {
 	};
 	const showChosen = () => {
 		const changes = chosenChanges();
-		runButton.textContent = t('Apply %v change(s)', changes);
+		runButton.textContent = changes === 1 ? t('Apply 1 change') : t('Apply %v changes', changes);
 		runButton.disabled = changes === 0;
 	};
 	operationsList.addEventListener('organize-chosen', showChosen);
@@ -285,32 +290,33 @@ function initOrganize() {
 		}
 
 		if (response.dryRun) {
-			title.textContent = response.changes === 0 ? t('Preview: nothing to change') : t('Preview: %v change(s)', response.changes) + (response.errors ? t(', %v problem(s)', response.errors) : '');
+			title.textContent = response.changes === 0 ? t('Preview: nothing to change') : (response.changes === 1 ? t('Preview: 1 change') : t('Preview: %v changes', response.changes)) + (response.errors ? (response.errors === 1 ? t(', 1 problem') : t(', %v problems', response.errors)) : '');
 			currentAction = action;
 			previewChanges = response.changes;
 			showChosen();
 			runButton.classList.toggle('d-none', response.changes === 0);
 		} else {
-			title.textContent = t('Done: %v change(s)', response.changes) + (response.errors ? t(', %v failed', response.errors) : '');
+			title.textContent = (response.changes === 1 ? t('Done: 1 change') : t('Done: %v changes', response.changes)) + (response.errors ? t(', %v failed', response.errors) : '');
 			runButton.classList.add('d-none');
 			currentAction = null;
 			showSyncAlert();
 			watchSync();
+			if (response.changes > 0 && !response.errors) {
+				playSuccessMoment(result, title);
+			}
 		}
 		result.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
 	};
 
-	const fail = error => {
-		insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
-	};
-
-	actionButtons.forEach(button => button.addEventListener('click', () => {
-		setBusy(true);
+	const preview = button => {
+		setBusy(true, button);
 		postForm('/organize/preview', { action: button.dataset.organizeAction })
 			.then(response => show(response, button.dataset.organizeAction))
-			.catch(fail)
-			.finally(() => setBusy(false));
-	}));
+			// a preview changes nothing: it can be asked again
+			.catch(error => showFailure(t('Could not make the preview'), error.message, () => preview(button)))
+			.finally(() => setBusy(false, button));
+	};
+	actionButtons.forEach(button => button.addEventListener('click', () => preview(button)));
 
 	// while the changes are applied, the progress of the task: the file or game it is on and
 	// how many are done
@@ -326,6 +332,8 @@ function initOrganize() {
 			if (!task || task.total <= 0 || task.current < 0) {
 				return;
 			}
+			// known how far it is: the bar of the total instead of the blue of work
+			bar.classList.remove('is-work');
 			const percent = Math.min(100, Math.round(task.current * 100 / task.total));
 			bar.classList.remove('w-100');
 			bar.style.width = `${percent}%`;
@@ -335,7 +343,8 @@ function initOrganize() {
 		})
 		.catch(() => {});
 	const startProgress = () => {
-		bar.classList.add('progress-bar-striped', 'progress-bar-animated', 'w-100');
+		// not known yet how much is left: the blue of work
+		bar.classList.add('progress-bar-striped', 'progress-bar-animated', 'w-100', 'is-work');
 		bar.style.width = '';
 		message.textContent = '';
 		count.textContent = '';
@@ -361,11 +370,26 @@ function initOrganize() {
 		result.classList.remove('d-none');
 	};
 
-	runButton.addEventListener('click', () => {
-		if (!currentAction || !window.confirm(t('Apply the changes shown in the preview? Files will be moved or deleted.'))) {
+	runButton.addEventListener('click', async () => {
+		if (!currentAction) {
 			return;
 		}
-		setBusy(true);
+		// what is applied: the changes of the groups ticked (#250)
+		const total = chosenChanges();
+		const list = [...operationsList.querySelectorAll('[data-organize-group]')].filter(tick => tick.checked).map(tick => {
+			const head = tick.closest('.op-group-head');
+			return { name: head.querySelector('.op-group-label').textContent, detail: tick.dataset.organizeChanges };
+		}).filter(group => Number(group.detail) > 0);
+		if (!await confirmDialog({
+			title: t('Apply the changes shown in the preview? Files will be moved or deleted.'),
+			body: total ? (total === 1 ? t('1 change') : t('%v changes', total)) : '',
+			list,
+			danger: true,
+			confirmLabel: runButton.textContent
+		})) {
+			return;
+		}
+		setBusy(true, runButton);
 		startProgress();
 		const groups = chosenGroups();
 		postForm('/organize/run', groups ? { action: currentAction, groups: groups.join(',') } : { action: currentAction })
@@ -375,9 +399,9 @@ function initOrganize() {
 			})
 			.catch(error => {
 				stopProgress();
-				fail(error);
+				showFailure(t('Could not apply the changes'), error.message);
 			})
-			.finally(() => setBusy(false));
+			.finally(() => setBusy(false, runButton));
 	});
 }
 
@@ -452,7 +476,7 @@ function initUndoOrganize() {
 			showOnly('check');
 		}).catch(error => {
 			modal.hide();
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			showFailure(t('Could not look at the files to put back'), error.message, () => button.click());
 		});
 	}));
 
@@ -460,7 +484,7 @@ function initUndoOrganize() {
 		if (!runId) {
 			return;
 		}
-		confirm.disabled = true;
+		setButtonBusy(confirm, true);
 		cancel.disabled = true;
 		showOnly('running');
 		postForm('/organize/undo/run', { id: runId }).then(response => {
@@ -474,8 +498,9 @@ function initUndoOrganize() {
 			watchSync();
 		}).catch(error => {
 			modal.hide();
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			showFailure(t('Could not put the files back'), error.message);
 		}).finally(() => {
+			setButtonBusy(confirm, false);
 			cancel.disabled = false;
 		});
 	});
@@ -488,11 +513,121 @@ function initUndoOrganize() {
 	});
 }
 
+// shiftCount changes a counter of the page by delta: the count of the title, the badges of the
+// menus; one that reaches 0 is hidden. "99+" is left as it is.
+function shiftCount(elements, delta) {
+	elements.forEach(element => {
+		const text = element.firstChild && element.firstChild.nodeType === Node.TEXT_NODE ? element.firstChild : null;
+		if (!text || text.textContent.includes('+')) {
+			return;
+		}
+		const value = Number(text.textContent.replace(/\D/g, '')) + delta;
+		const shown = Math.max(0, value);
+		text.textContent = shown >= 10000 ? shown.toLocaleString(document.documentElement.lang || undefined) : String(shown);
+		element.hidden = value <= 0;
+	});
+}
+
+// the counters of a list of ignorable items: the count of the page and the badges of its menu links
+function ignoreCounters(kind) {
+	const page = kind === 'update' ? '/updates.html' : '/dlc.html';
+	return {
+		page: [...document.querySelectorAll('.page-header .page-count')],
+		menu: [...document.querySelectorAll(`a[href="${page}"] .nav-count:not(.nav-running), a[href="${page}"] .bottom-badge`)]
+	};
+}
+
+// ignoreInPlace ignores updates or DLC and takes them off the list without loading the page
+// again: they fade out, the counters go down, and a notification offers Undo, which asks the
+// server to show them again and brings them back.
+//   items: the elements of the list (cards of Updates, tiles of DLC), each with its id
+function ignoreInPlace(kind, entries, button) {
+	const ids = entries.map(entry => entry.id);
+	const params = new URLSearchParams({ kind, ignored: 'true' });
+	ids.forEach(id => params.append('id', id));
+	setButtonBusy(button, true);
+	return postForm('/ignore', params).then(() => {
+		setButtonBusy(button, false);
+		const counters = ignoreCounters(kind);
+		// on DLC, a game whose DLC are all ignored goes as well: the count of the page is of games
+		const games = [];
+		entries.forEach(entry => {
+			entry.element.classList.add('is-leaving');
+			entry.element.querySelectorAll('[data-bulk-item]').forEach(box => {
+				box.checked = false;
+			});
+		});
+		const leave = () => entries.forEach(entry => {
+			entry.element.hidden = true;
+			const game = entry.element.closest('.dlc-game');
+			if (game) {
+				const left = game.querySelectorAll('.dlc-tile:not([hidden])').length;
+				const chip = game.querySelector('[data-dlc-missing]');
+				if (chip) {
+					chip.lastChild.textContent = t('%v DLC missing', left);
+				}
+				if (!left && !game.hidden) {
+					game.hidden = true;
+					games.push(game);
+				}
+			}
+			document.dispatchEvent(new CustomEvent('slm:selection-changed'));
+		});
+		setTimeout(leave, reducedMotion() ? 0 : 260);
+		shiftCount(counters.menu, -ids.length);
+		const pageDelta = kind === 'update' ? ids.length : 0;
+		shiftCount(counters.page, -pageDelta);
+		setTimeout(() => shiftCount(counters.page, -games.length), reducedMotion() ? 0 : 270);
+		document.dispatchEvent(new CustomEvent('slm:selection-changed'));
+		const undo = () => {
+			const back = new URLSearchParams({ kind, ignored: 'false' });
+			ids.forEach(id => back.append('id', id));
+			postForm('/ignore', back).then(() => {
+				shiftCount(counters.menu, ids.length);
+				shiftCount(counters.page, pageDelta + games.length);
+				games.forEach(game => {
+					game.hidden = false;
+				});
+				entries.forEach(entry => {
+					entry.element.hidden = false;
+					entry.element.classList.add('is-returning');
+					requestAnimationFrame(() => requestAnimationFrame(() => entry.element.classList.remove('is-leaving')));
+					setTimeout(() => entry.element.classList.remove('is-returning'), 300);
+					document.dispatchEvent(new CustomEvent('slm:selection-changed'));
+					const game = entry.element.closest('.dlc-game');
+					const chip = game && game.querySelector('[data-dlc-missing]');
+					if (chip) {
+						chip.lastChild.textContent = t('%v DLC missing', game.querySelectorAll('.dlc-tile:not([hidden])').length);
+					}
+				});
+			}).catch(error => showFailure(t('Could not show it again'), error.message, undo));
+		};
+		const what = kind === 'update'
+			? (ids.length === 1 ? t('Update ignored') : t('%v updates ignored', ids.length))
+			: (ids.length === 1 ? t('DLC ignored') : t('%v DLC ignored', ids.length));
+		showToast('alert-success', 'bi-eye-slash', what, '', { action: { label: t('Undo'), run: undo } });
+	}).catch(error => {
+		setButtonBusy(button, false);
+		showFailure(kind === 'update' ? t('Could not ignore the update') : t('Could not ignore the DLC'), error.message, () => ignoreInPlace(kind, entries, button));
+	});
+}
+
+// the element of the list an ignore button or a selection box belongs to
+function ignoreItem(element) {
+	return element.closest('.dlc-tile') || element.closest('.game-grid > .game-card, .game-grid > *');
+}
+
 function initIgnoreButtons() {
 	document.querySelectorAll('[data-ignore-kind]').forEach(button => button.addEventListener('click', e => {
 		e.preventDefault();
 		e.stopPropagation();
-		button.disabled = true;
+		// the lists of Updates and DLC change in place; the page of a game is drawn again
+		const item = button.closest('.bulk-list') && ignoreItem(button);
+		if (item && button.dataset.ignored === 'true') {
+			ignoreInPlace(button.dataset.ignoreKind, [{ id: button.dataset.ignoreId, element: item }], button);
+			return;
+		}
+		setButtonBusy(button, true);
 		postForm('/ignore', {
 			kind: button.dataset.ignoreKind,
 			id: button.dataset.ignoreId,
@@ -501,8 +636,9 @@ function initIgnoreButtons() {
 			// the lists and counters are computed on the server
 			window.location.reload();
 		}).catch(error => {
-			button.disabled = false;
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			setButtonBusy(button, false);
+			const what = button.dataset.ignored === 'false' ? t('Could not show it again') : (button.dataset.ignoreKind === 'update' ? t('Could not ignore the update') : t('Could not ignore the DLC'));
+			showFailure(what, error.message, () => button.click());
 		});
 	}));
 }
@@ -513,7 +649,7 @@ function initNotificationTest() {
 		return;
 	}
 	button.addEventListener('click', () => {
-		button.disabled = true;
+		setButtonBusy(button, true);
 		// each channel says how it went: green when every one took it, orange when some did not,
 		// red when none did, with why for each one that failed
 		apiFetch('/notifications/test', { method: 'POST' }).then(response => readJSON(response).then(json => {
@@ -524,12 +660,12 @@ function initNotificationTest() {
 				notificationResults(showToast('alert-warning', 'bi-exclamation-triangle-fill', json.strongMessage, ''), failed);
 			} else {
 				const error = json.globalError || {};
-				notificationResults(showToast('alert-danger', 'bi-exclamation-octagon-fill', error.strongMessage || t('Error!'), error.message || t('Unexpected server response (%v).', response.status)), failed);
+				notificationResults(showToast('alert-danger', 'bi-exclamation-octagon-fill', error.strongMessage || t('Could not send the test notification'), error.message || t('Unexpected server response (%v).', response.status)), failed);
 			}
 		})).catch(() => {
-			showToast('alert-danger', 'bi-exclamation-octagon-fill', t('Error!'), t('Could not reach the server.'));
+			showFailure(t('Could not send the test notification'), t('Could not reach the server.'), () => button.click());
 		}).finally(() => {
-			button.disabled = false;
+			setButtonBusy(button, false);
 		});
 	});
 }

@@ -216,15 +216,17 @@
 	}
 }
 
+// the gleam is 45% as wide as the score and goes from -60% to 130% of it: 190 / 45 of its own
+// width, moved by the graphics card instead of laid out again
 @keyframes slm-score-shine {
 	0%,
 	55% {
-		left: -60%;
+		transform: translateX(0) skewX(-20deg);
 	}
 
 	85%,
 	100% {
-		left: 130%;
+		transform: translateX(422%) skewX(-20deg);
 	}
 }
 

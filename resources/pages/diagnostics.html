@@ -1,6 +1,6 @@
 {{define "title"}}{{t "Diagnostics"}}{{end}}
 {{define "main"}}
-			{{- template "pageHeader" (dict "Title" (t "Settings") "Count" -1 "Subtitle" (t "Changes are applied when you save. Changing the folders or the keys rescans the library."))}}
+			{{- template "pageHeader" (dict "Title" (t "Settings") "Count" -1 "Subtitle" (t "Checks of what the app needs to work. Nothing here is saved or changed."))}}
 			<div class="row g-4">
 			{{- template "settingsNav" "diagnostics"}}
 			<div class="col-lg-9">
@@ -27,7 +27,11 @@
 					<ul class="list-unstyled mb-0 check-list">
 						{{- range .Checks}}
 						<li class="check-row check-{{.Status}}">
-							<span class="check-icon bi {{if eq .Status "ok"}}bi-check-circle-fill{{else if eq .Status "warn"}}bi-exclamation-triangle-fill{{else if eq .Status "error"}}bi-x-circle-fill{{else}}bi-info-circle{{end}}" aria-hidden="true"></span>
+							{{- if eq .Status "ok"}}
+							<svg class="check-icon slm-tick" viewBox="0 0 44 44" aria-hidden="true" focusable="false"><circle cx="22" cy="22" r="20"/><path d="M13 23l6 6 12-13"/></svg>
+							{{- else}}
+							<span class="check-icon bi {{if eq .Status "warn"}}bi-exclamation-triangle-fill{{else if eq .Status "error"}}bi-x-circle-fill{{else}}bi-info-circle{{end}}" aria-hidden="true"></span>
+							{{- end}}
 							<div class="min-w-0 flex-grow-1">
 								<div class="d-flex flex-wrap justify-content-between gap-2">
 									<span class="check-label text-break">{{.Label}}</span>

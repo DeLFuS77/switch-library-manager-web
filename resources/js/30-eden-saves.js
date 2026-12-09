@@ -11,14 +11,14 @@ function edenPost(url, body) {
 		body: JSON.stringify(body),
 	}).then(response => readJSON(response).then(json => {
 		if (!response.ok) {
-			throw new Error((json.globalError && json.globalError.message) || response.statusText || t('Error!'));
+			throw new Error((json.globalError && json.globalError.message) || response.statusText || t('Unexpected server response (%v).', response.status));
 		}
 		return json;
 	}));
 }
 
-function edenFailed(e) {
-	showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), e.message);
+function edenFailed(what, e) {
+	showFailure(what, e.message);
 }
 
 function initEdenSaves() {
@@ -32,6 +32,7 @@ function initEdenSaves() {
 			const card = button.closest('[data-eden-conflict]');
 			const buttons = card.querySelectorAll('[data-eden-keep]');
 			buttons.forEach(other => { other.disabled = true; });
+			setButtonBusy(button, true);
 			edenPost(card.dataset.edenConflict, { keep: button.dataset.edenKeep })
 				.then(() => {
 					card.remove();
@@ -42,7 +43,8 @@ function initEdenSaves() {
 				})
 				.catch(e => {
 					buttons.forEach(other => { other.disabled = false; });
-					edenFailed(e);
+					setButtonBusy(button, false);
+					edenFailed(t('Could not keep this save'), e);
 				});
 		});
 	}
@@ -59,7 +61,7 @@ function initEdenSaves() {
 				.then(() => { before = select.value; })
 				.catch(e => {
 					select.value = before;
-					edenFailed(e);
+					edenFailed(t('Could not change the account of the profile'), e);
 				})
 				.finally(() => { select.disabled = false; });
 		});
@@ -72,7 +74,7 @@ function initEdenSaves() {
 			edenPost('/api/saves/eden-local', { on })
 				.catch(e => {
 					local.checked = !on;
-					edenFailed(e);
+					edenFailed(on ? t('Could not turn on Eden on this computer') : t('Could not turn off Eden on this computer'), e);
 				})
 				.finally(() => { local.disabled = false; });
 		});

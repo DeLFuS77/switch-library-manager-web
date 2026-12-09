@@ -113,6 +113,7 @@ func (web *Web) writeDemoConsoles(now time.Time) {
 		}
 		if data, err := json.Marshal(inventory); err == nil {
 			os.WriteFile(web.netInventoryPath(console.key.ID), data, 0600)
+			web.netInventoryFiles.forget(web.netInventoryPath(console.key.ID))
 		}
 	}
 }

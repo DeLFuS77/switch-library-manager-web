@@ -66,6 +66,8 @@ type TitleItemFilter struct {
 	player string
 	// the recommendations were left open (recsCookie, set by the handler)
 	recsOpen bool
+	// the Library is seen as a table (viewCookie, set by the handler)
+	tableView bool
 	// the keyword prepared for searching a list, set by searchIn (or MatchesItem)
 	search *search.Query
 }
@@ -164,6 +166,10 @@ const columnsCookie = "slm-columns"
 // recsCookie is the cookie in which the Library and the Missing games remember that the games
 // they recommend were opened: they stay open on the next pages.
 const recsCookie = "slm-recs"
+
+// viewCookie is the cookie in which the browser tells how the Library is seen: "table" for the
+// table, else covers, large or small.
+const viewCookie = "slm-view"
 
 // FitColumns rounds the cards per page up to whole rows of the columns the browser shows,
 // so the last row of a full page has no gap: 24 cards are 25 on 5 columns, 28 on 7.
@@ -295,6 +301,12 @@ func (f *TitleItemFilter) RecsOpen() bool {
 	return f.recsOpen
 }
 
+// TableView reports whether the Library is seen as a table (viewCookie): the page has the table
+// and not the covers, else the covers and not the table, each being most of the page.
+func (f *TitleItemFilter) TableView() bool {
+	return f.tableView
+}
+
 // ShowsMissing reports whether the Library shows the games it does not have too: All, its view
 // by default, and not My games.
 func (f *TitleItemFilter) ShowsMissing() bool {
@@ -379,12 +391,12 @@ func (f *TitleItemFilter) hiddenFields(own ...string) template.HTML {
 
 // searchIn prepares the keyword for the items of a list before MatchesItem: a typing mistake
 // is forgiven only when no item has the words as they are typed (see search.Query.Narrow).
-func (f *TitleItemFilter) searchIn(items []TitleItem) {
+func (f *TitleItemFilter) searchIn(items sortedItems) {
 	if f.Keyword == "" {
 		return
 	}
 	f.search = search.NewQuery(f.Keyword)
-	f.search.Narrow(len(items), func(i int) string { return items[i].searchKey })
+	f.search.Narrow(items.Len(), func(i int) string { return items.At(i).searchKey })
 }
 
 // MatchesItem reports whether the title ID or one of the names of an item contains the

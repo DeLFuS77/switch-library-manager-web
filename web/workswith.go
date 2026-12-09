@@ -1,7 +1,10 @@
 package web
 
 import (
+	"os"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
@@ -103,7 +106,7 @@ func fileWorks(info db.SwitchFileInfo, merged bool) *FileWorks {
 // readUnknownStorage reads how the files of the page are stored when the library did not note it
 // (data cached before, or a file it named only): a few bytes of each, for the page shown only.
 // In the demo the files are made up, and left as they are.
-func readUnknownStorage(detail *TitleDetail) {
+func (web *Web) readUnknownStorage(detail *TitleDetail) {
 	if isDemoMode() {
 		return
 	}
@@ -111,7 +114,7 @@ func readUnknownStorage(detail *TitleDetail) {
 		if file == nil || file.Works == nil || !file.Works.Unknown {
 			return
 		}
-		if storage, err := switchfs.ReadStorage(file.Path); err == nil {
+		if storage, err := web.storages.read(file.Path); err == nil {
 			file.Works = worksWith(storage, file.Works.merged)
 		}
 	}
@@ -122,6 +125,54 @@ func readUnknownStorage(detail *TitleDetail) {
 	for i := range detail.Dlc {
 		read(detail.Dlc[i].File)
 	}
+}
+
+// storagesLimit bounds the memory of storageCache: past it, what was read is forgotten
+const storagesLimit = 4096
+
+// storageCache keeps how the files the pages of the games read are stored, by their path, with
+// the size and the time of the file then: a page seen again reads none of its files, which on a
+// NAS woke the disks on each view.
+type storageCache struct {
+	mutex sync.Mutex
+	// reads how a file is stored: switchfs.ReadStorage, or a stand-in in the tests
+	reader func(path string) (string, error)
+	known  map[string]storedAs
+}
+
+type storedAs struct {
+	size    int64
+	modTime time.Time
+	storage string
+}
+
+// read is how the file at path is stored, read again only when the file changed.
+func (c *storageCache) read(path string) (string, error) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return "", err
+	}
+	c.mutex.Lock()
+	known, ok := c.known[path]
+	c.mutex.Unlock()
+	if ok && known.size == info.Size() && known.modTime.Equal(info.ModTime()) {
+		return known.storage, nil
+	}
+	readStorage := switchfs.ReadStorage
+	if c.reader != nil {
+		readStorage = c.reader
+	}
+	storage, err := readStorage(path)
+	if err != nil {
+		return "", err
+	}
+	c.mutex.Lock()
+	if c.known == nil || len(c.known) >= storagesLimit {
+		c.known = map[string]storedAs{}
+	}
+	c.known[path] = storedAs{size: info.Size(), modTime: info.ModTime(), storage: storage}
+	c.mutex.Unlock()
+	return storage, nil
 }
 
 // the games of the Library by their emulators: the files the library keeps of the game (the
