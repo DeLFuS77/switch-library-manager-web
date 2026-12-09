@@ -1370,11 +1370,25 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 
 		// DLC with different IDs can share a name, number them instead of colliding
 		var to string
+		taken := false
 		for dlcNameTry := 0; ; dlcNameTry++ {
+			previous := to
 			to = filepath.Join(folder, getFileName(options, dlc.ExtendedInfo.FileName, templateData, dlcNameTry))
 			if existingId, exists := existingDlcs[to]; !exists || existingId == id {
 				break
 			}
+			// a name that does not change with the try (renaming off, or a template without
+			// the number) cannot be numbered: the file stays where it is, told, instead of
+			// trying names for ever
+			if dlcNameTry > 0 && to == previous {
+				taken = true
+				break
+			}
+		}
+		if taken {
+			o.ops.movedFrom[from] = from
+			o.ops.skip(from, REASON_NAME_TAKEN_AT_DESTINATION)
+			continue
 		}
 		existingDlcs[to] = id
 
