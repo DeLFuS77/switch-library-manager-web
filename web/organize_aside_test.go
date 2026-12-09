@@ -33,9 +33,9 @@ func asideLibrary(t *testing.T, failed bool, modified bool, quarantine settings.
 	})
 	localDB := &db.LocalSwitchFilesDB{TitlesMap: map[string]*db.SwitchGameFiles{
 		"0100000000010": {BaseExist: true,
-			File:    db.SwitchFileInfo{ExtendedInfo: file("base", "Game [0100000000010000][v0].nsp"), Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000010000"}},
-			Updates: map[int]db.SwitchFileInfo{65536: {ExtendedInfo: file("update", "Game [0100000000010800][v65536].nsp"), Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000010800", Version: 65536}}},
-			Dlc:     map[string]db.SwitchFileInfo{"0100000000011001": {ExtendedInfo: file("dlc", "Game DLC [0100000000011001][v0].nsp"), Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000011001"}}},
+			File:         db.SwitchFileInfo{ExtendedInfo: file("base", "Game [0100000000010000][v0].nsp"), Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000010000"}},
+			Updates:      map[int]db.SwitchFileInfo{65536: {ExtendedInfo: file("update", "Game [0100000000010800][v65536].nsp"), Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000010800", Version: 65536}}},
+			Dlc:          map[string]db.SwitchFileInfo{"0100000000011001": {ExtendedInfo: file("dlc", "Game DLC [0100000000011001][v0].nsp"), Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000011001"}}},
 			LatestUpdate: 65536},
 	}, Skipped: map[db.ExtendedFileInfo]db.SkippedFile{}}
 	web.state.set(&db.SwitchTitlesDB{TitlesMap: map[string]*db.SwitchTitle{}}, localDB)
