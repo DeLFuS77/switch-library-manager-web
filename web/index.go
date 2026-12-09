@@ -123,7 +123,10 @@ func (web *Web) HandleIndex() {
 
 	web.HandleFiltered("/index.html", func(filter *TitleItemFilter, lang string) any {
 		items, p, facets := web.getLibraryWithFacets(filter, lang)
-		web.withTableParts(items, lang)
+		// only the table shows the titles of each game
+		if filter.TableView() {
+			web.withTableParts(items, lang)
+		}
 		var recommendations []Recommendation
 		// the library recommends games only from the favorites
 		if filter.Plain() && facets.Favorites > 0 {

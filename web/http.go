@@ -85,6 +85,9 @@ func (web *Web) filteredHandler(pattern string, filteredPageData FilteredPageDat
 		if cookie, err := r.Cookie(recsCookie); err == nil && cookie.Value == "open" {
 			filter.recsOpen = true
 		}
+		if cookie, err := r.Cookie(viewCookie); err == nil && cookie.Value == "table" {
+			filter.tableView = true
+		}
 		// pages of cards: whole rows of the columns the browser shows
 		if cookie, err := r.Cookie(columnsCookie); err == nil {
 			if columns, err := strconv.Atoi(cookie.Value); err == nil {
