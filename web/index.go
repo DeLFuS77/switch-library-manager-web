@@ -195,7 +195,7 @@ func (web *Web) consoleFacets(f *libraryFilter, lang string) (switch1 int, switc
 	}
 	other := *f.filter
 	other.Console = map[string]string{CONSOLE_SWITCH: CONSOLE_SWITCH2, CONSOLE_SWITCH2: CONSOLE_SWITCH}[f.filter.Console]
-	g := web.newLibraryFilter(&other, lang, f.all)
+	g := f.another(&other, web.newMissingOnce())
 	count := 0
 	for index := 0; index < f.all.Len(); index++ {
 		if g.takes(index) {
@@ -266,6 +266,25 @@ func (web *Web) newLibraryFilter(filter *TitleItemFilter, lang string, all sorte
 		}
 	}
 	return f
+}
+
+// another is the filter of the same games for the same user with another choice of the filter
+// (of the same console choice On the console): what f read (the regions, the consoles of the user
+// and their firmware) is used again rather than read twice, and the numbers start from nothing.
+func (f *libraryFilter) another(filter *TitleItemFilter, once *missingOnce) *libraryFilter {
+	g := &libraryFilter{filter: filter, all: f.all, matched: make([]int, 0, f.all.Len()),
+		facets: LibraryFacets{Formats: []string{}, Regions: []string{}, DemosHidden: f.facets.DemosHidden, Played: f.facets.Played,
+			ConsoleFirmwares: f.facets.ConsoleFirmwares, OnConsoleLabel: f.facets.OnConsoleLabel, Play: map[string]int{}, PlayUsed: f.facets.PlayUsed},
+		formats: map[string]struct{}{}, regions: map[string]struct{}{}, recentSince: f.recentSince,
+		collectionCounts: map[string]int{}, folderCounts: map[string]int{}, genreCounts: map[string]int{}, languageCounts: map[string]int{}, publisherCounts: map[string]int{},
+		leftOut: f.leftOut, otherRegions: f.otherRegions, merged: f.merged, once: once, plays: f.plays, folders: f.folders,
+		firmware: f.firmware, played: f.played}
+	// the consoles count the games of each choice: copies, the games installed shared
+	for _, console := range f.consoles {
+		copied := *console
+		g.consoles = append(g.consoles, &copied)
+	}
+	return g
 }
 
 // takes counts the game at index for the numbers of the filters, and reports whether the

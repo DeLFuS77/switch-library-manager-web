@@ -195,6 +195,8 @@ type Web struct {
 	// the NUP files sent to nx2-flow on a Switch 2, and the address each user sends to
 	nx2flow        nx2flowSends
 	netInventories sync.Mutex
+	// the inventories of the consoles read, by their file (see readNetInventory)
+	netInventoryFiles netInventoryFiles
 	// the choices of the consoles for each game (see netprefs.go)
 	netPrefs sync.Mutex
 	// the reports the consoles send (see netreports.go)
