@@ -41,12 +41,21 @@ function pathCell(path, className) {
 
 // the groups of the list, in this order: what needs a look first, then the changes by kind
 const OPERATION_GROUPS = ['error', 'review', 'aside', 'move', 'rename', 'mkdir', 'delete', 'cleanup'];
+// the groups that can be left out of a run (#250): the folders are made with the moves that need
+// them, and the problems and the files left as they are do nothing
+const OPERATION_CHOOSABLE = ['review', 'aside', 'move', 'rename', 'delete', 'cleanup'];
+// a change that counts in the button, as the server counts them
+const operationCounts = op => !op.error && op.kind !== 'skip' && op.kind !== 'cleanup';
 // the rows a group shows at once, and each time more are asked
 const OPERATION_ROWS_AT_ONCE = 100;
 
 // operationGroup tells the group of a change: a file left as it is, renamed in its folder
 // instead of moved, or whose title ID changes needs a look
 function operationGroup(op, key) {
+	// the group the server tells, as a run that applies only some groups tells them apart (#250)
+	if (key !== 'error' && op.group) {
+		return op.group;
+	}
 	if (key === 'skip' || key === 'review' || ((key === 'move' || key === 'rename') && op.reason)) {
 		return 'review';
 	}
@@ -151,7 +160,9 @@ function renderOperations(result) {
 		const head = document.createElement('summary');
 		head.className = 'op-group-head';
 		head.innerHTML = `<span class="bi ${kind.icon}" aria-hidden="true"></span>`;
-		head.append(kind.label);
+		const label = document.createElement('span');
+		label.textContent = kind.label;
+		head.append(label);
 		const count = document.createElement('span');
 		count.className = 'op-chip-count';
 		count.textContent = entries.length;
@@ -159,6 +170,23 @@ function renderOperations(result) {
 		chevron.className = 'bi bi-chevron-down op-group-chevron';
 		chevron.setAttribute('aria-hidden', 'true');
 		head.append(count, chevron);
+		if (OPERATION_CHOOSABLE.includes(key)) {
+			// the group goes in the run while it is ticked; a click on it does not open the group
+			const tick = document.createElement('input');
+			tick.type = 'checkbox';
+			tick.className = 'form-check-input op-group-tick';
+			tick.checked = true;
+			tick.dataset.organizeGroup = key;
+			tick.dataset.organizeChanges = entries.filter(entry => operationCounts(entry.op)).length;
+			tick.setAttribute('aria-label', t('Apply the changes of %v', kind.label));
+			tick.addEventListener('change', () => list.dispatchEvent(new Event('organize-chosen')));
+			head.prepend(tick);
+		} else if (key === 'mkdir') {
+			const note = document.createElement('span');
+			note.className = 'op-group-note';
+			note.textContent = t('made with the moves that need them');
+			count.before(note);
+		}
 
 		const rows = document.createElement('ul');
 		rows.className = 'op-list list-unstyled';
@@ -210,8 +238,40 @@ function initOrganize() {
 
 	const setBusy = busy => {
 		actionButtons.forEach(button => button.disabled = busy);
-		runButton.disabled = busy;
+		// nothing ticked, nothing to apply
+		runButton.disabled = busy || chosenChanges() === 0;
 	};
+
+	// the groups ticked in the preview (#250): null with every one ticked, as a run of the
+	// automation, which applies them all
+	const operationsList = document.getElementById('organizeOperations');
+	let previewChanges = 0;
+	const chosenGroups = () => {
+		const ticks = [...operationsList.querySelectorAll('[data-organize-group]')];
+		return ticks.every(tick => tick.checked) ? null : ticks.filter(tick => tick.checked).map(tick => tick.dataset.organizeGroup);
+	};
+	const chosenChanges = () => {
+		let changes = previewChanges;
+		operationsList.querySelectorAll('[data-organize-group]').forEach(tick => {
+			if (!tick.checked) {
+				changes -= Number(tick.dataset.organizeChanges);
+			}
+		});
+		// no file moves: no folder is made
+		const moving = [...operationsList.querySelectorAll('[data-organize-group]')]
+			.some(tick => tick.checked && ['move', 'rename', 'review'].includes(tick.dataset.organizeGroup));
+		const folders = operationsList.querySelector('.op-mkdir .op-chip-count');
+		if (!moving && folders) {
+			changes -= Number(folders.textContent);
+		}
+		return Math.max(0, changes);
+	};
+	const showChosen = () => {
+		const changes = chosenChanges();
+		runButton.textContent = t('Apply %v change(s)', changes);
+		runButton.disabled = changes === 0;
+	};
+	operationsList.addEventListener('organize-chosen', showChosen);
 
 	const verifyNote = document.querySelector('[data-organize-verify]');
 	const show = (response, action) => {
@@ -227,7 +287,8 @@ function initOrganize() {
 		if (response.dryRun) {
 			title.textContent = response.changes === 0 ? t('Preview: nothing to change') : t('Preview: %v change(s)', response.changes) + (response.errors ? t(', %v problem(s)', response.errors) : '');
 			currentAction = action;
-			runButton.textContent = t('Apply %v change(s)', response.changes);
+			previewChanges = response.changes;
+			showChosen();
 			runButton.classList.toggle('d-none', response.changes === 0);
 		} else {
 			title.textContent = t('Done: %v change(s)', response.changes) + (response.errors ? t(', %v failed', response.errors) : '');
@@ -306,7 +367,8 @@ function initOrganize() {
 		}
 		setBusy(true);
 		startProgress();
-		postForm('/organize/run', { action: currentAction })
+		const groups = chosenGroups();
+		postForm('/organize/run', groups ? { action: currentAction, groups: groups.join(',') } : { action: currentAction })
 			.then(response => {
 				stopProgress();
 				show(response, currentAction);

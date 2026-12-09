@@ -151,6 +151,9 @@ type OrganizeOptions struct {
 	SetAsideModified bool `json:"set_aside_modified,omitempty"`
 	// the files set aside by this run, given when organizing: they do not move; never saved
 	SetAside []string `json:"-"`
+	// the groups of the preview a run applies (process.GROUP_*), nil for all of them: the files
+	// of the others stay as they are (#250); never saved
+	Groups []string `json:"-"`
 }
 
 // The copies of a duplicate the library can keep.
