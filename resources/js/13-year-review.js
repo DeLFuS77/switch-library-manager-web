@@ -132,7 +132,7 @@ function initYearReview() {
 	};
 
 	button.addEventListener('click', async () => {
-		button.disabled = true;
+		setButtonBusy(button, true);
 		try {
 			const canvas = await draw();
 			const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'));
@@ -147,7 +147,7 @@ function initYearReview() {
 			link.remove();
 			setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 		} finally {
-			button.disabled = false;
+			setButtonBusy(button, false);
 		}
 	});
 }

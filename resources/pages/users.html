@@ -2,6 +2,9 @@
 {{define "main"}}
 			{{- template "pageHeader" (dict "Title" (t "Users") "Count" -1 "Subtitle" (t "Who can open the app. Administrators can change everything; read-only users can browse and download, but not synchronize, organize or change settings."))}}
 			{{- template "flash" .}}
+			<div class="row g-4">
+			{{- template "settingsNav" "users"}}
+			<div class="col-lg-9">
 			{{- if not .Auth.Enabled}}
 			<section class="surface mb-4 login-off" aria-labelledby="loginOffTitle">
 				<div class="d-flex gap-3 align-items-start">
@@ -66,7 +69,7 @@
 								<form class="mb-3" method="post" action="/users/role">
 									<input type="hidden" name="name" value="{{.Name}}">
 									<label class="form-label small fw-semibold" for="role-{{.Name}}">{{t "Role"}}</label>
-									<div class="input-group input-group-sm">
+									<div class="input-group input-group-sm input-group-pill">
 										<select class="form-select" id="role-{{.Name}}" name="role">
 											{{- $role := .Role}}
 											{{- range roleChoices}}
@@ -79,7 +82,7 @@
 								<form class="mb-3" method="post" action="/users/email">
 									<input type="hidden" name="name" value="{{.Name}}">
 									<label class="form-label small fw-semibold" for="email-{{.Name}}">{{t "Email for the sign-in portal"}}</label>
-									<div class="input-group input-group-sm">
+									<div class="input-group input-group-sm input-group-pill">
 										<input class="form-control" id="email-{{.Name}}" name="email" type="email" value="{{.Email}}" maxlength="256" autocomplete="off" spellcheck="false" aria-describedby="email-help-{{.Name}}">
 										<button class="btn btn-outline-primary" type="submit">{{t "Save"}}</button>
 									</div>
@@ -88,7 +91,7 @@
 								<form class="mb-3" method="post" action="/users/password">
 									<input type="hidden" name="name" value="{{.Name}}">
 									<label class="form-label small fw-semibold" for="password-{{.Name}}">{{t "New password"}}</label>
-									<div class="input-group input-group-sm">
+									<div class="input-group input-group-sm input-group-pill">
 										<input class="form-control" id="password-{{.Name}}" name="password" type="password" autocomplete="new-password" required minlength="10" maxlength="72">
 										<button class="btn btn-outline-primary" type="submit">{{t "Set"}}</button>
 									</div>
@@ -97,14 +100,14 @@
 								<form class="mb-3" method="post" action="/users/unlink" data-confirm="{{t "Unlink %v from their %v account? The sessions opened with it will end." .Name $.Oidc}}">
 									<input type="hidden" name="name" value="{{.Name}}">
 									<div class="form-label small fw-semibold mb-1">{{t "%v account" $.Oidc}}</div>
-									<button class="btn btn-sm btn-outline-secondary w-100" type="submit" aria-describedby="unlink-help-{{.Name}}"><span class="bi bi-x-circle me-1" aria-hidden="true"></span>{{t "Unlink"}}</button>
+									<button class="btn btn-sm btn-outline-secondary rounded-pill w-100" type="submit" aria-describedby="unlink-help-{{.Name}}"><span class="bi bi-x-circle me-1" aria-hidden="true"></span>{{t "Unlink"}}</button>
 									<div class="form-text" id="unlink-help-{{.Name}}">{{t "Once unlinked, the next sign-in with %v links the account that signs in then." $.Oidc}}</div>
 								</form>
 								{{- end}}
 								{{- if ne .Name $me}}
 								<form method="post" action="/users/delete" data-confirm="{{t "Delete the user %v?" .Name}}">
 									<input type="hidden" name="name" value="{{.Name}}">
-									<button class="btn btn-sm btn-outline-danger w-100" type="submit"><span class="bi bi-trash3 me-1" aria-hidden="true"></span>{{t "Delete user"}}</button>
+									<button class="btn btn-sm btn-outline-danger rounded-pill w-100" type="submit"><span class="bi bi-trash3 me-1" aria-hidden="true"></span>{{t "Delete user"}}</button>
 								</form>
 								{{- end}}
 							</div>
@@ -175,4 +178,6 @@
 				<p class="text-body-secondary">{{t "Deleted, organized or compressed files, restored backups, saved settings, changes of users and sign-in attempts appear here."}} <a href="/activity.html">{{t "See all the activity"}}</a></p>
 				{{- end}}
 			</section>
+			</div>
+			</div>
 {{- end}}

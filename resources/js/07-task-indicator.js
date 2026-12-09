@@ -78,8 +78,23 @@ function updateTaskIndicator() {
 					failedBadge.classList.toggle('ms-auto', running === 0);
 				}
 			});
-			// the Tasks link in the bar at the bottom of a tablet counts the failed ones too
+			// the Tasks link in the bar at the bottom of a tablet: the same turning fan, with the ring
+			// of the progress, and the failed ones counted
 			document.querySelectorAll('.bottom-link[href="/tasks.html"]').forEach(link => {
+				const icon = link.querySelector('.bi');
+				if (icon) {
+					icon.classList.toggle('bi-fan', running > 0);
+					icon.classList.toggle('nav-busy', running > 0);
+					icon.classList.toggle('bi-list-task', running === 0);
+				}
+				link.classList.toggle('is-working', running > 0);
+				link.classList.toggle('is-measured', percent >= 0);
+				link.style.setProperty('--task-pct', String(Math.max(percent, 0)));
+				if (running > 0) {
+					link.title = t('Tasks running: %v', running);
+				} else {
+					link.removeAttribute('title');
+				}
 				let badge = link.querySelector('.bottom-badge');
 				let label = link.querySelector('.bottom-count');
 				if (failed === 0) {
@@ -555,13 +570,13 @@ function initLiveTasks() {
 			return;
 		}
 		const button = dismiss || clear;
-		button.disabled = true;
+		setButtonBusy(button, true);
 		// a group of tasks shown once is dismissed together
 		const urls = dismiss ? dismiss.dataset.taskDismiss.split(',').map(id => `/api/tasks/${encodeURIComponent(id)}/dismiss`) : ['/api/tasks/clear'];
 		Promise.all(urls.map(url => fetch(url, { method: 'POST' })))
 			.then(refresh)
 			.catch(() => {
-				button.disabled = false;
+				setButtonBusy(button, false);
 			});
 	});
 }
@@ -586,10 +601,10 @@ function initQueue() {
 		if (!move) {
 			return;
 		}
-		move.disabled = true;
+		setButtonBusy(move, true);
 		postForm('/api/queue/move', { id: move.dataset.queueId, dir: move.dataset.queueMove }).catch(error => {
-			move.disabled = false;
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message || t('Could not reach the server.'));
+			setButtonBusy(move, false);
+			showFailure(t('Could not move the task in the queue'), error.message);
 		});
 	});
 	document.addEventListener('click', e => {
@@ -601,11 +616,11 @@ function initQueue() {
 		if (ids.length === 0) {
 			return;
 		}
-		button.disabled = true;
+		setButtonBusy(button, true);
 		// the list is drawn again without them once the server has taken them out
 		postForm('/api/queue/remove', { id: ids.join(',') }).catch(error => {
-			button.disabled = false;
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message || t('Could not reach the server.'));
+			setButtonBusy(button, false);
+			showFailure(t('Could not take the tasks out of the queue'), error.message, () => button.click());
 		});
 	});
 }

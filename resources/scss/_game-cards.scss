@@ -304,7 +304,7 @@
 	}
 
 	&.is-wished {
-		background: $primary;
+		background: var(--slm-wish);
 	}
 }
 
@@ -544,7 +544,7 @@
 	}
 
 	input:focus-visible + label {
-		outline: 2px solid var(--bs-primary);
+		outline: 2px solid var(--slm-focus);
 		outline-offset: 2px;
 		border-radius: .25rem;
 	}

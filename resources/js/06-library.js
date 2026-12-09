@@ -1,43 +1,55 @@
 // Bulk actions of the lists, collections, ignored types and the SD card planner.
 // One of the files joined into resources/static/web.js by scripts/build-js.mjs, in the order of their names.
 
+// showSelectionBar shows or hides the floating bar of a selection; the page keeps room under its
+// last row for it
+function showSelectionBar(bar, shown) {
+	bar.hidden = !shown;
+	document.body.classList.toggle('has-selection-bar', shown);
+}
+
 function initBulkActions() {
-	const toolbar = document.querySelector('.bulk-toolbar');
-	if (!toolbar) {
+	const toolbar = document.querySelector('.bulk-toolbar[data-bulk-kind]');
+	const bar = document.querySelector('[data-bulk-bar]');
+	if (!toolbar || !bar) {
 		return;
 	}
-	const items = [...document.querySelectorAll('[data-bulk-item]')];
+	// the items ignored leave the page hidden: they are not counted
+	const items = () => [...document.querySelectorAll('[data-bulk-item]')].filter(item => !item.closest('[hidden]'));
 	const selectAll = toolbar.querySelector('[data-bulk-select-all]');
-	const button = toolbar.querySelector('[data-bulk-ignore]');
-	const count = toolbar.querySelector('[data-bulk-count]');
+	const button = bar.querySelector('[data-bulk-ignore]');
+	const count = bar.querySelector('[data-bulk-count]');
 
 	const update = () => {
-		const selected = items.filter(item => item.checked).length;
+		const all = items();
+		const selected = all.filter(item => item.checked).length;
 		count.textContent = selected;
-		button.disabled = selected === 0;
-		selectAll.checked = selected > 0 && selected === items.length;
-		selectAll.indeterminate = selected > 0 && selected < items.length;
+		showSelectionBar(bar, selected > 0);
+		selectAll.checked = selected > 0 && selected === all.length;
+		selectAll.indeterminate = selected > 0 && selected < all.length;
 	};
 
-	items.forEach(item => item.addEventListener('change', update));
+	document.addEventListener('change', e => {
+		if (e.target.matches('[data-bulk-item]')) {
+			update();
+		}
+	});
+	document.addEventListener('slm:selection-changed', update);
 	selectAll.addEventListener('change', () => {
-		items.forEach(item => item.checked = selectAll.checked);
+		items().forEach(item => item.checked = selectAll.checked);
 		update();
+	});
+	bar.querySelector('[data-bulk-clear]').addEventListener('click', () => {
+		items().forEach(item => item.checked = false);
+		update();
+		selectAll.focus();
 	});
 
 	button.addEventListener('click', () => {
-		const params = new URLSearchParams();
-		params.append('kind', toolbar.dataset.bulkKind);
-		params.append('ignored', 'true');
-		items.filter(item => item.checked).forEach(item => params.append('id', item.value));
-		button.disabled = true;
-		postForm('/ignore', params).then(() => {
-			window.location.reload();
-		}).catch(error => {
-			update();
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
-		});
+		const entries = items().filter(item => item.checked).map(item => ({ id: item.value, element: ignoreItem(item) }));
+		ignoreInPlace(toolbar.dataset.bulkKind, entries, button).then(update);
 	});
+	update();
 }
 
 // selection of games in the library, for actions on several games at once
@@ -53,7 +65,7 @@ function initLibraryBulk() {
 	const update = () => {
 		const ids = selected();
 		count.textContent = ids.length;
-		toolbar.hidden = ids.length === 0;
+		showSelectionBar(toolbar, ids.length > 0);
 		// the boxes of the other cards show while selecting
 		document.querySelector('.game-grid')?.classList.toggle('is-selecting', ids.length > 0);
 		items.forEach(item => item.closest('.game-card')?.classList.toggle('is-selected', item.checked));
@@ -68,8 +80,13 @@ function initLibraryBulk() {
 		update();
 	});
 	toolbar.querySelector('[data-library-none]').addEventListener('click', () => {
+		const first = items.find(item => item.checked);
 		items.forEach(item => item.checked = false);
 		update();
+		// the bar is gone: the focus goes back to the games
+		if (first) {
+			first.focus();
+		}
 	});
 	toolbar.querySelectorAll('[data-library-action]').forEach(button => {
 		button.addEventListener('click', () => {
@@ -90,44 +107,92 @@ function initLibraryBulk() {
 				params.append('name', name);
 				params.append('action', action);
 			}
-			button.disabled = true;
+			setButtonBusy(button, true);
 			postForm(url, params).then(() => {
 				window.location.reload();
 			}).catch(error => {
-				button.disabled = false;
-				insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				setButtonBusy(button, false);
+				const what = { add: t('Could not add the games to the collection'), remove: t('Could not take the games out of the collection'), ignore: t('Could not ignore the updates') }[action];
+				showFailure(what, error.message, () => button.click());
 			});
 		});
 	});
 	update();
 }
 
-// the collections of a game, on its page
+// the collections of a game, on its page: ticked and unticked in place, a new one added to the
+// list; the button says how many the game is in
 function initCollections() {
 	const form = document.querySelector('[data-collections]');
 	if (!form) {
 		return;
 	}
 	const id = form.dataset.collections;
-	const send = (name, add) => {
-		const params = new URLSearchParams({ id, name, action: add ? 'add' : 'remove' });
+	const label = form.closest('.dropdown').querySelector('.action-label');
+	const name = label ? label.textContent.replace(/\s*\(\d+\)$/, '') : '';
+	const recount = () => {
+		const ticked = form.querySelectorAll('[data-collection-toggle]:checked').length;
+		if (label) {
+			label.textContent = ticked ? `${name} (${ticked})` : name;
+		}
+	};
+	const send = (collection, add) => {
+		const params = new URLSearchParams({ id, name: collection, action: add ? 'add' : 'remove' });
 		return postForm('/collections', params).catch(error => {
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			showFailure(add ? t('Could not add the game to the collection') : t('Could not take the game out of the collection'), error.message);
 			throw error;
 		});
 	};
-	form.querySelectorAll('[data-collection-toggle]').forEach(toggle => {
-		toggle.addEventListener('change', () => {
-			send(toggle.value, toggle.checked).then(() => window.location.reload(), () => toggle.checked = !toggle.checked);
+	const bind = toggle => toggle.addEventListener('change', () => {
+		toggle.disabled = true;
+		send(toggle.value, toggle.checked).then(() => recount(), () => {
+			toggle.checked = !toggle.checked;
+		}).finally(() => {
+			toggle.disabled = false;
 		});
 	});
+	form.querySelectorAll('[data-collection-toggle]').forEach(bind);
 	form.addEventListener('submit', e => {
 		e.preventDefault();
 		const input = form.querySelector('[data-collection-new]');
-		const name = input.value.trim();
-		if (name) {
-			send(name, true).then(() => window.location.reload(), () => {});
+		const collection = input.value.trim();
+		if (!collection) {
+			return;
 		}
+		const existing = [...form.querySelectorAll('[data-collection-toggle]')].find(toggle => toggle.value === collection);
+		if (existing) {
+			if (!existing.checked) {
+				existing.checked = true;
+				existing.dispatchEvent(new Event('change'));
+			}
+			input.value = '';
+			return;
+		}
+		const button = form.querySelector('[type="submit"]');
+		setButtonBusy(button, true);
+		send(collection, true).then(() => {
+			// the new collection joins the list, ticked
+			const row = document.createElement('div');
+			row.className = 'form-check';
+			const toggle = document.createElement('input');
+			toggle.className = 'form-check-input';
+			toggle.type = 'checkbox';
+			toggle.id = 'collection-new-' + Date.now();
+			toggle.value = collection;
+			toggle.checked = true;
+			toggle.dataset.collectionToggle = '';
+			const text = document.createElement('label');
+			text.className = 'form-check-label';
+			text.htmlFor = toggle.id;
+			text.textContent = collection;
+			row.append(toggle, text);
+			const group = input.closest('.input-group');
+			group.before(row);
+			group.classList.add('mt-2');
+			bind(toggle);
+			input.value = '';
+			recount();
+		}, () => {}).finally(() => setButtonBusy(button, false));
 	});
 }
 
@@ -167,14 +232,18 @@ function initTitleEdit() {
 	};
 	const shown = preview.getAttribute('src');
 	const buttons = () => form.querySelectorAll('button');
+	let pressed = null;
 	const fail = message => {
 		form.querySelector('[data-title-edit-message]').textContent = message;
 		error.hidden = false;
 		buttons().forEach(button => button.disabled = false);
+		setButtonBusy(pressed, false);
 	};
-	const send = (method, body, message) => {
+	const send = (method, body, message, button) => {
 		error.hidden = true;
-		buttons().forEach(button => button.disabled = true);
+		buttons().forEach(other => other.disabled = true);
+		pressed = button || null;
+		setButtonBusy(pressed, true);
 		apiFetch(url, { method, body }).then(response => readJSON(response).then(json => {
 			if (!response.ok) {
 				throw new Error((json.globalError && json.globalError.message) || t('Unexpected server response (%v).', response.status));
@@ -290,9 +359,9 @@ function initTitleEdit() {
 		});
 	}
 	if (reset) {
-		reset.addEventListener('click', () => {
-			if (window.confirm(reset.dataset.confirmText)) {
-				send('DELETE', null, t('Back to the original'));
+		reset.addEventListener('click', async () => {
+			if (await confirmDialog({ title: reset.dataset.confirmText, danger: true, confirmLabel: reset.textContent.trim() })) {
+				send('DELETE', null, t('Back to the original'), reset);
 			}
 		});
 	}
@@ -302,7 +371,7 @@ function initTitleEdit() {
 		if (!file.files.length) {
 			body.delete('cover');
 		}
-		send('POST', body, t('Saved!'));
+		send('POST', body, t('Saved!'), e.submitter || form.querySelector('[type="submit"]'));
 	});
 }
 
@@ -558,7 +627,7 @@ function initCoverSearch(form, edit) {
 		}
 		status.textContent = t('Searching…');
 		const button = search.querySelector('button');
-		button.disabled = true;
+		setButtonBusy(button, true);
 		postForm('/api/eshop/search', { q: name, switch2: switch2.checked ? 'true' : 'false' }).then(json => {
 			web.href = json.web || webAddress();
 			const games = json.games || [];
@@ -587,7 +656,7 @@ function initCoverSearch(form, edit) {
 			status.className = 'small mb-2 text-danger-emphasis';
 			status.textContent = e.message || t('Could not reach the server.');
 		}).finally(() => {
-			button.disabled = false;
+			setButtonBusy(button, false);
 		});
 	};
 
@@ -640,13 +709,13 @@ function initCoverSearch(form, edit) {
 function initIgnoreTypes() {
 	document.querySelectorAll('[data-ignore-type]').forEach(button => {
 		button.addEventListener('click', () => {
-			button.disabled = true;
+			setButtonBusy(button, true);
 			postForm('/issues/ignore-type', { type: button.dataset.ignoreType }).then(() => {
 				showSyncAlert();
 				watchSync();
 			}).catch(error => {
-				button.disabled = false;
-				insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+				setButtonBusy(button, false);
+				showFailure(t('Could not ignore this type of file'), error.message, () => button.click());
 			});
 		});
 	});
@@ -714,10 +783,10 @@ function initSdPlanner() {
 		const values = params();
 		values.append('target', form.elements.target.value);
 		const button = form.querySelector('[type=submit]');
-		button.disabled = true;
+		setButtonBusy(button, true);
 		runAsTask(() => postForm('/sd/copy', values)).catch(error => {
-			button.disabled = false;
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			setButtonBusy(button, false);
+			showFailure(t('Could not start the copy to the SD card'), error.message);
 		});
 	});
 }
@@ -746,7 +815,8 @@ function initPlay() {
 			button.disabled = true;
 			showToast('text-bg-success', 'bi-check-circle-fill', form.dataset.saved, '');
 		}).catch(error => {
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			// what is sent is the whole state: sending it again is safe
+			showFailure(t('Could not save how the game goes'), error.message, save);
 		});
 	};
 	form.addEventListener('change', e => {
@@ -769,7 +839,6 @@ function initSmartCollections() {
 	if (!row) {
 		return;
 	}
-	const fail = error => insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
 	const save = row.querySelector('[data-smart-save]');
 	if (save) {
 		save.addEventListener('click', () => {
@@ -777,19 +846,27 @@ function initSmartCollections() {
 			if (!name || !name.trim()) {
 				return;
 			}
+			setButtonBusy(save, true);
 			postForm('/smart-collections', { name: name.trim(), query: window.location.search })
 				.then(() => window.location.reload())
-				.catch(fail);
+				.catch(error => {
+					setButtonBusy(save, false);
+					showFailure(t('Could not save the smart collection'), error.message);
+				});
 		});
 	}
-	row.querySelectorAll('[data-smart-delete]').forEach(button => button.addEventListener('click', () => {
+	row.querySelectorAll('[data-smart-delete]').forEach(button => button.addEventListener('click', async () => {
 		const name = button.dataset.smartDelete;
-		if (!window.confirm(row.dataset.askDelete.replace('%v', name))) {
+		if (!await confirmDialog({ title: row.dataset.askDelete.replace('%v', name), danger: true, confirmLabel: t('Delete') })) {
 			return;
 		}
+		setButtonBusy(button, true);
 		postForm('/smart-collections', { name, action: 'delete' })
 			.then(() => window.location.reload())
-			.catch(fail);
+			.catch(error => {
+				setButtonBusy(button, false);
+				showFailure(t('Could not delete the smart collection'), error.message);
+			});
 	}));
 }
 
@@ -802,20 +879,44 @@ function initActivityFilter() {
 	const search = box.querySelector('[data-activity-search]');
 	const userSel = box.querySelector('[data-activity-user]');
 	const actionSel = box.querySelector('[data-activity-action]');
-	const rows = [...document.querySelectorAll('[data-activity-row]')];
+	const failed = box.querySelector('[data-activity-failed]');
+	const items = [...document.querySelectorAll('[data-activity-row], [data-activity-day]')];
 	const empty = document.querySelector('[data-activity-empty]');
+	// the quick filter of the failed sign-ins stays in the address, also after a reload
+	const params = new URLSearchParams(window.location.search);
+	if (failed && params.get('failed') === '1') {
+		failed.setAttribute('aria-pressed', 'true');
+		failed.classList.add('active');
+	}
 	const apply = () => {
 		const text = search.value.trim().toLowerCase();
 		const user = userSel.value;
 		const action = actionSel.value;
+		const onlyFailed = failed && failed.getAttribute('aria-pressed') === 'true';
 		let shown = 0;
-		rows.forEach(row => {
-			const ok = (!user || row.dataset.user === user) && (!action || row.dataset.action === action) && (!text || row.textContent.toLowerCase().includes(text));
-			row.hidden = !ok;
+		// a day heading shows while one of its rows does
+		let day = null;
+		let dayShown = false;
+		const closeDay = () => {
+			if (day) {
+				day.hidden = !dayShown;
+			}
+		};
+		items.forEach(item => {
+			if (item.hasAttribute('data-activity-day')) {
+				closeDay();
+				day = item;
+				dayShown = false;
+				return;
+			}
+			const ok = (!user || item.dataset.user === user) && (!action || item.dataset.action === action) && (!onlyFailed || item.hasAttribute('data-failed')) && (!text || item.textContent.toLowerCase().includes(text));
+			item.hidden = !ok;
 			if (ok) {
 				shown++;
+				dayShown = true;
 			}
 		});
+		closeDay();
 		if (empty) {
 			empty.classList.toggle('d-none', shown > 0);
 		}
@@ -824,6 +925,22 @@ function initActivityFilter() {
 		el.addEventListener('input', apply);
 		el.addEventListener('change', apply);
 	});
+	if (failed) {
+		failed.addEventListener('click', () => {
+			const on = failed.getAttribute('aria-pressed') !== 'true';
+			failed.setAttribute('aria-pressed', String(on));
+			failed.classList.toggle('active', on);
+			const url = new URL(window.location.href);
+			if (on) {
+				url.searchParams.set('failed', '1');
+			} else {
+				url.searchParams.delete('failed');
+			}
+			history.replaceState(history.state, '', url);
+			apply();
+		});
+	}
+	apply();
 }
 
 // the recommendations of the Library and the Missing games, folded on one line: opened, they stay

@@ -6,7 +6,7 @@
 			{{- end}}
 			{{- if gt (len .TitleItems) 0}}
 			{{- template "bulkToolbar" "update"}}
-			<div class="game-grid">
+			<div class="game-grid bulk-list">
 				{{- range .TitleItems}}
 				{{- template "card" .}}
 				{{- end}}

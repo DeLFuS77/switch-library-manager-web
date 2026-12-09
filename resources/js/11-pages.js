@@ -73,14 +73,14 @@ function initSelfUpdate() {
 		status.replaceChildren(icon, document.createTextNode(text));
 	};
 	const fail = error => {
-		buttons().forEach(button => (button.disabled = false));
+		buttons().forEach(button => setButtonBusy(button, false));
 		const message = error.message || t('Could not reach the server.');
 		said = '';
 		if (status) {
 			status.classList.remove('text-warning-emphasis');
 			status.textContent = message;
 		}
-		showToast('alert-danger', 'bi-exclamation-triangle', t('Error!'), message);
+		showFailure(t('The update could not go on'), message);
 	};
 	const post = url =>
 		apiFetch(url, { method: 'POST' })
@@ -171,7 +171,7 @@ function initSelfUpdate() {
 				// cancelled from another page, or by the app: nothing more to follow
 				if (!progress.asked && !progress.step) {
 					stopFollowing();
-					buttons().forEach(button => (button.disabled = false));
+					buttons().forEach(button => setButtonBusy(button, false));
 					said = '';
 					if (status) {
 						status.classList.remove('text-warning-emphasis');
@@ -212,8 +212,9 @@ function initSelfUpdate() {
 			});
 		ask();
 	};
-	const run = (url, text) => {
+	const run = (url, text, pressed) => {
 		buttons().forEach(button => (button.disabled = true));
+		setButtonBusy(pressed, true);
 		say(text);
 		let before = '';
 		runningVersion()
@@ -237,14 +238,14 @@ function initSelfUpdate() {
 	};
 	if (cancel) {
 		cancel.addEventListener('click', () => {
-			cancel.disabled = true;
+			setButtonBusy(cancel, true);
 			post('/update/cancel')
 				.then(json => {
 					if (!json.cancelled) {
 						return;
 					}
 					stopFollowing();
-					buttons().forEach(button => (button.disabled = false));
+					buttons().forEach(button => setButtonBusy(button, false));
 					said = '';
 					if (status) {
 						status.classList.remove('text-warning-emphasis');
@@ -253,24 +254,24 @@ function initSelfUpdate() {
 					showToast('alert-info', 'bi-x-circle', t('Updating'), t('The update was cancelled.'));
 				})
 				.catch(fail)
-				.then(() => (cancel.disabled = false));
+				.then(() => setButtonBusy(cancel, false));
 		});
 	}
 	document.querySelectorAll('[data-update-install]').forEach(button =>
-		button.addEventListener('click', () => run('/update/install', t('Downloading the new version...')))
+		button.addEventListener('click', () => run('/update/install', t('Downloading the new version...'), button))
 	);
 	document.querySelectorAll('[data-update-rollback]').forEach(button =>
-		button.addEventListener('click', () => run('/update/rollback', t('Going back to the version of before...')))
+		button.addEventListener('click', () => run('/update/rollback', t('Going back to the version of before...'), button))
 	);
 	document.querySelectorAll('[data-update-check]').forEach(button =>
 		button.addEventListener('click', () => {
-			button.disabled = true;
+			setButtonBusy(button, true);
 			post('/update/check')
 				.then(json => {
 					if (json.version) {
 						window.location.reload();
 					} else {
-						button.disabled = false;
+						setButtonBusy(button, false);
 						showToast('alert-success', 'bi-check-circle', t('Done!'), t('You have the latest version.'));
 					}
 				})

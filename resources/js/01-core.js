@@ -68,9 +68,12 @@ document.addEventListener('hidden.bs.modal', () => {
 	}
 });
 
-function showToast(contextualClass, iconClass, strongMessage, message) {
+// options.action adds a button to the toast ({ label, run }): pressing it closes the toast and
+// runs it (Undo, Try again). A toast with an action is never merged with another one, as each
+// action belongs to its own item.
+function showToast(contextualClass, iconClass, strongMessage, message, options = {}) {
 	const stack = toastStack();
-	const key = contextualClass + '|' + strongMessage + '|' + message;
+	const key = contextualClass + '|' + strongMessage + '|' + message + (options.action ? '|' + Date.now() + Math.random() : '');
 	const existing = [...stack.children, ...waitingToasts].find(toast => toast.dataset.toastKey === key);
 	if (existing) {
 		if (existing.isConnected) {
@@ -100,6 +103,18 @@ function showToast(contextualClass, iconClass, strongMessage, message) {
 	}
 	text.appendChild(document.createTextNode(message));
 	toast.appendChild(text);
+
+	if (options.action) {
+		const action = document.createElement('button');
+		action.type = 'button';
+		action.className = 'btn btn-sm btn-link toast-action p-0 flex-shrink-0 align-self-center';
+		action.textContent = options.action.label;
+		action.addEventListener('click', () => {
+			closeToast(toast);
+			options.action.run();
+		});
+		toast.appendChild(action);
+	}
 
 	const close = document.createElement('button');
 	close.type = 'button';
@@ -197,3 +212,168 @@ function insertAlert(element, contextualClass, iconClass, strongMessage, message
 const SYNC_ALERT_ID = 'alert_sync';
 const SYNC_POLL_INTERVAL = 1000;
 
+
+// showFailure says what could not be done (the strong text, "Could not ignore the update"), with
+// the message of the server; retry, when repeating the request is safe, adds "Try again".
+function showFailure(what, message, retry) {
+	return showToast('alert-danger', 'bi-exclamation-triangle-fill', what, message || t('Could not reach the server.'), retry ? { action: { label: t('Try again'), run: retry } } : {});
+}
+
+// setButtonBusy shows that a button is working: a spinner takes the place of its icon (or of the
+// whole content when it has none), the button keeps its width and is off until it is done.
+function setButtonBusy(button, busy) {
+	if (!button) {
+		return;
+	}
+	if (busy) {
+		if (button.getAttribute('aria-busy') === 'true') {
+			return;
+		}
+		button.dataset.busyWidth = button.style.width;
+		button.style.width = button.getBoundingClientRect().width + 'px';
+		const spinner = document.createElement('span');
+		spinner.className = 'spinner-border spinner-border-sm btn-busy-spinner';
+		spinner.setAttribute('aria-hidden', 'true');
+		const icon = button.querySelector(':scope > .bi, :scope > span > .bi');
+		if (icon) {
+			icon.hidden = true;
+			icon.dataset.busyIcon = 'true';
+			icon.after(spinner);
+			// the spinner keeps the space after the icon
+			[...icon.classList].filter(name => /^m[es]-\d$/.test(name)).forEach(name => spinner.classList.add(name));
+		} else {
+			button.classList.add('is-busy-overlay');
+			button.append(spinner);
+		}
+		button.setAttribute('aria-busy', 'true');
+		button.disabled = true;
+		return;
+	}
+	if (button.getAttribute('aria-busy') !== 'true') {
+		button.disabled = false;
+		return;
+	}
+	button.querySelectorAll('.btn-busy-spinner').forEach(spinner => spinner.remove());
+	button.querySelectorAll('[data-busy-icon]').forEach(icon => {
+		icon.hidden = false;
+		delete icon.dataset.busyIcon;
+	});
+	button.classList.remove('is-busy-overlay');
+	button.style.width = button.dataset.busyWidth || '';
+	delete button.dataset.busyWidth;
+	button.removeAttribute('aria-busy');
+	button.disabled = false;
+}
+
+// confirmDialog asks before an action, in a window of the app instead of the one of the browser:
+// a title, a line that explains it, and an optional list of what it touches (files and sizes),
+// folded. It resolves true when the action is confirmed. Esc and the backdrop cancel; for an
+// action that deletes (danger), the focus starts on the safe button.
+//   list: texts, or { name, detail } (the size, the disk...)
+function confirmDialog({ title, body = '', list = [], danger = false, confirmLabel = '', icon = '' }) {
+	return new Promise(resolve => {
+		const element = document.createElement('div');
+		element.className = 'modal fade confirm-dialog';
+		element.tabIndex = -1;
+		element.setAttribute('aria-modal', 'true');
+		element.setAttribute('role', danger ? 'alertdialog' : 'dialog');
+		const id = 'confirm' + Date.now();
+		element.setAttribute('aria-labelledby', id + 'Title');
+		const dialog = document.createElement('div');
+		dialog.className = 'modal-dialog modal-dialog-centered';
+		const content = document.createElement('div');
+		content.className = 'modal-content';
+		const main = document.createElement('div');
+		main.className = 'modal-body d-flex gap-3';
+		const mark = document.createElement('span');
+		mark.className = 'confirm-dialog-icon bi flex-shrink-0 ' + (icon || (danger ? 'bi-exclamation-triangle' : 'bi-question-circle')) + (danger ? ' is-danger' : '');
+		mark.setAttribute('aria-hidden', 'true');
+		const text = document.createElement('div');
+		text.className = 'flex-grow-1 min-w-0';
+		const heading = document.createElement('h2');
+		heading.className = 'h6 fw-semibold mb-1 confirm-dialog-title';
+		heading.id = id + 'Title';
+		heading.textContent = title;
+		text.append(heading);
+		if (body) {
+			const line = document.createElement('p');
+			line.className = 'small text-body-secondary mb-0';
+			line.id = id + 'Body';
+			line.textContent = body;
+			element.setAttribute('aria-describedby', line.id);
+			text.append(line);
+		}
+		if (list.length) {
+			const fold = document.createElement('details');
+			fold.className = 'confirm-dialog-list mt-2';
+			const summary = document.createElement('summary');
+			summary.className = 'small';
+			summary.textContent = list.length === 1 ? t('Show the item') : t('Show the %v items', list.length);
+			const items = document.createElement('ul');
+			items.className = 'list-unstyled small mb-0';
+			list.forEach(entry => {
+				const item = document.createElement('li');
+				const name = document.createElement('span');
+				name.className = 'text-break';
+				name.textContent = typeof entry === 'string' ? entry : entry.name;
+				item.append(name);
+				if (entry && entry.detail) {
+					const detail = document.createElement('span');
+					detail.className = 'text-body-secondary text-nowrap';
+					detail.textContent = entry.detail;
+					item.append(detail);
+				}
+				items.append(item);
+			});
+			fold.append(summary, items);
+			text.append(fold);
+		}
+		main.append(mark, text);
+		const footer = document.createElement('div');
+		footer.className = 'modal-footer';
+		const cancel = document.createElement('button');
+		cancel.type = 'button';
+		cancel.className = 'btn btn-secondary rounded-pill';
+		cancel.textContent = t('Cancel');
+		cancel.dataset.bsDismiss = 'modal';
+		const confirm = document.createElement('button');
+		confirm.type = 'button';
+		confirm.className = 'btn rounded-pill ' + (danger ? 'btn-danger' : 'btn-primary');
+		confirm.textContent = confirmLabel || t('Continue');
+		footer.append(cancel, confirm);
+		content.append(main, footer);
+		dialog.append(content);
+		element.append(dialog);
+		document.body.append(element);
+
+		// a dialog asked from another one (Issues › Files that are not games) goes over it
+		const over = document.querySelector('.modal.show');
+		let answer = false;
+		const modal = new Modal(element);
+		confirm.addEventListener('click', () => {
+			answer = true;
+			modal.hide();
+		});
+		element.addEventListener('shown.bs.modal', () => (danger ? cancel : confirm).focus());
+		element.addEventListener('hidden.bs.modal', () => {
+			modal.dispose();
+			element.remove();
+			if (over && over.classList.contains('show')) {
+				document.body.classList.add('modal-open');
+				over.focus();
+			}
+			resolve(answer);
+		});
+		if (over) {
+			element.classList.add('is-stacked');
+		}
+		modal.show();
+		if (over) {
+			const backdrops = document.querySelectorAll('.modal-backdrop');
+			const backdrop = backdrops[backdrops.length - 1];
+			if (backdrop) {
+				backdrop.classList.add('is-stacked');
+			}
+		}
+	});
+}

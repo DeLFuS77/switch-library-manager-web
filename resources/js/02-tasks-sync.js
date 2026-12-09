@@ -329,13 +329,13 @@ function startSync(url) {
 	setSyncBusy(true);
 	fetch(url, { method: 'POST' }).then(response => {
 		if (!response.ok) {
-			throw new Error(response.statusText);
+			throw new Error(t('Unexpected server response (%v).', response.status));
 		}
 		showSyncAlert();
 		watchSync();
-	}).catch(() => {
+	}).catch(error => {
 		setSyncBusy(false);
-		insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), t('Synchronization could not be started.'));
+		showFailure(t('Synchronization could not be started.'), error instanceof TypeError ? '' : error.message, () => startSync(url));
 	});
 }
 

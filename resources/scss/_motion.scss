@@ -960,7 +960,8 @@
 @media (max-width: 575.98px) {
 	.toast-stack {
 		top: auto;
-		bottom: 1rem;
+		// above the bar of the phones
+		bottom: calc(1rem + var(--slm-bottom-nav, 0px));
 		right: 1rem;
 	}
 }
