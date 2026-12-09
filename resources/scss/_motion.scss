@@ -488,6 +488,24 @@
 	}
 }
 
+// the tick of a group that can be left out of the run (#250)
+.op-group-tick {
+	flex: none;
+	margin: 0 .15rem 0 0;
+	cursor: pointer;
+}
+
+// a group left out is dimmed, its tick still at hand
+.op-group:has(.op-group-tick:not(:checked)) .op-group-head > :not(.op-group-tick) {
+	opacity: .5;
+}
+
+.op-group-note {
+	color: var(--bs-secondary-color);
+	font-size: .85em;
+	font-weight: 400;
+}
+
 .op-group-chevron {
 	margin-left: auto;
 	color: var(--bs-secondary-color);

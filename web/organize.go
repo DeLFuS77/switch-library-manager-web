@@ -8,6 +8,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -158,6 +159,31 @@ type ApiOperation struct {
 	To     string `json:"to,omitempty"`
 	Reason string `json:"reason,omitempty"`
 	Error  string `json:"error,omitempty"`
+	// the group of the preview it goes in (process.GROUP_*), which a run can leave out (#250)
+	Group string `json:"group,omitempty"`
+}
+
+// operationGroup is the group of the preview a change goes in, as a run that applies only some
+// groups tells them apart (see process.MoveGroup).
+func operationGroup(op process.Operation) string {
+	switch op.Kind {
+	case process.OP_MOVE:
+		if op.Reason != "" {
+			// moved with a reason: renamed in its folder as its place was taken
+			return process.GROUP_REVIEW
+		}
+		return process.MoveGroup(op.From, op.To)
+	case process.OP_DELETE:
+		if op.Reason == process.REASON_EMPTY_FOLDER {
+			return process.GROUP_CLEANUP
+		}
+		return process.GROUP_DELETE
+	case process.OP_CLEANUP:
+		return process.GROUP_CLEANUP
+	case process.OP_ASIDE:
+		return process.GROUP_ASIDE
+	}
+	return ""
 }
 
 type OrganizeResponse struct {
@@ -184,7 +210,7 @@ func displayPath(libraryFolder string, path string) string {
 func newOrganizeResponse(operations []process.Operation, dryRun bool, libraryFolder string, lang string) OrganizeResponse {
 	response := OrganizeResponse{DryRun: dryRun, Operations: []ApiOperation{}, LibraryFolder: libraryFolder}
 	for _, op := range operations {
-		apiOp := ApiOperation(op)
+		apiOp := ApiOperation{Kind: op.Kind, Group: operationGroup(op)}
 		apiOp.From = displayPath(libraryFolder, op.From)
 		apiOp.To = displayPath(libraryFolder, op.To)
 		apiOp.Error = i18n.Translate(lang, op.Error)
@@ -236,6 +262,12 @@ func looseFiles(localDB *db.LocalSwitchFilesDB, roots []string) []string {
 
 // organizeFiles is organize; the new files action takes paths, or the loose files when nil.
 func (web *Web) organizeFiles(action string, paths []string, dryRun bool) ([]process.Operation, error) {
+	return web.organizeGroups(action, paths, nil, dryRun)
+}
+
+// organizeGroups is organizeFiles applying only the groups of the preview given (see
+// process.GROUP_REVIEW), all of them when nil: the files of the others stay as they are (#250).
+func (web *Web) organizeGroups(action string, paths []string, groups []string, dryRun bool) ([]process.Operation, error) {
 	switchDB, localDB := web.state.get()
 	if localDB == nil {
 		return nil, errors.New("the library has not been scanned yet")
@@ -244,6 +276,16 @@ func (web *Web) organizeFiles(action string, paths []string, dryRun bool) ([]pro
 	settingsObj := settings.ReadSettings(web.dataFolder)
 	options := settingsObj.OrganizeOptions
 	options.ExcludeFolders = settingsObj.ExcludeFolders
+	options.Groups = groups
+	// the files that failed a check stay where they are when the run does not set them aside:
+	// they are never organized with the others
+	setAside := func(only []string) []process.Operation {
+		if groups != nil && !slices.Contains(groups, process.GROUP_ASIDE) {
+			web.setAsideFailed(settingsObj, localDB, only, true, &options)
+			return nil
+		}
+		return web.setAsideFailed(settingsObj, localDB, only, dryRun, &options)
+	}
 	// a preview shows no progress: it would take over the one of a scan running meanwhile
 	var progress db.ProgressUpdater = web
 	if dryRun {
@@ -252,7 +294,7 @@ func (web *Web) organizeFiles(action string, paths []string, dryRun bool) ([]pro
 
 	switch action {
 	case ORGANIZE_ACTION_ORGANIZE:
-		aside := web.setAsideFailed(settingsObj, localDB, nil, dryRun, &options)
+		aside := setAside(nil)
 		// every library folder is one: an extra one is no game's own folder
 		operations, err := process.OrganizeLibrary(settingsObj.Folder, scanFolders(settingsObj), localDB, switchDB, options, dryRun, progress)
 		return append(aside, operations...), err
@@ -261,7 +303,7 @@ func (web *Web) organizeFiles(action string, paths []string, dryRun bool) ([]pro
 		if paths == nil {
 			paths = looseFiles(localDB, roots)
 		}
-		aside := web.setAsideFailed(settingsObj, localDB, paths, dryRun, &options)
+		aside := setAside(paths)
 		operations, err := process.OrganizeNewFiles(settingsObj.Folder, roots, paths, localDB, switchDB, options, dryRun, progress)
 		return append(aside, operations...), err
 	case ORGANIZE_ACTION_CLEANUP:
@@ -280,6 +322,12 @@ func (web *Web) runOrganizeAction(action string, trigger string) ([]process.Oper
 
 // runOrganizeFiles is runOrganizeAction with the paths of the new files action.
 func (web *Web) runOrganizeFiles(action string, paths []string, trigger string) (operations []process.Operation, err error) {
+	return web.runOrganizeGroups(action, paths, nil, trigger)
+}
+
+// runOrganizeGroups is runOrganizeFiles applying only the groups of the preview given, all of
+// them when nil (#250).
+func (web *Web) runOrganizeGroups(action string, paths []string, groups []string, trigger string) (operations []process.Operation, err error) {
 	kind := tasklog.TASK_ORGANIZE
 	if action == ORGANIZE_ACTION_CLEANUP {
 		kind = tasklog.TASK_CLEANUP
@@ -310,7 +358,7 @@ func (web *Web) runOrganizeFiles(action string, paths []string, trigger string) 
 		}
 		web.finishTask(taskId, failure)
 	}()
-	operations, err = web.organizeFiles(action, paths, false)
+	operations, err = web.organizeGroups(action, paths, groups, false)
 	web.verifications().follow(operations)
 	web.uncompressible().follow(operations)
 	web.moves.record(operations)
@@ -545,7 +593,7 @@ func (web *Web) handleOrganizeActions() {
 			return
 		}
 
-		operations, err := web.runOrganizeAction(r.FormValue("action"), tasklog.TRIGGER_MANUAL)
+		operations, err := web.runOrganizeGroups(r.FormValue("action"), nil, chosenGroups(r), tasklog.TRIGGER_MANUAL)
 		if err != nil {
 			web.releaseScan("")
 			writeGlobalError(w, http.StatusBadRequest, web.requestLanguage(r), err.Error())
@@ -557,6 +605,23 @@ func (web *Web) handleOrganizeActions() {
 
 		writeJSON(w, http.StatusOK, newOrganizeResponse(operations, false, settings.ReadSettings(web.dataFolder).Folder, web.requestLanguage(r)))
 	}).Methods("POST")
+}
+
+// chosenGroups are the groups of the preview a run applies, as the page sends them ticked
+// (#250): nil, for all of them, when it sends none.
+func chosenGroups(r *http.Request) []string {
+	_ = r.ParseForm()
+	if _, sent := r.Form["groups"]; !sent {
+		return nil
+	}
+	known := []string{process.GROUP_REVIEW, process.GROUP_ASIDE, process.GROUP_MOVE, process.GROUP_RENAME, process.GROUP_DELETE, process.GROUP_CLEANUP}
+	groups := []string{}
+	for _, group := range strings.Split(r.FormValue("groups"), ",") {
+		if slices.Contains(known, group) && !slices.Contains(groups, group) {
+			groups = append(groups, group)
+		}
+	}
+	return groups
 }
 
 // failedFile is a file of the library a check found damaged, or with an NCA not signed by

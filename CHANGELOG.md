@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- The Organize preview has a tick on each group: Apply makes only the changes of the groups ticked, and the other files stay as they are. Thanks to @iManu900809 for the idea (#250)
+
 ## 2.0.50
 
 ### New
