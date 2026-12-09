@@ -144,6 +144,13 @@ type OrganizeOptions struct {
 	// the folders the scan leaves out (AppSettings.ExcludeFolders), given when organizing: a file
 	// moved into one would leave the library; never saved with these options
 	ExcludeFolders []string `json:"-"`
+	// the files a check found damaged go to the quarantine before organizing, where they wait
+	// until put back or deleted by hand; with SetAsideModified, the ones with an NCA not signed
+	// by Nintendo too (#248)
+	SetAsideFailed   bool `json:"set_aside_failed,omitempty"`
+	SetAsideModified bool `json:"set_aside_modified,omitempty"`
+	// the files set aside by this run, given when organizing: they do not move; never saved
+	SetAside []string `json:"-"`
 }
 
 // The copies of a duplicate the library can keep.

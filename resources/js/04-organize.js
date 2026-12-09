@@ -40,7 +40,7 @@ function pathCell(path, className) {
 }
 
 // the groups of the list, in this order: what needs a look first, then the changes by kind
-const OPERATION_GROUPS = ['error', 'review', 'move', 'rename', 'mkdir', 'delete', 'cleanup'];
+const OPERATION_GROUPS = ['error', 'review', 'aside', 'move', 'rename', 'mkdir', 'delete', 'cleanup'];
 // the rows a group shows at once, and each time more are asked
 const OPERATION_ROWS_AT_ONCE = 100;
 
@@ -190,6 +190,14 @@ function renderOperations(result) {
 }
 
 function initOrganize() {
+	// the modified files are set aside only with the damaged ones (#248)
+	const asideFailed = document.getElementById('set_aside_failed');
+	const asideModified = document.getElementById('set_aside_modified');
+	if (asideFailed && asideModified) {
+		asideFailed.addEventListener('change', () => {
+			asideModified.disabled = !asideFailed.checked;
+		});
+	}
 	const result = document.getElementById('organizeResult');
 	if (!result) {
 		return;

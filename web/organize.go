@@ -8,6 +8,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
 	"net/http"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/internal/awake"
 	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
+	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
 
 const (
@@ -75,6 +77,8 @@ type OrganizeForm struct {
 	DeleteDuplicateFiles       bool   `in:"form=delete_duplicate_files"`
 	KeepDuplicate              string `in:"form=keep_duplicate"`
 	KeepUpdatesWithCheats      bool   `in:"form=keep_updates_with_cheats"`
+	SetAsideFailed             bool   `in:"form=set_aside_failed"`
+	SetAsideModified           bool   `in:"form=set_aside_modified"`
 }
 
 // duplicatesChanging counts the duplicates whose other copy is kept with the choice keep,
@@ -137,6 +141,8 @@ func (f *OrganizeForm) toOptions(current settings.OrganizeOptions) settings.Orga
 	current.DeleteEmptyFolders = f.DeleteEmptyFolders
 	current.DeleteDuplicateFiles = f.DeleteDuplicateFiles
 	current.DeleteUpdatesWithCheats = !f.KeepUpdatesWithCheats
+	current.SetAsideFailed = f.SetAsideFailed
+	current.SetAsideModified = f.SetAsideFailed && f.SetAsideModified
 	current.KeepDuplicate = settings.KEEP_FIRST_FOUND
 	for _, choice := range settings.KeepDuplicateChoices {
 		if f.KeepDuplicate == choice {
@@ -246,14 +252,18 @@ func (web *Web) organizeFiles(action string, paths []string, dryRun bool) ([]pro
 
 	switch action {
 	case ORGANIZE_ACTION_ORGANIZE:
+		aside := web.setAsideFailed(settingsObj, localDB, nil, dryRun, &options)
 		// every library folder is one: an extra one is no game's own folder
-		return process.OrganizeLibrary(settingsObj.Folder, scanFolders(settingsObj), localDB, switchDB, options, dryRun, progress)
+		operations, err := process.OrganizeLibrary(settingsObj.Folder, scanFolders(settingsObj), localDB, switchDB, options, dryRun, progress)
+		return append(aside, operations...), err
 	case ORGANIZE_ACTION_NEW:
 		roots := scanFolders(settingsObj)
 		if paths == nil {
 			paths = looseFiles(localDB, roots)
 		}
-		return process.OrganizeNewFiles(settingsObj.Folder, roots, paths, localDB, switchDB, options, dryRun, progress)
+		aside := web.setAsideFailed(settingsObj, localDB, paths, dryRun, &options)
+		operations, err := process.OrganizeNewFiles(settingsObj.Folder, roots, paths, localDB, switchDB, options, dryRun, progress)
+		return append(aside, operations...), err
 	case ORGANIZE_ACTION_CLEANUP:
 		// of two copies the compressed one stays, when it was checked and is sound
 		return process.CleanupLibrary(web.discard, settingsObj.Folder, scanFolders(settingsObj), web.preferCompressed(localDB), options, dryRun, progress, web.cleanupRefusal), nil
@@ -547,4 +557,114 @@ func (web *Web) handleOrganizeActions() {
 
 		writeJSON(w, http.StatusOK, newOrganizeResponse(operations, false, settings.ReadSettings(web.dataFolder).Folder, web.requestLanguage(r)))
 	}).Methods("POST")
+}
+
+// failedFile is a file of the library a check found damaged, or with an NCA not signed by
+// Nintendo, and why it goes to the quarantine.
+type failedFile struct {
+	Path   string
+	Reason string
+}
+
+// failedFiles are the files of the library, or of only when given, that Organize sets aside as
+// the options ask (#248): the ones whose last check, still valid as they did not change, found
+// them damaged, and with SetAsideModified the ones with an NCA not signed by Nintendo. A file
+// split in parts is its folder, moved whole; a file not checked is never one.
+func (web *Web) failedFiles(localDB *db.LocalSwitchFilesDB, options settings.OrganizeOptions, only []string) []failedFile {
+	if !options.SetAsideFailed || localDB == nil {
+		return nil
+	}
+	store := web.verifications()
+	damaged := store.damaged()
+	unsigned := map[string][]string{}
+	if options.SetAsideModified {
+		unsigned = store.unsigned()
+	}
+	if len(damaged) == 0 && len(unsigned) == 0 {
+		return nil
+	}
+	var wanted map[string]bool
+	if only != nil {
+		wanted = map[string]bool{}
+		for _, path := range only {
+			wanted[process.PathKey(path)] = true
+		}
+	}
+	found := map[string]string{}
+	add := func(file db.ExtendedFileInfo) {
+		path := filepath.Join(file.BaseFolder, file.FileName)
+		whole := switchfs.WholeFile(path)
+		if wanted != nil && !wanted[process.PathKey(path)] && !wanted[process.PathKey(whole)] {
+			return
+		}
+		if _, ok := found[whole]; ok {
+			return
+		}
+		for _, key := range []string{path, whole} {
+			if _, ok := damaged[key]; ok {
+				found[whole] = QUARANTINE_FAILED
+				return
+			}
+		}
+		for _, key := range []string{path, whole} {
+			if len(unsigned[key]) > 0 {
+				found[whole] = QUARANTINE_MODIFIED
+				return
+			}
+		}
+	}
+	for _, local := range localDB.TitlesMap {
+		if local.BaseExist {
+			add(local.File.ExtendedInfo)
+		}
+		for _, update := range local.Updates {
+			add(update.ExtendedInfo)
+		}
+		for _, dlc := range local.Dlc {
+			add(dlc.ExtendedInfo)
+		}
+	}
+	for file := range localDB.Skipped {
+		add(file)
+	}
+	result := make([]failedFile, 0, len(found))
+	for path, reason := range found {
+		result = append(result, failedFile{Path: path, Reason: reason})
+	}
+	sort.Slice(result, func(i, j int) bool { return result[i].Path < result[j].Path })
+	return result
+}
+
+// Why the preview and the task tell a file set aside.
+const (
+	NOTE_ASIDE_FAILED   = "A check found it damaged: it goes to the quarantine, where you can put it back or delete it."
+	NOTE_ASIDE_MODIFIED = "It has files not signed by Nintendo: it goes to the quarantine, where you can put it back or delete it."
+)
+
+// setAsideFailed moves to the quarantine the files that failed a check, as the options ask, and
+// leaves them out of the run (options.SetAside), also the ones that could not be moved: a file
+// that failed is never organized with the others. With dryRun it only tells them.
+func (web *Web) setAsideFailed(appSettings *settings.AppSettings, localDB *db.LocalSwitchFilesDB, only []string, dryRun bool,
+	options *settings.OrganizeOptions) []process.Operation {
+	failed := web.failedFiles(localDB, *options, only)
+	operations := make([]process.Operation, 0, len(failed))
+	for _, file := range failed {
+		options.SetAside = append(options.SetAside, file.Path)
+		// the parts of a split file, as the scan lists them
+		if parts, err := switchfs.SplitParts(file.Path); err == nil {
+			options.SetAside = append(options.SetAside, parts...)
+		}
+		note := NOTE_ASIDE_FAILED
+		if file.Reason == QUARANTINE_MODIFIED {
+			note = NOTE_ASIDE_MODIFIED
+		}
+		op := process.Operation{Kind: process.OP_ASIDE, From: file.Path, Reason: note}
+		if !dryRun {
+			if err := web.putInQuarantine(appSettings, file.Path, file.Reason); err != nil {
+				op.Error = err.Error()
+			}
+		}
+		operations = append(operations, op)
+	}
+	return operations
 }
