@@ -1,4 +1,72 @@
 {
+  "2.0.51": {
+    "en": [
+      "The Organize preview has a tick on each group: only what you tick is applied.",
+      "A fresh look, with smooth motion and the app's own confirmation windows. Ignoring or changing collections can be undone.",
+      "Compress, the game pages and the Library open much faster and use less memory.",
+      "Uploads no longer sit at 100% on slow disks."
+    ],
+    "es": [
+      "La vista previa de Organizar tiene una casilla en cada grupo: se aplica solo lo que marques.",
+      "Aspecto renovado, con animaciones suaves y ventanas propias para confirmar. Ignorar o cambiar colecciones se puede deshacer.",
+      "Comprimir, las páginas de los juegos y la Biblioteca abren mucho más rápido y gastan menos memoria.",
+      "Las subidas ya no se quedan paradas al 100 % con discos lentos."
+    ],
+    "de": [
+      "Die Vorschau von Organisieren hat ein Häkchen pro Gruppe: Nur das Angehakte wird ausgeführt.",
+      "Ein frisches Aussehen mit sanften Animationen und eigenen Bestätigungsfenstern. Ignorieren oder Sammlungen ändern lässt sich rückgängig machen.",
+      "Komprimieren, die Spielseiten und die Bibliothek öffnen viel schneller und brauchen weniger Speicher.",
+      "Uploads bleiben auf langsamen Festplatten nicht mehr bei 100 % stehen."
+    ],
+    "fr": [
+      "L'aperçu d'Organiser a une case par groupe : seul ce que vous cochez est appliqué.",
+      "Un nouveau look, avec des animations douces et des fenêtres de confirmation propres à l'application. Ignorer ou changer les collections peut être annulé.",
+      "Compresser, les pages des jeux et la Bibliothèque s'ouvrent bien plus vite et utilisent moins de mémoire.",
+      "Les envois ne restent plus bloqués à 100 % sur les disques lents."
+    ],
+    "it": [
+      "L'anteprima di Organizza ha una casella per ogni gruppo: si applica solo ciò che spunti.",
+      "Un aspetto rinnovato, con animazioni fluide e finestre di conferma proprie. Ignorare o cambiare le raccolte si può annullare.",
+      "Comprimi, le pagine dei giochi e la Libreria si aprono molto più in fretta e usano meno memoria.",
+      "I caricamenti non restano più fermi al 100% sui dischi lenti."
+    ],
+    "pt": [
+      "A pré-visualização de Organizar tem uma caixa em cada grupo: só se aplica o que marcar.",
+      "Aspeto renovado, com animações suaves e janelas próprias para confirmar. Ignorar ou mudar coleções pode ser anulado.",
+      "Comprimir, as páginas dos jogos e a Biblioteca abrem muito mais depressa e gastam menos memória.",
+      "Os envios já não ficam parados a 100% em discos lentos."
+    ],
+    "nl": [
+      "De voorvertoning van Ordenen heeft een vinkje per groep: alleen wat je aanvinkt wordt uitgevoerd.",
+      "Een fris uiterlijk, met vloeiende animaties en eigen bevestigingsvensters. Negeren of collecties wijzigen kan ongedaan worden gemaakt.",
+      "Comprimeren, de spelpagina's en de Bibliotheek openen veel sneller en gebruiken minder geheugen.",
+      "Uploads blijven op trage schijven niet meer op 100% hangen."
+    ],
+    "ru": [
+      "В предпросмотре упорядочивания у каждой группы есть флажок: применяется только отмеченное.",
+      "Обновлённый вид с плавной анимацией и собственными окнами подтверждения. Игнорирование и изменение коллекций можно отменить.",
+      "Сжатие, страницы игр и Библиотека открываются гораздо быстрее и потребляют меньше памяти.",
+      "Загрузки больше не зависают на 100% на медленных дисках."
+    ],
+    "ja": [
+      "整理のプレビューでグループごとにチェックが付き、チェックしたものだけが適用されます。",
+      "なめらかなアニメーションとアプリ独自の確認画面で見た目を一新。無視やコレクションの変更は元に戻せます。",
+      "圧縮、ゲームのページ、ライブラリがずっと速く開き、メモリの使用も減りました。",
+      "遅いディスクでもアップロードが100%で止まったままにならなくなりました。"
+    ],
+    "ko": [
+      "정리 미리 보기에서 그룹마다 체크 상자가 있어 체크한 것만 적용됩니다.",
+      "부드러운 애니메이션과 앱 자체 확인 창으로 새로워진 모습. 무시하거나 컬렉션을 바꾼 것은 되돌릴 수 있습니다.",
+      "압축, 게임 페이지, 라이브러리가 훨씬 빨리 열리고 메모리를 덜 씁니다.",
+      "느린 디스크에서도 업로드가 100%에서 멈춰 있지 않습니다."
+    ],
+    "zh": [
+      "整理的预览中每个分组都有复选框:只应用你勾选的部分。",
+      "全新外观,动画流畅,并使用应用自己的确认窗口。忽略或更改收藏可以撤销。",
+      "压缩、游戏页面和游戏库打开得更快,占用内存更少。",
+      "在慢速磁盘上上传不再卡在 100%。"
+    ]
+  },
   "2.0.50": {
     "en": [
       "Organize can set aside the damaged files in the quarantine, and the modified ones too if you want, instead of sorting them with the rest. Turn it on in Organize › Options."
