@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Organize can set aside the files a check found damaged, and optionally the modified ones: they go to the quarantine, where they wait until put back or deleted, never deleted on their own. Off by default, in Organize › Options. Thanks to @iManu900809 for the idea (#248)
+
 ## 2.0.49
 
 ### New

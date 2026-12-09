@@ -219,6 +219,7 @@ const OPERATION_LABELS = {
 	move: t('Move'),
 	delete: t('Delete'),
 	skip: t('Skip'),
+	aside: t('Set aside'),
 	cleanup: t('Clean up')
 };
 
@@ -260,6 +261,7 @@ function postForm(url, params) {
 const OPERATION_KINDS = [
 	{ key: 'error', label: t('Error'), icon: 'bi-x-octagon' },
 	{ key: 'review', label: t('Review'), icon: 'bi-exclamation-triangle' },
+	{ key: 'aside', label: t('Set aside'), icon: 'bi-shield-exclamation' },
 	{ key: 'move', label: t('Move'), icon: 'bi-arrow-right-circle' },
 	{ key: 'rename', label: t('Rename'), icon: 'bi-input-cursor-text' },
 	{ key: 'mkdir', label: t('Create folder'), icon: 'bi-folder-plus' },
