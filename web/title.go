@@ -655,7 +655,7 @@ func (web *Web) HandleTitle() {
 			http.NotFound(w, r)
 			return
 		}
-		readUnknownStorage(&detail)
+		web.readUnknownStorage(&detail)
 		data := TitlePageData{GlobalPageData: web.globalPageData("title"), Title: detail,
 			Collections: web.collections().Of(detail.Id), AllCollections: web.collections().Names(),
 			Favorite: web.favorites().Has(detail.Id), Saga: web.sameSaga(detail.Id, detail.Name, web.requestLanguage(r)),

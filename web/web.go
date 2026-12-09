@@ -160,7 +160,9 @@ type Web struct {
 	// the titles a file holds, by its path, size and time: read once for the duplicates
 	titlesHeld sync.Map
 	// the compressed copies and the games of the library by path, for the packs (see packs.go)
-	packIndex         packIndex
+	packIndex packIndex
+	// how the files the pages of the games read are stored (see workswith.go)
+	storages          storageCache
 	timeToBeatRunning atomic.Bool
 	// the download of the screenshots for offline use going on (see offlineshots.go)
 	offlineShots offlineShots
