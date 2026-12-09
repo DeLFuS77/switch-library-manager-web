@@ -204,9 +204,13 @@ function keepAnimationsInStep(root) {
 			element.style.animationDelay = `-${now % duration}ms`;
 		}
 	});
-	// the stripes move on a layer of their own, one second per stripe
-	root.querySelectorAll('.progress-bar-animated').forEach(element => {
-		element.style.setProperty('--stripe-delay', `-${now % 1000}ms`);
+	// the stripes move on a layer of their own, one second per stripe (three with less motion);
+	// the light at the head of a bar breathes in 1.6 seconds
+	const bars = root.querySelectorAll('.progress-bar-animated');
+	const stripe = bars.length ? parseFloat(getComputedStyle(bars[0], '::after').animationDuration) * 1000 || 1000 : 1000;
+	bars.forEach(element => {
+		element.style.setProperty('--stripe-delay', `-${now % stripe}ms`);
+		element.style.setProperty('--head-delay', `-${now % 1600}ms`);
 	});
 }
 
@@ -345,6 +349,8 @@ function initLiveTasks() {
 					});
 					// the tasks of the queue marked to take out stay marked
 					const marked = new Set([...list.querySelectorAll('[data-queue-item]:checked')].map(box => box.value));
+					// the tasks at work now, to see which of them end well with this drawing
+					const working = [...list.querySelectorAll('[data-task-id]')].map(card => card.dataset.taskId);
 					list.innerHTML = html;
 					applyTaskSections(list);
 					applyTaskCheckFilters(list);
@@ -379,6 +385,13 @@ function initLiveTasks() {
 						}
 					});
 					updateTaskIndicator();
+					// a compression or a pack that has just ended well has its moment
+					working.forEach(id => {
+						const row = document.getElementById('task-' + id);
+						if (row && list.contains(row) && row.matches('.task-row.task-success:is([data-task-kind="compress"], [data-task-kind="pack"])')) {
+							playSuccessMoment(row, row.querySelector('.task-done-head .fw-semibold'));
+						}
+					});
 					list.querySelectorAll('[data-task-id]').forEach(card => {
 						card.querySelectorAll('.progress-bar').forEach(bar => {
 							if (barKey(card, bar) === null) {

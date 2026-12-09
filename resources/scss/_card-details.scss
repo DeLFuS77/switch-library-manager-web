@@ -26,8 +26,8 @@
 }
 
 // the cards of the favorites have a golden aura, and those of the games on the wishlist a red
-// one: a light that goes round their edge and a glow that breathes, still when the system
-// asks for less motion
+// one: a still glow, and a light on their edge that goes round only under the pointer or the
+// focus (many favorites going round all the time kept the page drawing)
 @property --aura-angle {
 	syntax: "<angle>";
 	inherits: false;
@@ -39,7 +39,6 @@
 	--aura: 255, 196, 0;
 	--aura-light: #fff1a8;
 	box-shadow: 0 0 0 1px rgba(var(--aura), .5), 0 0 1.2rem -.25rem rgba(var(--aura), .4);
-	animation: aura-breathe 3.6s ease-in-out infinite;
 
 	&::after {
 		content: "";
@@ -52,8 +51,17 @@
 		-webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
 		-webkit-mask-composite: xor;
 		mask-composite: exclude;
-		animation: aura-spin 5s linear infinite;
 		pointer-events: none;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.game-card.is-fav-card,
+	.game-card.is-wish-card {
+		&:hover::after,
+		&:has(:focus-visible)::after {
+			animation: aura-spin 5s linear infinite;
+		}
 	}
 }
 
@@ -68,6 +76,7 @@
 	}
 }
 
+// the next step of Maintenance and a complete series still breathe
 @keyframes aura-breathe {
 	0%,
 	100% {
@@ -76,15 +85,6 @@
 
 	50% {
 		box-shadow: 0 0 0 1px rgba(var(--aura), .7), 0 0 1.7rem -.1rem rgba(var(--aura), .5);
-	}
-}
-
-@media (prefers-reduced-motion: reduce) {
-	.game-card.is-fav-card,
-	.game-card.is-fav-card::after,
-	.game-card.is-wish-card,
-	.game-card.is-wish-card::after {
-		animation: none;
 	}
 }
 
@@ -138,26 +138,13 @@
 	display: none;
 }
 
-// cards fade in one after the other
+// the cards of the first screen fade in row after row, 50ms apart; the others are there at
+// once. initGridEntrance (09-motion.js) sets is-entering and the row of each card before the
+// first paint; a page already drawn keeps its cards still.
 @media (prefers-reduced-motion: no-preference) {
-	.game-grid > *,
-	.saga-list > .saga-card,
-	.save-list > .save-game {
+	.is-entering > .is-entrance-card {
 		animation: slm-fade-up .45s cubic-bezier(.2, .7, .2, 1) both;
-	}
-
-	@for $i from 1 through 12 {
-		.game-grid > :nth-child(#{$i}),
-		.saga-list > .saga-card:nth-child(#{$i}),
-		.save-list > .save-game:nth-child(#{$i}) {
-			animation-delay: #{$i * 35}ms;
-		}
-	}
-
-	.game-grid > :nth-child(n + 13),
-	.saga-list > .saga-card:nth-child(n + 13),
-	.save-list > .save-game:nth-child(n + 13) {
-		animation-delay: 450ms;
+		animation-delay: calc(var(--entrance-row, 0) * 50ms);
 	}
 
 	// the covers of a series lift a little under the pointer

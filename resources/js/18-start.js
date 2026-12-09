@@ -313,6 +313,9 @@ document.addEventListener('DOMContentLoaded', () => {
 		});
 	});
 	initCountUp();
+	initDrawnChecks();
+	initSlideRows();
+	initFilterChips();
 	initCoverLoading();
 	initPauseOffscreen();
 	initCardTilt();

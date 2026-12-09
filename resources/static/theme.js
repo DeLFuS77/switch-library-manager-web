@@ -34,6 +34,12 @@
 			document.documentElement.classList.add('is-couch');
 		}
 	} catch (e) {}
+	// a page that opens with the fade between pages: its title does not fade in a second time
+	window.addEventListener('pagereveal', function (event) {
+		if (event.viewTransition) {
+			document.documentElement.classList.add('is-crossfading');
+		}
+	});
 	// coming back to a page, its cards are already known: they appear without the cascade
 	try {
 		var navigation = performance.getEntriesByType('navigation')[0];

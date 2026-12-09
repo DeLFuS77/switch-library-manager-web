@@ -1080,9 +1080,40 @@
 	}
 }
 
-@media (prefers-reduced-motion: reduce) {
-	.progress-bar-striped.progress-bar-animated::after {
-		animation: none;
+// the leading edge of a bar at work carries a small light in the blue of work, which breathes;
+// still with less motion. Inside the bar (which clips its stripes), half of it past the edge.
+// Not on the bars of unknown length (w-100), which have no edge to follow. --head-delay keeps
+// it breathing in step when Tasks draws the bar again.
+.progress-bar-animated:is(.is-work, .task-total-bar):not(.w-100) {
+	position: relative;
+
+	&::before {
+		content: "";
+		position: absolute;
+		z-index: 1;
+		top: 50%;
+		right: 0;
+		width: 1.1rem;
+		height: 1.1rem;
+		margin-top: -.55rem;
+		border-radius: 50%;
+		background: radial-gradient(circle, rgba(255, 255, 255, .95), rgba(var(--slm-work-rgb), .6) 45%, transparent 70%);
+		transform: translateX(50%);
+		pointer-events: none;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.progress-bar-animated:is(.is-work, .task-total-bar):not(.w-100)::before {
+		animation: slm-head-breathe 1.6s ease-in-out infinite;
+		animation-delay: var(--head-delay, 0s);
+	}
+}
+
+@keyframes slm-head-breathe {
+	50% {
+		opacity: .5;
+		transform: translateX(50%) scale(.8);
 	}
 }
 

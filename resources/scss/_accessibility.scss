@@ -97,6 +97,34 @@
 	--#{$prefix}form-switch-bg: #{escape-svg($form-switch-bg-image-dark)};
 }
 
+// the knob of a switch goes a little past its place and springs back (Bootstrap slides the
+// picture of the knob, which keeps its colours and the ring of the focus); at once with less motion
+@media (prefers-reduced-motion: no-preference) {
+	.form-switch .form-check-input {
+		transition: background-color .15s ease-in-out, border-color .15s ease-in-out, box-shadow .15s ease-in-out, background-position .28s cubic-bezier(.3, 1.6, .5, 1);
+	}
+}
+
+// the tick of a checkbox ticked by hand is drawn from left to right: a layer of the blue of the
+// box covers it and slides away (09-motion.js sets is-ticking on the change)
+@media (prefers-reduced-motion: no-preference) {
+	.form-check-input[type="checkbox"].is-ticking:checked:not(:indeterminate) {
+		animation: slm-check-draw .3s ease-out;
+	}
+}
+
+@keyframes slm-check-draw {
+	from {
+		background-image: linear-gradient(rgb(var(--slm-work-rgb)), rgb(var(--slm-work-rgb))), var(--#{$prefix}form-check-bg-image);
+		background-position: 0 0, center;
+	}
+
+	to {
+		background-image: linear-gradient(rgb(var(--slm-work-rgb)), rgb(var(--slm-work-rgb))), var(--#{$prefix}form-check-bg-image);
+		background-position: 1.25em 0, center;
+	}
+}
+
 // 8: nothing wider than a phone of 320px: the closed side menu and the edges of the row of
 // filters do not widen the page
 html,

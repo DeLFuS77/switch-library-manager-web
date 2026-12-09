@@ -47,15 +47,49 @@ function toastStack() {
 	return stack;
 }
 
+// A notification leaves sliding to the right, and the ones under it close up from where they
+// were; with less motion it only fades.
 function closeToast(toast) {
 	clearTimeout(toast.toastTimer);
-	toast.classList.remove('show');
-	setTimeout(() => toast.remove(), 200);
+	if (toast.isLeaving) {
+		return;
+	}
+	toast.isLeaving = true;
+	if (reducedMotion()) {
+		toast.classList.remove('show');
+		setTimeout(() => toast.remove(), 200);
+		return;
+	}
+	toast.classList.add('is-leaving');
+	setTimeout(() => removeToastSmoothly(toast), 230);
 }
 
+function removeToastSmoothly(toast) {
+	const stack = toast.parentElement;
+	if (!stack) {
+		return;
+	}
+	const others = [...stack.children].filter(other => other !== toast);
+	const before = new Map(others.map(other => [other, other.getBoundingClientRect().top]));
+	toast.remove();
+	others.forEach(other => {
+		const shift = before.get(other) - other.getBoundingClientRect().top;
+		if (shift) {
+			other.animate([{ transform: `translateY(${shift}px)` }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.2, .8, .2, 1)' });
+		}
+	});
+}
+
+// the time left starts again, and so does its line
 function startToastTimer(toast) {
 	clearTimeout(toast.toastTimer);
 	toast.toastTimer = setTimeout(() => closeToast(toast), toast.toastDuration);
+	const line = toast.querySelector('.toast-timer');
+	if (line) {
+		line.style.animation = 'none';
+		void line.offsetWidth;
+		line.style.animation = '';
+	}
 }
 
 // notifications that came while a dialog was open, such as the setup wizard, which they would
@@ -71,7 +105,7 @@ document.addEventListener('hidden.bs.modal', () => {
 function showToast(contextualClass, iconClass, strongMessage, message) {
 	const stack = toastStack();
 	const key = contextualClass + '|' + strongMessage + '|' + message;
-	const existing = [...stack.children, ...waitingToasts].find(toast => toast.dataset.toastKey === key);
+	const existing = [...stack.children, ...waitingToasts].find(toast => toast.dataset.toastKey === key && !toast.isLeaving);
 	if (existing) {
 		if (existing.isConnected) {
 			startToastTimer(existing);
@@ -84,10 +118,18 @@ function showToast(contextualClass, iconClass, strongMessage, message) {
 	toast.setAttribute('role', contextualClass === 'alert-danger' ? 'alert' : 'status');
 	toast.dataset.toastKey = key;
 	toast.toastDuration = contextualClass === 'alert-danger' ? TOAST_ERROR_MS : TOAST_SUCCESS_MS;
+	toast.style.setProperty('--toast-ms', `${toast.toastDuration}ms`);
 
-	const icon = document.createElement('span');
-	icon.classList.add('bi', iconClass, 'flex-shrink-0', 'mt-1');
-	icon.setAttribute('aria-hidden', 'true');
+	// the tick of a success is drawn
+	let icon;
+	if (iconClass === 'bi-check-circle-fill') {
+		icon = drawnTick();
+		icon.classList.add('mt-1');
+	} else {
+		icon = document.createElement('span');
+		icon.classList.add('bi', iconClass, 'flex-shrink-0', 'mt-1');
+		icon.setAttribute('aria-hidden', 'true');
+	}
 	toast.appendChild(icon);
 
 	const text = document.createElement('div');
@@ -107,6 +149,11 @@ function showToast(contextualClass, iconClass, strongMessage, message) {
 	close.setAttribute('aria-label', t('Close'));
 	close.addEventListener('click', () => closeToast(toast));
 	toast.appendChild(close);
+
+	const line = document.createElement('span');
+	line.className = 'toast-timer';
+	line.setAttribute('aria-hidden', 'true');
+	toast.appendChild(line);
 
 	toast.addEventListener('mouseenter', () => clearTimeout(toast.toastTimer));
 	toast.addEventListener('mouseleave', () => startToastTimer(toast));
