@@ -41,7 +41,7 @@
 			{{- $tabs := or .CardCount .SplitCount .PackCount .OptimizeCount .EmuPackCount .RecompressSolid .RecompressBlocks .CompressedCount}}
 			{{- if $tabs}}
 			<div class="page-tabs" role="tablist" aria-label="{{t "Compress"}}" data-page-tabs>
-				<button type="button" class="page-tab active" role="tab" id="tabCompress" data-tab="compress" aria-controls="panelCompress" aria-selected="true"><span class="bi bi-file-zip" aria-hidden="true"></span>{{t "Compress"}}{{with add (len .Candidates) .RestCount}} <span class="badge rounded-pill text-bg-secondary">{{num .}}</span>{{end}}</button>
+				<button type="button" class="page-tab active{{if not (add (len .Candidates) .RestCount)}} is-empty{{end}}" role="tab" id="tabCompress" data-tab="compress" aria-controls="panelCompress" aria-selected="true"><span class="bi bi-file-zip" aria-hidden="true"></span>{{t "Compress"}}{{with add (len .Candidates) .RestCount}} <span class="badge rounded-pill text-bg-secondary">{{num .}}</span>{{end}}</button>
 				{{- if .CardCount}}
 				<button type="button" class="page-tab" role="tab" id="tabConvert" data-tab="convert" aria-controls="panelConvert" aria-selected="false" tabindex="-1"><span class="bi bi-arrow-left-right" aria-hidden="true"></span>{{t "Convert"}} <span class="badge rounded-pill text-bg-secondary">{{num .CardCount}}</span></button>
 				{{- end}}

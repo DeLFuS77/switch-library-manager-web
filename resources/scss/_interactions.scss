@@ -1,0 +1,498 @@
+// Shared pieces of interaction: the confirmation window, buttons that are working, the action of a
+// notification (Undo, Try again) and the floating selection bar.
+
+// a button that is working: a spinner in the place of its icon, in the blue of work, white on the
+// solid buttons; a button without an icon keeps its text hidden under the spinner
+.btn .btn-busy-spinner {
+	--bs-spinner-width: 1em;
+	--bs-spinner-height: 1em;
+	--bs-spinner-border-width: .15em;
+	color: rgb(var(--slm-work-rgb));
+	vertical-align: -.125em;
+}
+
+.btn:is(.btn-primary, .btn-danger, .btn-success, .btn-secondary, .btn-dark, .btn-info) .btn-busy-spinner {
+	color: #fff;
+}
+
+.btn-work .btn-busy-spinner {
+	color: var(--slm-on-work);
+}
+
+.btn.is-busy-overlay {
+	position: relative;
+	color: transparent !important;
+	white-space: nowrap;
+
+	> .btn-busy-spinner {
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		margin: -.5em 0 0 -.5em;
+	}
+
+	&:is(.btn-link, [class*="btn-outline"]) > .btn-busy-spinner {
+		color: rgb(var(--slm-work-rgb));
+	}
+}
+
+.btn[aria-busy="true"] {
+	cursor: progress;
+	// busy is not the grey of a button that cannot be used
+	--bs-btn-disabled-opacity: .85;
+}
+
+// the confirmation window of the app (confirmDialog)
+.confirm-dialog {
+	.modal-content {
+		border-radius: 1rem;
+	}
+
+	.modal-footer {
+		border-top: 0;
+		padding-top: 0;
+	}
+
+	&.is-stacked {
+		z-index: 1065;
+	}
+}
+
+.modal-backdrop.is-stacked {
+	z-index: 1060;
+}
+
+.confirm-dialog-icon {
+	font-size: 1.5rem;
+	line-height: 1;
+	color: rgb(var(--slm-work-rgb));
+
+	&.is-danger {
+		color: var(--bs-warning-text-emphasis);
+	}
+}
+
+.confirm-dialog-list {
+	summary {
+		cursor: pointer;
+		color: var(--bs-secondary-color);
+	}
+
+	ul {
+		max-height: 12rem;
+		overflow: auto;
+		margin-top: .4rem;
+		padding: .35rem .6rem;
+		border: 1px solid var(--bs-border-color);
+		border-radius: .5rem;
+	}
+
+	li {
+		display: flex;
+		justify-content: space-between;
+		gap: .75rem;
+		padding: .1rem 0;
+	}
+}
+
+// the action of a notification
+.toast-note .toast-action {
+	font-weight: 600;
+	text-decoration: none;
+	color: rgb(var(--slm-work-rgb));
+
+	&:hover,
+	&:focus-visible {
+		text-decoration: underline;
+	}
+}
+
+// Organize: while it is not known how much is left, the bar is the blue of work, not the colours
+// of the total
+.progress-bar.task-total-bar.is-work {
+	background-color: rgb(var(--slm-work-rgb));
+	background-image: linear-gradient(45deg, rgba(255, 255, 255, .15) 25%, transparent 25%, transparent 50%, rgba(255, 255, 255, .15) 50%, rgba(255, 255, 255, .15) 75%, transparent 75%, transparent);
+	background-size: var(--bs-progress-height) var(--bs-progress-height);
+	background-repeat: repeat;
+}
+
+// an update or a DLC ignored leaves its list with a fade; Undo brings it back
+.is-leaving {
+	opacity: 0;
+	pointer-events: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.is-leaving,
+	.is-returning {
+		transition: opacity .25s ease, transform .25s ease;
+	}
+
+	.is-leaving {
+		transform: scale(.96);
+	}
+}
+
+// the floating bar of a selection (Library, Updates, DLC): a pill at the bottom in the middle,
+// above the bar of the phones, with the count and the actions
+.selection-bar {
+	position: fixed;
+	left: 50%;
+	bottom: calc(1rem + var(--slm-bottom-nav, 0px));
+	z-index: 1040;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: .5rem;
+	width: max-content;
+	max-width: calc(100vw - 2rem);
+	margin: 0;
+	padding: .45rem .5rem .45rem 1.1rem;
+	transform: translateX(-50%);
+	background: var(--slm-surface-raised, var(--bs-secondary-bg));
+	border: 1px solid var(--slm-border, var(--bs-border-color));
+	border-radius: 2rem;
+	box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+	backdrop-filter: blur(12px);
+	-webkit-backdrop-filter: blur(12px);
+
+	&[hidden] {
+		display: none !important;
+	}
+
+	.selection-count {
+		font-weight: 600;
+		white-space: nowrap;
+		margin-right: .25rem;
+	}
+
+	.btn {
+		white-space: nowrap;
+	}
+
+	.input-group {
+		--bs-border-radius: 50rem;
+		--bs-border-radius-sm: 50rem;
+		flex-wrap: nowrap;
+
+		.form-control {
+			min-width: 7rem;
+			max-width: 11rem;
+		}
+	}
+
+	.selection-clear {
+		color: var(--bs-secondary-color);
+		border-radius: 50%;
+
+		&:hover {
+			color: var(--bs-body-color);
+		}
+	}
+
+	// phones: a rounded panel, its actions over two rows
+	@media (max-width: 575.98px) {
+		border-radius: 1.25rem;
+		padding: .5rem .6rem;
+	}
+}
+
+// the last row of the page stays reachable under the bar, and the notifications and the status of
+// a synchronization go above it
+.has-selection-bar main {
+	padding-bottom: 6rem;
+}
+
+.has-selection-bar #alert_sync {
+	bottom: calc(5rem + var(--slm-bottom-nav, 0px));
+}
+
+@media (max-width: 575.98px) {
+	.has-selection-bar main {
+		padding-bottom: 9rem;
+	}
+
+	.has-selection-bar .toast-stack,
+	.has-selection-bar #alert_sync {
+		bottom: calc(8rem + var(--slm-bottom-nav, 0px));
+	}
+}
+
+// the Tasks link of the bar at the bottom of a tablet while work runs: the fan of the menu turns,
+// with a ring in the blue of work that fills with the progress (or glows when it is not known)
+.bottom-link.is-working {
+	> .bi {
+		color: rgb(var(--slm-work-rgb));
+	}
+
+	.nav-busy {
+		display: inline-grid;
+		place-items: center;
+		width: 1em;
+		height: 1.2em;
+	}
+
+	.nav-busy.bi-fan::before {
+		content: "";
+		display: block;
+		width: 1em;
+		height: 1em;
+		background-color: currentColor;
+		-webkit-mask: $task-fan center / contain no-repeat;
+		mask: $task-fan center / contain no-repeat;
+	}
+
+	.nav-busy::after {
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 1.6em;
+		height: 1.6em;
+		margin: -.8em 0 0 -.8em;
+		border-radius: 50%;
+		background: conic-gradient(rgb(var(--slm-work-rgb)) calc(var(--task-pct, 0) * 1%), rgba(var(--slm-work-rgb), .25) 0);
+		-webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+		mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+		pointer-events: none;
+	}
+
+	&:not(.is-measured) .nav-busy::after {
+		background: rgba(var(--slm-work-rgb), .6);
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.bottom-link.is-working .nav-busy::before {
+		transform-origin: 50% 50%;
+		animation: slm-spin 1.6s linear infinite;
+	}
+
+	.bottom-link.is-working:not(.is-measured) .nav-busy::after {
+		animation: slm-task-breathe 1.6s ease-in-out infinite;
+	}
+}
+
+// the pink of the wishlist, the same everywhere: wishing for a game is not an error, so it is not
+// red. Deeper on the light theme, so white on it and it on white keep their contrast
+:root,
+[data-bs-theme="light"] {
+	--slm-wish: #b8357a;
+	--slm-wish-rgb: 184, 53, 122;
+	--slm-wish-text: #a62b6b;
+}
+
+[data-bs-theme="dark"] {
+	--slm-wish: #e0569b;
+	--slm-wish-rgb: 224, 86, 155;
+	--slm-wish-text: #ee86ba;
+}
+
+.btn-wish {
+	--bs-btn-color: #fff;
+	--bs-btn-bg: var(--slm-wish);
+	--bs-btn-border-color: var(--slm-wish);
+	--bs-btn-hover-color: #fff;
+	--bs-btn-hover-bg: rgba(var(--slm-wish-rgb), .88);
+	--bs-btn-hover-border-color: rgba(var(--slm-wish-rgb), .88);
+	--bs-btn-active-color: #fff;
+	--bs-btn-active-bg: rgba(var(--slm-wish-rgb), .78);
+	--bs-btn-active-border-color: rgba(var(--slm-wish-rgb), .78);
+	--bs-btn-disabled-color: #fff;
+	--bs-btn-disabled-bg: var(--slm-wish);
+	--bs-btn-disabled-border-color: var(--slm-wish);
+	--bs-btn-focus-shadow-rgb: var(--slm-wish-rgb);
+}
+
+// Space: how much of each group is selected, and the total, also on a phone
+.space-group-picked {
+	font-size: var(--slm-text-xs, .8rem);
+	font-weight: 600;
+	white-space: nowrap;
+	border-radius: 999px;
+	padding: .05rem .6rem;
+	background: rgba(var(--slm-work-rgb), .15);
+	color: rgb(var(--slm-work-rgb));
+
+	&.is-none {
+		background: var(--slm-surface-muted, rgba(127, 127, 127, .15));
+		color: var(--bs-secondary-color);
+	}
+
+	&:empty {
+		display: none;
+	}
+}
+
+.space-total {
+	font-weight: 600;
+	color: var(--bs-body-color) !important;
+
+	@media (max-width: 575.98px) {
+		order: -1;
+		width: 100%;
+	}
+}
+
+.text-wish {
+	color: var(--slm-wish-text) !important;
+}
+
+// a row of tabs wider than the screen (Compress): a fade at the edge that has more, with an arrow
+// that scrolls to it; a tab with nothing to do is dimmed
+.page-tabs-wrap {
+	position: relative;
+	margin-bottom: 1.25rem;
+
+	> .page-tabs {
+		margin-bottom: 0;
+	}
+
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		top: 0;
+		bottom: 1px;
+		width: 3.5rem;
+		pointer-events: none;
+		opacity: 0;
+		transition: opacity .15s ease;
+	}
+
+	&::before {
+		left: 0;
+		background: linear-gradient(90deg, var(--bs-body-bg) 35%, transparent);
+	}
+
+	&::after {
+		right: 0;
+		background: linear-gradient(270deg, var(--bs-body-bg) 35%, transparent);
+	}
+
+	&.has-before::before,
+	&.has-after::after {
+		opacity: 1;
+	}
+}
+
+.page-tabs-more {
+	position: absolute;
+	top: 50%;
+	z-index: 1;
+	display: none;
+	align-items: center;
+	justify-content: center;
+	width: 1.9rem;
+	height: 1.9rem;
+	margin-top: -1rem;
+	padding: 0;
+	border: 1px solid var(--slm-border, var(--bs-border-color));
+	border-radius: 50%;
+	background: var(--slm-surface-raised, var(--bs-secondary-bg));
+	color: var(--bs-body-color);
+	box-shadow: var(--slm-shadow-sm, 0 2px 6px rgba(0, 0, 0, .25));
+
+	&.is-left {
+		left: .1rem;
+	}
+
+	&.is-right {
+		right: .1rem;
+	}
+
+	.has-before > &.is-left,
+	.has-after > &.is-right {
+		display: inline-flex;
+	}
+
+	&:hover {
+		color: rgb(var(--slm-work-rgb));
+	}
+}
+
+.page-tab.is-empty:not(.active) {
+	opacity: .55;
+}
+
+.page-tab.is-empty.active {
+	color: var(--bs-secondary-color);
+}
+
+// an input group drawn as a pill (Users): its field and its button rounded at the ends
+.input-group-pill {
+	--bs-border-radius: 50rem;
+	--bs-border-radius-sm: 50rem;
+}
+
+// Activity: the day each group of actions happened, an icon for each kind, and the failed
+// sign-ins in orange
+.activity-day {
+	list-style: none;
+	padding: 1rem 0 .35rem;
+
+	&:first-child {
+		padding-top: 0;
+	}
+}
+
+.activity-day-title {
+	margin: 0;
+	font-size: .8rem;
+	font-weight: 700;
+	letter-spacing: .04em;
+	text-transform: uppercase;
+	color: var(--bs-secondary-color);
+}
+
+.activity-row {
+	display: flex;
+	align-items: center;
+	gap: .75rem;
+}
+
+.activity-icon {
+	display: inline-flex;
+	flex-shrink: 0;
+	align-items: center;
+	justify-content: center;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 50%;
+	background: var(--bs-secondary-bg);
+	color: var(--bs-secondary-color);
+}
+
+.activity-row.is-failed {
+	.activity-icon {
+		background: rgba(var(--bs-warning-rgb), .18);
+		color: var(--bs-warning-text-emphasis);
+	}
+
+	.item-name {
+		color: var(--bs-warning-text-emphasis);
+	}
+}
+
+.activity-failed-filter {
+	border: 0;
+
+	&.active .bi {
+		color: inherit;
+	}
+}
+
+// a choice among buttons (the emulator of a save): the one chosen in the blue of selection, not
+// in the red of the main actions
+.btn-outline-select {
+	--bs-btn-color: var(--bs-body-color);
+	--bs-btn-border-color: var(--bs-border-color);
+	--bs-btn-hover-color: var(--bs-body-color);
+	--bs-btn-hover-bg: var(--bs-tertiary-bg);
+	--bs-btn-hover-border-color: rgb(var(--slm-work-rgb));
+	--bs-btn-active-color: var(--slm-on-work);
+	--bs-btn-active-bg: rgb(var(--slm-work-rgb));
+	--bs-btn-active-border-color: rgb(var(--slm-work-rgb));
+	--bs-btn-focus-shadow-rgb: var(--slm-work-rgb);
+}

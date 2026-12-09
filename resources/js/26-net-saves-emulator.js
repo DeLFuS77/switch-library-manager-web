@@ -167,7 +167,7 @@ function initNetSavesEmulator() {
 			body.append('file', file, file.name);
 		});
 		const query = new URLSearchParams({ emulator: form.elements.emulator.value, note: form.elements.note.value.trim(), folder: chosen.folder ? '1' : '0' });
-		submit.disabled = true;
+		setButtonBusy(submit, true);
 		apiFetch('/api/saves/' + encodeURIComponent(game.value) + '?' + query, { method: 'POST', headers: { Accept: 'application/json' }, body })
 			.then(response => readJSON(response).then(json => {
 				if (!response.ok) {
@@ -176,7 +176,7 @@ function initNetSavesEmulator() {
 				window.location.reload();
 			}))
 			.catch(e => {
-				submit.disabled = false;
+				setButtonBusy(submit, false);
 				fail(e.message);
 			});
 	});

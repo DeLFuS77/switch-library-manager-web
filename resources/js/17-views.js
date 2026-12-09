@@ -307,7 +307,43 @@ function initPageTabs() {
 				}
 			});
 		});
+		pageTabsOverflow(list);
 	});
+}
+
+// a row of tabs wider than the screen fades at the edge that has more, with an arrow that scrolls
+// to it (a mouse has no other sign that it scrolls sideways); the arrows of the keyboard already
+// go from tab to tab, so the buttons are for pointers only
+function pageTabsOverflow(list) {
+	const wrap = document.createElement('div');
+	wrap.className = 'page-tabs-wrap';
+	list.before(wrap);
+	wrap.append(list);
+	const arrow = direction => {
+		const button = document.createElement('button');
+		button.type = 'button';
+		button.className = `page-tabs-more is-${direction}`;
+		button.tabIndex = -1;
+		button.setAttribute('aria-hidden', 'true');
+		button.innerHTML = `<span class="bi bi-chevron-${direction}"></span>`;
+		button.addEventListener('click', () => {
+			list.scrollBy({ left: (direction === 'right' ? 1 : -1) * list.clientWidth * .7, behavior: reducedMotion() ? 'auto' : 'smooth' });
+		});
+		wrap.append(button);
+		return button;
+	};
+	arrow('left');
+	arrow('right');
+	const update = () => {
+		const end = list.scrollWidth - list.clientWidth;
+		wrap.classList.toggle('has-before', list.scrollLeft > 2);
+		wrap.classList.toggle('has-after', list.scrollLeft < end - 2);
+	};
+	list.addEventListener('scroll', update, { passive: true });
+	if ('ResizeObserver' in window) {
+		new ResizeObserver(update).observe(list);
+	}
+	update();
 }
 const TABLE_COLUMNS_KEY = 'slm-table-columns';
 

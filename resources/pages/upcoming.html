@@ -15,7 +15,7 @@
 				{{- template "statusFilter" (dict "Filter" $f "Value" "wanted" "Label" (t "For you") "Icon" "bi-stars" "Count" .ForYou)}}
 			</ul>
 			<p class="mark-legend">
-				<span><span class="bi bi-heart-fill text-danger" aria-hidden="true"></span>{{t "Wishlist: games you want and do not have yet"}}</span>
+				<span><span class="bi bi-heart-fill text-wish" aria-hidden="true"></span>{{t "Wishlist: games you want and do not have yet"}}</span>
 				<span><span class="bi bi-collection text-primary" aria-hidden="true"></span>{{t "A new game of a series you have"}}</span>
 			</p>
 			{{- end}}

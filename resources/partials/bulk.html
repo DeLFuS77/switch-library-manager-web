@@ -4,6 +4,11 @@
 					<input class="form-check-input" type="checkbox" id="bulkSelectAll" data-bulk-select-all>
 					<label class="form-check-label" for="bulkSelectAll">{{t "Select all on this page"}}</label>
 				</div>
-				<button type="button" class="btn btn-sm btn-outline-secondary" data-bulk-ignore disabled>{{t "Ignore selected"}} (<span data-bulk-count>0</span>)</button>
+			</div>
+			{{- /* the actions on what is selected float at the bottom, so they stay in sight in a long list */}}
+			<div class="selection-bar bulk-toolbar" data-bulk-bar hidden>
+				<span class="selection-count"><span data-bulk-count>0</span> {{t "selected"}}</span>
+				<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-bulk-ignore><span class="bi bi-eye-slash me-1" aria-hidden="true"></span>{{t "Ignore selected"}}</button>
+				<button type="button" class="btn btn-sm btn-link selection-clear" data-bulk-clear title="{{t "Clear selection"}}"><span class="bi bi-x-lg" aria-hidden="true"></span><span class="visually-hidden">{{t "Clear selection"}}</span></button>
 			</div>
 {{- end}}

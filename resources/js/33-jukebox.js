@@ -321,7 +321,7 @@ function initJukeboxTitle() {
 		preparing = null;
 		if (state.status !== 'ready') {
 			paint();
-			showToast('alert-danger', 'bi-exclamation-triangle', t('Error!'), state.error || t('The music of this game could not be read'));
+			showFailure(t('The music of this game could not be read'), state.error || '', () => playAt(list, index, autoplay));
 			return;
 		}
 		playing = { list, index, state };
@@ -353,7 +353,7 @@ function initJukeboxTitle() {
 		try {
 			await jukeboxFavorite(id, track.id, on);
 		} catch (error) {
-			showToast('alert-danger', 'bi-exclamation-triangle', t('Error!'), error.message);
+			showFailure(on ? t('Could not add the song to your favorites') : t('Could not take the song out of your favorites'), error.message, () => toggleFavorite(track));
 			return;
 		}
 		track.favorite = on;
@@ -447,7 +447,7 @@ function initJukeboxTitle() {
 			loaded = true;
 			show(state, autoplay);
 		} catch (error) {
-			showToast('alert-danger', 'bi-exclamation-triangle', t('Error!'), error.message);
+			showFailure(t('Could not prepare the music'), error.message);
 			panel.hidden = true;
 			open.setAttribute('aria-expanded', 'false');
 		} finally {

@@ -3,8 +3,8 @@
 
 // The save buttons of the preferences (Settings, Organize, My account) are on only when something
 // changed since the page was opened or last saved: the bar of Settings slides away, the other
-// buttons go dim. A field filled by the app itself (the folder picker...) is noticed too, as the
-// form is looked at again every second.
+// buttons go dim. A field filled by the app itself is noticed too: the form is looked at again
+// after every input, change and click in it, and when code tells it so (slm:recheck).
 function formState(form) {
 	const values = [];
 	for (const field of form.elements) {
@@ -39,15 +39,15 @@ function setupKeysUpload(box, saved) {
 	send.addEventListener('click', () => {
 		const data = new FormData();
 		inputs.filter(file => file.files.length).forEach(file => data.append(file.dataset.keysFile, file.files[0]));
-		send.disabled = true;
+		setButtonBusy(send, true);
 		apiFetch('/settings/keys', { method: 'POST', body: data })
 			.then(response => readJSON(response).then(json => ({ ok: response.ok, status: response.status, json })))
 			.then(({ ok, status, json }) => {
-				send.disabled = false;
+				setButtonBusy(send, false);
 				if (!ok) {
 					// the server answered: an answer without a message (a proxy's) says its status
 					const error = json.globalError || {};
-					showToast('alert-danger', 'bi-exclamation-triangle-fill', error.strongMessage || t('Error!'), error.message || t('Unexpected server response (%v).', status));
+					showFailure(error.strongMessage || t('Could not send the keys'), error.message || t('Unexpected server response (%v).', status));
 					return;
 				}
 				showToast('alert-success', 'bi-check-circle-fill', json.strongMessage, json.message);
@@ -61,8 +61,8 @@ function setupKeysUpload(box, saved) {
 				saved(json);
 			})
 			.catch(() => {
-				send.disabled = false;
-				showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), t('Could not reach the server.'));
+				setButtonBusy(send, false);
+				showFailure(t('Could not send the keys'), t('Could not reach the server.'), () => send.click());
 			});
 	});
 }
@@ -74,14 +74,14 @@ function initKeysUpload() {
 	const collect = document.querySelector('[data-title-keys-collect]');
 	if (collect) {
 		collect.addEventListener('click', () => {
-			collect.disabled = true;
+			setButtonBusy(collect, true);
 			apiFetch('/settings/title-keys/collect', { method: 'POST' })
 				.then(response => readJSON(response).then(json => ({ ok: response.ok, status: response.status, json })))
 				.then(({ ok, status, json }) => {
-					collect.disabled = false;
+					setButtonBusy(collect, false);
 					if (!ok) {
 						const error = json.globalError || {};
-						showToast('alert-danger', 'bi-exclamation-triangle-fill', error.strongMessage || t('Error!'), error.message || t('Unexpected server response (%v).', status));
+						showFailure(error.strongMessage || t('Could not collect the title keys'), error.message || t('Unexpected server response (%v).', status), () => collect.click());
 						return;
 					}
 					showToast('alert-success', 'bi-check-circle-fill', json.strongMessage, json.message);
@@ -90,8 +90,8 @@ function initKeysUpload() {
 					}
 				})
 				.catch(() => {
-					collect.disabled = false;
-					showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), t('Could not reach the server.'));
+					setButtonBusy(collect, false);
+					showFailure(t('Could not collect the title keys'), t('Could not reach the server.'), () => collect.click());
 				});
 		});
 	}
@@ -117,15 +117,12 @@ function initSaveWhenChanged() {
 		form.addEventListener('input', update);
 		form.addEventListener('change', update);
 		form.addEventListener('slm:recheck', update);
+		// a control of the app that fills a field when clicked (a choice of colors, a picker)
+		form.addEventListener('click', () => requestAnimationFrame(update));
 		form.addEventListener('slm:saved', () => {
 			saved = formState(form);
 			update();
 		});
-		setInterval(() => {
-			if (!document.hidden) {
-				update();
-			}
-		}, 1000);
 		update();
 	});
 }
@@ -138,9 +135,7 @@ function onSubmit(form) {
 	form.querySelectorAll('.invalid-feedback').forEach(e => e.parentNode.removeChild(e));
 
 	const submitButton = form.querySelector('[type="submit"]');
-	if (submitButton) {
-		submitButton.disabled = true;
-	}
+	setButtonBusy(submitButton, true);
 
 	const data = new FormData(form);
 	apiFetch(form.action || window.location.href, {
@@ -166,20 +161,21 @@ function onSubmit(form) {
 		});
 	}).catch(error => {
 		if (!(error instanceof Response)) {
-			insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), t('Could not reach the server.'));
+			// saving the same values again is safe
+			showFailure(t('Could not save the changes'), t('Could not reach the server.'), () => onSubmit(form));
 			return;
 		}
 
 		error.json().then(jsonResponse => {
 			const globalError = jsonResponse.globalError || {};
 			if (globalError.strongMessage || globalError.message) {
-				insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', globalError.strongMessage, globalError.message);
+				insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', globalError.strongMessage || t('Could not save the changes'), globalError.message);
 			} else if (jsonResponse.fieldErrors && jsonResponse.fieldErrors.length) {
 				jsonResponse.fieldErrors.forEach(fieldError => {
 					const field = form.querySelector(`[name="${CSS.escape(fieldError.field)}"]`);
 					// a field the page does not have: the message is still shown
 					if (!field) {
-						insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), fieldError.message);
+						showFailure(t('Could not save the changes'), fieldError.message);
 						return;
 					}
 					const validationFeedback = document.createElement('div');
@@ -204,11 +200,11 @@ function onSubmit(form) {
 				}
 			}
 		}).catch(() => {
-			insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), t('Unexpected server response (%v).', error.status));
+			showFailure(t('Could not save the changes'), t('Unexpected server response (%v).', error.status), () => onSubmit(form));
 		});
 	}).finally(() => {
 		if (submitButton) {
-			submitButton.disabled = false;
+			setButtonBusy(submitButton, false);
 			form.dispatchEvent(new CustomEvent('slm:recheck'));
 		}
 	});

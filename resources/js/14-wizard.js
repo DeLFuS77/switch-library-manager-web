@@ -818,7 +818,7 @@ function setupWizard(element) {
 	const testButton = element.querySelector('[data-wizard-test-notification]');
 	const testResult = element.querySelector('[data-wizard-test-result]');
 	testButton.addEventListener('click', () => {
-		testButton.disabled = true;
+		setButtonBusy(testButton, true);
 		testResult.className = 'wizard-check-line m-0';
 		testResult.textContent = say('sending');
 		const body = new URLSearchParams({ draft: '1' });
@@ -837,7 +837,7 @@ function setupWizard(element) {
 			})
 			.catch(() => checkLine(testResult, { ok: false, message: say('unreachable') }))
 			.finally(() => {
-				testButton.disabled = false;
+				setButtonBusy(testButton, false);
 			});
 	});
 
@@ -1011,9 +1011,9 @@ function setupWizard(element) {
 		show(current + 1, 1);
 	});
 	next.addEventListener('click', () => {
-		next.disabled = true;
+		setButtonBusy(next, true);
 		validate().then(ok => {
-			next.disabled = false;
+			setButtonBusy(next, false);
 			if (ok) {
 				show(current + 1, 1);
 			}

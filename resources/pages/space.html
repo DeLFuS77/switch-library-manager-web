@@ -69,6 +69,8 @@
 					<summary class="space-group-head">
 						<h2 class="h6 fw-semibold mb-0" id="space-{{$g.Id}}"><span class="space-dot space-dot-{{$g.Id}}" aria-hidden="true"></span>{{template "spaceGroupTitle" $g.Id}}</h2>
 						<span class="badge rounded-pill text-bg-secondary">{{len $g.Files}}</span>
+						{{- /* how much of the group is selected, kept up to date while selecting */}}
+						<span class="space-group-picked" data-group-picked aria-live="polite"></span>
 						<span class="ms-auto small text-body-secondary text-nowrap">{{formatSize $g.Size}}</span>
 						<span class="bi bi-chevron-down space-group-chevron" aria-hidden="true"></span>
 					</summary>
@@ -129,8 +131,8 @@
 						<input class="form-check-input" type="checkbox" id="spaceAll" data-file-all checked>
 						<label class="form-check-label fw-semibold" for="spaceAll">{{t "Select all"}}</label>
 					</div>
-					<div class="small text-body-secondary d-none d-sm-block" data-file-summary data-template="{{t "%v files selected, %v"}}" data-template-one="{{t "%v file selected, %v"}}" aria-live="polite"></div>
-					<button type="submit" class="btn btn-danger rounded-pill px-4 text-nowrap" data-confirm="{{if .Quarantine}}{{t "Move %v files (%v) to the quarantine? You can put them back from Settings, Quarantine."}}{{else}}{{t "Delete %v files (%v)? This cannot be undone."}}{{end}}"><span class="bi bi-trash3 me-2" aria-hidden="true"></span>{{t "Delete selected"}}</button>
+					<div class="small text-body-secondary space-total" data-file-summary data-template="{{t "%v files selected, %v"}}" data-template-one="{{t "%v file selected, %v"}}" aria-live="polite"></div>
+					<button type="submit" class="btn btn-danger rounded-pill px-4 text-nowrap" data-confirm="{{if .Quarantine}}{{t "Move %v files (%v) to the quarantine? You can put them back from Settings, Quarantine."}}{{else}}{{t "Delete %v files (%v)? This cannot be undone."}}{{end}}" data-confirm-one="{{if .Quarantine}}{{t "Move 1 file (%v) to the quarantine? You can put it back from Settings, Quarantine."}}{{else}}{{t "Delete 1 file (%v)? This cannot be undone."}}{{end}}" data-label="{{if .Quarantine}}{{t "Move to quarantine (%v · %v)"}}{{else}}{{t "Delete (%v · %v)"}}{{end}}"{{if .Quarantine}} data-quarantine{{end}}><span class="bi {{if .Quarantine}}bi-archive{{else}}bi-trash3{{end}} me-2" aria-hidden="true"></span><span data-file-submit-label>{{if .Quarantine}}{{t "Move to quarantine"}}{{else}}{{t "Delete"}}{{end}}</span></button>
 				</div>
 			</form>
 			{{- end}}

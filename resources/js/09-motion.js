@@ -7,7 +7,7 @@ const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)'
 // the ribbons, the auras, the cursor of the cards...) stand still while their element is out of
 // the window, and go on where they were when it comes back: what is seen does not change, and
 // the browser does not work for what nobody sees, on a phone or a TV above all. Animations that
-// start later (a cover that starts loading, a task that starts) are found again every two seconds.
+// start later (a cover that starts loading, a task that starts) are found when they start.
 function initPauseOffscreen() {
 	if (!('IntersectionObserver' in window) || !document.getAnimations) {
 		return;
@@ -18,8 +18,8 @@ function initPauseOffscreen() {
 		});
 	}, { rootMargin: '100px' });
 	const observed = new WeakSet();
-	const scan = () => {
-		document.getAnimations().forEach(animation => {
+	const watch = animations => {
+		animations.forEach(animation => {
 			const target = animation.effect && animation.effect.target;
 			if (!target || observed.has(target) || animation.effect.getTiming().iterations !== Infinity) {
 				return;
@@ -32,12 +32,24 @@ function initPauseOffscreen() {
 			observer.observe(target);
 		});
 	};
-	scan();
-	setInterval(() => {
-		if (!document.hidden) {
-			scan();
+	watch(document.getAnimations());
+	// an animation that starts later: only its element is looked at, once a frame at most
+	const started = new Set();
+	let frame = 0;
+	document.addEventListener('animationstart', event => {
+		const target = event.target;
+		if (!(target instanceof Element) || observed.has(target) || !target.getAnimations) {
+			return;
 		}
-	}, 2000);
+		started.add(target);
+		if (!frame) {
+			frame = requestAnimationFrame(() => {
+				frame = 0;
+				started.forEach(element => watch(element.getAnimations()));
+				started.clear();
+			});
+		}
+	}, true);
 }
 
 // numbers count up from zero when the page opens

@@ -64,7 +64,7 @@
 							<button type="button" class="btn rounded-pill editor-only {{if .Favorite}}btn-warning{{else}}btn-glass{{end}}" data-fav="{{$t.Id}}" data-favorite="{{.Favorite}}" aria-pressed="{{.Favorite}}" title="{{t "Favorite: the games you like most"}}"><span class="bi {{if .Favorite}}bi-star-fill{{else}}bi-star{{end}} action-icon" aria-hidden="true"></span><span class="action-label">{{if .Favorite}}{{t "Favorite"}}{{else}}{{t "Add to favorites"}}{{end}}</span></button>
 							{{- end}}
 							{{- if not $t.HasGame}}
-							<button type="button" class="btn rounded-pill editor-only {{if $t.Wished}}btn-danger{{else}}btn-glass{{end}}" data-wish="{{$t.Id}}" data-wished="{{$t.Wished}}" aria-pressed="{{$t.Wished}}"><span class="bi {{if $t.Wished}}bi-heart-fill{{else}}bi-heart{{end}} action-icon" aria-hidden="true"></span><span class="action-label">{{if $t.Wished}}{{t "On your wishlist"}}{{else}}{{t "Add to the wishlist"}}{{end}}</span></button>
+							<button type="button" class="btn rounded-pill editor-only {{if $t.Wished}}btn-wish{{else}}btn-glass{{end}}" data-wish="{{$t.Id}}" data-wished="{{$t.Wished}}" aria-pressed="{{$t.Wished}}"><span class="bi {{if $t.Wished}}bi-heart-fill{{else}}bi-heart{{end}} action-icon" aria-hidden="true"></span><span class="action-label">{{if $t.Wished}}{{t "On your wishlist"}}{{else}}{{t "Add to the wishlist"}}{{end}}</span></button>
 							{{- end}}
 							<div class="dropdown editor-only">
 								<button type="button" class="btn btn-glass rounded-pill dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><span class="bi bi-bookmark action-icon" aria-hidden="true"></span><span class="action-label">{{t "Collections"}}{{with .Collections}} ({{len .}}){{end}}</span></button>

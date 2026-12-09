@@ -137,8 +137,8 @@
 						</div>
 						<div class="modal-body">
 							<div class="btn-group btn-group-sm mb-3" role="group" aria-label="{{t "Emulator"}}">
-								<input type="radio" class="btn-check" name="netEmuKind" id="netEmuEden" value="eden" checked><label class="btn btn-outline-primary" for="netEmuEden">Eden, Citron, Sudachi</label>
-								<input type="radio" class="btn-check" name="netEmuKind" id="netEmuRyujinx" value="ryujinx"><label class="btn btn-outline-primary" for="netEmuRyujinx">Ryujinx</label>
+								<input type="radio" class="btn-check" name="netEmuKind" id="netEmuEden" value="eden" checked><label class="btn btn-outline-select" for="netEmuEden">Eden, Citron, Sudachi</label>
+								<input type="radio" class="btn-check" name="netEmuKind" id="netEmuRyujinx" value="ryujinx"><label class="btn btn-outline-select" for="netEmuRyujinx">Ryujinx</label>
 							</div>
 							<ol class="net-emu-steps">
 								<li>{{t "Download the save: a ZIP with its files."}}</li>
@@ -171,11 +171,11 @@
 							</select>
 							<span class="form-label fw-semibold d-block">{{t "Emulator"}}</span>
 							<div class="btn-group btn-group-sm mb-3 flex-wrap" role="group" aria-label="{{t "Emulator"}}">
-								<input type="radio" class="btn-check" name="emulator" id="netUpEden" value="eden" checked><label class="btn btn-outline-primary" for="netUpEden">Eden</label>
-								<input type="radio" class="btn-check" name="emulator" id="netUpCitron" value="citron"><label class="btn btn-outline-primary" for="netUpCitron">Citron</label>
-								<input type="radio" class="btn-check" name="emulator" id="netUpSudachi" value="sudachi"><label class="btn btn-outline-primary" for="netUpSudachi">Sudachi</label>
-								<input type="radio" class="btn-check" name="emulator" id="netUpRyujinx" value="ryujinx"><label class="btn btn-outline-primary" for="netUpRyujinx">Ryujinx</label>
-								<input type="radio" class="btn-check" name="emulator" id="netUpOther" value="other"><label class="btn btn-outline-primary" for="netUpOther">{{t "Other"}}</label>
+								<input type="radio" class="btn-check" name="emulator" id="netUpEden" value="eden" checked><label class="btn btn-outline-select" for="netUpEden">Eden</label>
+								<input type="radio" class="btn-check" name="emulator" id="netUpCitron" value="citron"><label class="btn btn-outline-select" for="netUpCitron">Citron</label>
+								<input type="radio" class="btn-check" name="emulator" id="netUpSudachi" value="sudachi"><label class="btn btn-outline-select" for="netUpSudachi">Sudachi</label>
+								<input type="radio" class="btn-check" name="emulator" id="netUpRyujinx" value="ryujinx"><label class="btn btn-outline-select" for="netUpRyujinx">Ryujinx</label>
+								<input type="radio" class="btn-check" name="emulator" id="netUpOther" value="other"><label class="btn btn-outline-select" for="netUpOther">{{t "Other"}}</label>
 							</div>
 							<p class="small text-body-secondary mb-2">{{t "In the emulator, right-click the game › Open Save Data Location (Open User Save Directory in Ryujinx). Drop here everything in that folder, the folder itself, or a ZIP."}}</p>
 							<div class="net-upload-drop mb-2" data-net-upload-drop>

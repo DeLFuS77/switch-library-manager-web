@@ -23,7 +23,7 @@ function consoleUpdateMessage(json) {
 function initConsoleUpdate() {
 	document.querySelectorAll('[data-console-update]').forEach(button => {
 		button.addEventListener('click', () => {
-			button.disabled = true;
+			setButtonBusy(button, true);
 			const compressed = netSendModeRemembered() === 'compressed';
 			apiFetch('/api/install/consoles/' + encodeURIComponent(button.dataset.consoleUpdate) + '/update', {
 				method: 'POST',
@@ -38,11 +38,13 @@ function initConsoleUpdate() {
 					const icon = document.createElement('span');
 					icon.className = 'bi bi-check2 me-2';
 					icon.setAttribute('aria-hidden', 'true');
+					setButtonBusy(button, false);
+					button.disabled = true;
 					button.replaceChildren(icon, document.createTextNode(t('Sent')));
 				}))
 				.catch(e => {
-					button.disabled = false;
-					showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), e.message || t('Could not reach the server.'));
+					setButtonBusy(button, false);
+					showFailure(t('Could not send the update to the console'), e.message);
 				});
 		});
 	});
@@ -77,7 +79,7 @@ function initConsoleRemove() {
 		if (!row) {
 			return;
 		}
-		go.disabled = true;
+		setButtonBusy(go, true);
 		apiFetch('/api/install/consoles/' + encodeURIComponent(list.dataset.consoleList) + '/remove', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -87,6 +89,7 @@ function initConsoleRemove() {
 				if (!response.ok) {
 					throw new Error(netErrorMessage(response, json));
 				}
+				setButtonBusy(go, false);
 				Modal.getOrCreateInstance(modalElement).hide();
 				showToast('alert-success', 'bi-check-circle-fill', '', t('Asked: the console asks before removing it.'));
 				// asked: the row says so until the console answers
@@ -106,7 +109,7 @@ function initConsoleRemove() {
 			.catch(e => {
 				error.textContent = e.message || t('Could not reach the server.');
 				error.hidden = false;
-				go.disabled = false;
+				setButtonBusy(go, false);
 			});
 	});
 }
@@ -115,7 +118,7 @@ function initConsoleRemove() {
 // it is once it answers (the page asks again in a moment while it checks)
 function initConsoleVerify() {
 	const ask = (button, action, done) => {
-		button.disabled = true;
+		setButtonBusy(button, true);
 		apiFetch('/api/install/consoles/' + encodeURIComponent(button.dataset[action === 'verify' ? 'consoleVerify' : 'consoleRepair']) + '/' + action, { method: 'POST' })
 			.then(response => readJSON(response).then(json => {
 				if (!response.ok) {
@@ -125,8 +128,8 @@ function initConsoleVerify() {
 				setTimeout(() => window.location.reload(), 1500);
 			}))
 			.catch(e => {
-				button.disabled = false;
-				showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), e.message || t('Could not reach the server.'));
+				setButtonBusy(button, false);
+				showFailure(action === 'verify' ? t('Could not ask the console to check its games') : t('Could not ask the console to repair its games'), e.message, () => ask(button, action, done));
 			});
 	};
 	document.querySelectorAll('[data-console-verify]').forEach(button => {
@@ -172,7 +175,7 @@ function initConsolePrepare() {
 		if (!from || !select.value) {
 			return;
 		}
-		go.disabled = true;
+		setButtonBusy(go, true);
 		apiFetch('/api/install/consoles/' + encodeURIComponent(from) + '/prepare', {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
@@ -182,13 +185,14 @@ function initConsolePrepare() {
 				if (!response.ok) {
 					throw new Error(netErrorMessage(response, json));
 				}
+				setButtonBusy(go, false);
 				Modal.getOrCreateInstance(modalElement).hide();
 				showToast('alert-success', 'bi-check-circle-fill', '', t('Sent: open NXDock on %v to get it ready.', json.console));
 			}))
 			.catch(e => {
 				error.textContent = e.message || t('Could not reach the server.');
 				error.hidden = false;
-				go.disabled = false;
+				setButtonBusy(go, false);
 			});
 	});
 }
@@ -200,12 +204,12 @@ function initConsoleReports() {
 	if (!section) {
 		return;
 	}
-	section.addEventListener('click', e => {
+	section.addEventListener('click', async e => {
 		const button = e.target.closest('[data-console-report-delete]');
-		if (!button || !window.confirm(button.dataset.confirm)) {
+		if (!button || !await confirmDialog({ title: button.dataset.confirm, danger: true, confirmLabel: t('Delete') })) {
 			return;
 		}
-		button.disabled = true;
+		setButtonBusy(button, true);
 		apiFetch(button.dataset.consoleReportDelete, { method: 'DELETE' })
 			.then(response => readJSON(response).then(json => {
 				if (!response.ok && response.status !== 404) {
@@ -218,8 +222,8 @@ function initConsoleReports() {
 				}
 			}))
 			.catch(error => {
-				button.disabled = false;
-				showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message || t('Could not reach the server.'));
+				setButtonBusy(button, false);
+				showFailure(t('Could not delete the report'), error.message);
 			});
 	});
 }

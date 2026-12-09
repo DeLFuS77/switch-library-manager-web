@@ -365,7 +365,7 @@ label.verify-choice:has(.verify-radio:checked) {
 
 	&:hover,
 	&.is-wished {
-		color: var(--bs-danger);
+		color: var(--slm-wish-text);
 	}
 }
 

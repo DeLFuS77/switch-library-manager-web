@@ -58,8 +58,9 @@
 }
 
 .game-card.is-wish-card {
-	--aura: 255, 70, 92;
-	--aura-light: #ffd6db;
+	// the pink of the wishlist: wishing for a game is not an error
+	--aura: 224, 86, 155;
+	--aura-light: #ffd3ea;
 }
 
 @keyframes aura-spin {
