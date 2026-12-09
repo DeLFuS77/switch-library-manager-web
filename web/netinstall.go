@@ -337,11 +337,26 @@ func netNameWithoutBase(switchDB *db.SwitchTitlesDB, title *db.SwitchGameFiles) 
 	return fallback, nil
 }
 
-// netFilesCacheTime is how long the list of files is taken as it is. Making the list looks at
-// every file of the library, which on a NAS with a big library takes minutes the first time (each
-// NSZ and XCZ is opened) and many seconds after: an older list is still given at once, and made
-// again behind it. A file given is checked on the disk when it is sent (netFileChanged).
-const netFilesCacheTime = 2 * time.Minute
+// The list of files is taken as it is until the library changes: replaced by a scan (which the
+// watcher starts when files change in the folders), or changed by the app (see libraryStamp).
+// Making the list looks at every file of the library, which on a NAS with a big library takes
+// minutes the first time (each NSZ and XCZ is opened) and many seconds after, so it is not made
+// again on a timer: an older list is still given at once, and made again behind it. A file given
+// is checked on the disk when it is sent (netFileChanged).
+
+// libraryStamp tells the library as it is: it changes when the library is replaced, and when the
+// app changes what the cached results depend on (invalidateDerived).
+type libraryStamp struct {
+	state      uint64
+	generation uint64
+}
+
+func (web *Web) libraryStamp() libraryStamp {
+	state := web.state.Version()
+	web.cache.mutex.Lock()
+	defer web.cache.mutex.Unlock()
+	return libraryStamp{state: state, generation: web.cache.generation}
+}
 
 // netCatalogWait is how long a console waits for a list that is being made before it is told to
 // ask again: less than the time NXDock waits for an answer. A variable for the tests.
@@ -353,9 +368,10 @@ type netFilesCache struct {
 	mutex      sync.Mutex
 	localDB    *db.LocalSwitchFilesDB
 	allUpdates bool
-	until      time.Time
-	files      []netFile
-	byId       map[string]netFile
+	// the library the list was made for (see libraryStamp)
+	stamp libraryStamp
+	files []netFile
+	byId  map[string]netFile
 	// the covers the list names, which are the only images given to a console (with the covers
 	// of these games in another language, see netCoverKnown)
 	covers map[string]bool
@@ -398,6 +414,8 @@ func (web *Web) netFilesMake(localDB *db.LocalSwitchFilesDB, options settings.Ne
 	go func() {
 		defer web.backgroundWork.Add(-1)
 		defer close(done)
+		// taken before the files are looked at: a change meanwhile makes the list again
+		stamp := web.libraryStamp()
 		files := web.netFilesOf(localDB, options, func(seen, total int) {
 			cache.mutex.Lock()
 			if cache.making == done {
@@ -426,7 +444,7 @@ func (web *Web) netFilesMake(localDB *db.LocalSwitchFilesDB, options settings.Ne
 		if generation != cache.generation {
 			return
 		}
-		cache.localDB, cache.allUpdates, cache.until, cache.files, cache.byId = localDB, options.AllUpdates, time.Now().Add(netFilesCacheTime), files, byId
+		cache.localDB, cache.allUpdates, cache.stamp, cache.files, cache.byId = localDB, options.AllUpdates, stamp, files, byId
 		cache.covers, cache.games = covers, games
 		cache.langCovers = nil
 		cache.listStamp++
@@ -442,10 +460,11 @@ func (web *Web) netFilesReady(options settings.NetInstallOptions, wait time.Dura
 	cache := &web.netList
 	deadline := time.Now().Add(wait)
 	for {
+		stamp := web.libraryStamp()
 		cache.mutex.Lock()
 		if cache.files != nil && cache.localDB == localDB && cache.allUpdates == options.AllUpdates {
 			files, byId := cache.files, cache.byId
-			if !time.Now().Before(cache.until) {
+			if cache.stamp != stamp {
 				web.netFilesMake(localDB, options)
 			}
 			cache.mutex.Unlock()
