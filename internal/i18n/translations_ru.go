@@ -440,6 +440,7 @@ func init() {
 		"Uploading games":                        "Загрузка игр",
 		"Starting...":                            "Начало...",
 		"Connection lost, trying again...":       "Соединение потеряно, повторная попытка...",
+		"Writing to the disk...":                 "Запись на диск...",
 		"Uploaded: the library is being scanned": "Загружено: библиотека анализируется",
 		"The upload failed. Choose the file again to go on where it stopped.":                    "Загрузка не удалась. Выберите файл снова, чтобы продолжить с места остановки.",
 		"Drop the games to upload them to the library folder":                                    "Перетащите игры сюда, чтобы загрузить их в папку библиотеки",

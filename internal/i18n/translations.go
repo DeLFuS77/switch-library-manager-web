@@ -438,6 +438,7 @@ var Translations = map[string]map[string]string{
 		"Uploading games":                        "Subiendo juegos",
 		"Starting...":                            "Empezando...",
 		"Connection lost, trying again...":       "Se ha perdido la conexión, reintentando...",
+		"Writing to the disk...":                 "Escribiendo en el disco...",
 		"Uploaded: the library is being scanned": "Subido: se está analizando la biblioteca",
 		"The upload failed. Choose the file again to go on where it stopped.":                    "La subida ha fallado. Elige otra vez el archivo para seguir por donde se quedó.",
 		"Drop the games to upload them to the library folder":                                    "Suelta los juegos para subirlos a la carpeta de la biblioteca",
