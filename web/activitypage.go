@@ -35,7 +35,7 @@ var activityIcons = map[string]string{
 	activity.ACTION_ORGANIZE: "bi-folder-symlink", activity.ACTION_UNDO_ORGANIZE: "bi-arrow-counterclockwise",
 	activity.ACTION_SPACE: "bi-trash3", activity.ACTION_LEFTOVERS: "bi-trash3",
 	activity.ACTION_COMPRESS: "bi-file-zip", activity.ACTION_DECOMPRESS: "bi-box-arrow-up",
-	activity.ACTION_RESTORE: "bi-life-preserver",
+	activity.ACTION_RESTORE:  "bi-life-preserver",
 	activity.ACTION_USER_NEW: "bi-person-plus", activity.ACTION_USER_ROLE: "bi-person-gear", activity.ACTION_USER_PASS: "bi-key",
 	activity.ACTION_USER_DEL: "bi-person-dash", activity.ACTION_USER_EMAIL: "bi-envelope", activity.ACTION_OIDC_UNLINK: "bi-link-45deg",
 	activity.ACTION_UPLOAD: "bi-cloud-upload", activity.ACTION_MOD_UPLOAD: "bi-cloud-upload", activity.ACTION_MOD_DELETE: "bi-trash3",
