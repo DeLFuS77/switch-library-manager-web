@@ -3,6 +3,7 @@ package switchfs
 import (
 	"errors"
 	"io"
+	"io/fs"
 	"os"
 	"path"
 	"sort"
@@ -186,17 +187,24 @@ func (sp *splitFile) ReadAt(p []byte, off int64) (n int, err error) {
 	return n, nil
 }
 
+// _openFile opens the file at path, trying again a few times: a file another program holds
+// (a sharing violation on Windows, a NAS share busy) often opens a moment later. A file that is
+// not there is not waited for, as each try made a missing file cost about a second.
 func _openFile(path string) (*os.File, error) {
 	var file *os.File
-	var err error
-	err = retry.New(
+	var openErr error
+	err := retry.New(
 		retry.Attempts(5),
+		retry.RetryIf(func(err error) bool { return !errors.Is(err, fs.ErrNotExist) }),
 	).Do(
 		func() error {
-			file, err = os.Open(path)
-			return err
+			file, openErr = os.Open(path)
+			return openErr
 		},
 	)
+	if errors.Is(openErr, fs.ErrNotExist) {
+		return nil, openErr
+	}
 	return file, err
 }
 
