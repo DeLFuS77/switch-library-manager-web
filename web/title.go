@@ -382,7 +382,7 @@ func (web *Web) getTitleDetail(titleId string, lang string) (TitleDetail, bool) 
 		entries := archiveEntries(local)
 		detail.ArchiveFiles = len(entries)
 		detail.ArchiveSize = archiveSize(entries)
-		for _, file := range withCompressedCopies(packFiles(local), localDB.Skipped) {
+		for _, file := range withCompressedCopies(packFiles(local), web.duplicateCopies(localDB)) {
 			detail.PackFiles++
 			detail.PackSize += file.Size
 		}

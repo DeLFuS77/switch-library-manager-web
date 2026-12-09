@@ -158,7 +158,9 @@ type Web struct {
 	sameContents      sync.Map
 	sameContentsCount atomic.Int64
 	// the titles a file holds, by its path, size and time: read once for the duplicates
-	titlesHeld        sync.Map
+	titlesHeld sync.Map
+	// the compressed copies and the games of the library by path, for the packs (see packs.go)
+	packIndex         packIndex
 	timeToBeatRunning atomic.Bool
 	// the download of the screenshots for offline use going on (see offlineshots.go)
 	offlineShots offlineShots
