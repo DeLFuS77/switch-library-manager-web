@@ -161,6 +161,7 @@ function renderOperations(result) {
 		head.className = 'op-group-head';
 		head.innerHTML = `<span class="bi ${kind.icon}" aria-hidden="true"></span>`;
 		const label = document.createElement('span');
+		label.className = 'op-group-label';
 		label.textContent = kind.label;
 		head.append(label);
 		const count = document.createElement('span');
@@ -373,12 +374,12 @@ function initOrganize() {
 		if (!currentAction) {
 			return;
 		}
-		const changes = document.querySelectorAll('#organizeOperations .op-chip-count');
-		const total = [...changes].reduce((sum, count) => sum + Number(count.textContent || 0), 0);
-		const list = [...document.querySelectorAll('#organizeOperations .op-group-head')].map(head => ({
-			name: head.firstChild && head.childNodes[1] ? head.childNodes[1].textContent : head.textContent,
-			detail: head.querySelector('.op-chip-count').textContent
-		}));
+		// what is applied: the changes of the groups ticked (#250)
+		const total = chosenChanges();
+		const list = [...operationsList.querySelectorAll('[data-organize-group]')].filter(tick => tick.checked).map(tick => {
+			const head = tick.closest('.op-group-head');
+			return { name: head.querySelector('.op-group-label').textContent, detail: tick.dataset.organizeChanges };
+		}).filter(group => Number(group.detail) > 0);
 		if (!await confirmDialog({
 			title: t('Apply the changes shown in the preview? Files will be moved or deleted.'),
 			body: total ? (total === 1 ? t('1 change') : t('%v changes', total)) : '',
