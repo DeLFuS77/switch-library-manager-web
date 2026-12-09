@@ -496,3 +496,12 @@
 	--bs-btn-active-border-color: rgb(var(--slm-work-rgb));
 	--bs-btn-focus-shadow-rgb: var(--slm-work-rgb);
 }
+
+// the Ignore of an update card, labelled like the one of the DLC
+.update-ignore.btn-outline-secondary {
+	width: auto;
+	height: auto;
+	padding: var(--bs-btn-padding-y) var(--bs-btn-padding-x);
+	border-radius: 50rem;
+	color: var(--bs-btn-color);
+}
