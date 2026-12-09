@@ -45,7 +45,7 @@ function initPauseOffscreen() {
 		if (!frame) {
 			frame = requestAnimationFrame(() => {
 				frame = 0;
-				started.forEach(element => watch(element.getAnimations()));
+				started.forEach(element => watch(element.getAnimations({ subtree: true })));
 				started.clear();
 			});
 		}
