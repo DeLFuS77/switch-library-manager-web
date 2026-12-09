@@ -182,6 +182,10 @@ func (f *fileOperations) moveExtraBecause(from string, to string, reason string)
 	if from == to {
 		return
 	}
+	if !f.applies(MoveGroup(from, to)) {
+		// its group is left out of this run: it stays as it is (#250)
+		return
+	}
 	if _, moved := f.movedFrom[from]; moved || f.arrived[pathKey(from)] {
 		return
 	}

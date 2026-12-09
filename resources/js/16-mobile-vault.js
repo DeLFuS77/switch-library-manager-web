@@ -153,11 +153,13 @@ function initVaultSettings() {
 // Save backups: a backup is deleted after a confirmation.
 function initSaveDelete() {
 	document.querySelectorAll('[data-save-delete]').forEach(button => {
-		button.addEventListener('click', () => {
-			if (!window.confirm(button.dataset.confirmText)) {
+		button.addEventListener('click', async () => {
+			const row = button.closest('.item-row');
+			const name = row && row.querySelector('.item-name');
+			if (!await confirmDialog({ title: button.dataset.confirmText, list: name ? [name.textContent.trim()] : [], danger: true, confirmLabel: t('Delete') })) {
 				return;
 			}
-			button.disabled = true;
+			setButtonBusy(button, true);
 			postForm('/saves/delete', { path: button.dataset.saveDelete })
 				.then(() => {
 					const row = button.closest('.item-row');
@@ -165,8 +167,8 @@ function initSaveDelete() {
 					setTimeout(() => row.remove(), 400);
 				})
 				.catch(error => {
-					button.disabled = false;
-					insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+					setButtonBusy(button, false);
+					showFailure(t('Could not delete the backup'), error.message);
 				});
 		});
 	});

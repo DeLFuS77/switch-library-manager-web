@@ -64,6 +64,7 @@ function initNetPair() {
 
 		const decide = action => {
 			refuse.disabled = accept.disabled = true;
+			setButtonBusy(action === 'accept' ? accept : refuse, true);
 			const body = new URLSearchParams({ action, enable: enable ? 'true' : 'false' });
 			apiFetch('/api/install/pairs/' + encodeURIComponent(pairing.id), { method: 'POST', body })
 				.then(response => readJSON(response).then(json => ({ response, json })))
@@ -72,14 +73,15 @@ function initNetPair() {
 					shown.delete(pairing.id);
 					if (!response.ok) {
 						const error = json.globalError || {};
-						showToast('alert-danger', 'bi-exclamation-triangle-fill', error.strongMessage || t('Error!'), error.message || response.statusText);
+						showFailure(error.strongMessage || (action === 'accept' ? t('Could not accept the connection') : t('Could not refuse the connection')), error.message || response.statusText);
 					} else if (action === 'accept') {
 						showToast('alert-success', 'bi-check-circle-fill', '', computer ? t('The computer %v is connected.', json.name || pairing.console) : t('The console %v is connected.', json.name || pairing.console));
 					}
 				})
 				.catch(() => {
-					refuse.disabled = accept.disabled = false;
-					showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), t('Could not reach the server.'));
+					setButtonBusy(accept, false);
+					setButtonBusy(refuse, false);
+					showFailure(action === 'accept' ? t('Could not accept the connection') : t('Could not refuse the connection'), t('Could not reach the server.'), () => decide(action));
 				});
 		};
 		refuse.addEventListener('click', () => decide('reject'));

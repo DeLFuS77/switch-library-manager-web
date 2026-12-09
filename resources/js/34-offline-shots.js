@@ -63,11 +63,11 @@ function offlineShotsPlan() {
 		}).catch(error => {
 			part('loading').hidden = true;
 			Modal.getOrCreateInstance(element).hide();
-			showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			showFailure(t('Could not count the screenshots'), error.message);
 		});
 	});
 	start.addEventListener('click', () => {
-		start.disabled = true;
+		setButtonBusy(start, true);
 		runAsTask(() => apiFetch('/api/screenshots/offline', { method: 'POST' })).then(response => {
 			if (response && !response.ok) {
 				return readJSON(response).then(json => {
@@ -75,9 +75,10 @@ function offlineShotsPlan() {
 				});
 			}
 			Modal.getOrCreateInstance(element).hide();
+			setButtonBusy(start, false);
 		}).catch(error => {
-			start.disabled = false;
-			showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			setButtonBusy(start, false);
+			showFailure(t('Could not start the download of the screenshots'), error.message);
 		});
 	});
 })();
@@ -88,8 +89,9 @@ document.addEventListener('click', e => {
 	if (!button) {
 		return;
 	}
-	button.disabled = true;
+	setButtonBusy(button, true);
 	apiFetch('/api/screenshots/offline/cancel', { method: 'POST' }).catch(() => {
-		button.disabled = false;
+		setButtonBusy(button, false);
+		showFailure(t('Could not cancel'), t('Could not reach the server.'), () => button.click());
 	});
 });

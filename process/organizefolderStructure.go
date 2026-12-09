@@ -41,6 +41,18 @@ const (
 	OP_ASIDE = "aside"
 )
 
+// The groups of the changes of a run, as the preview shows them: a run can apply only some of
+// them, leaving the files of the others as they are (#250). The folders are made with the moves
+// that need them, so they have no group of their own.
+const (
+	GROUP_REVIEW  = "review"
+	GROUP_ASIDE   = "aside"
+	GROUP_MOVE    = "move"
+	GROUP_RENAME  = "rename"
+	GROUP_DELETE  = "delete"
+	GROUP_CLEANUP = "cleanup"
+)
+
 // Operation is a single file system change, planned (dry run) or performed.
 type Operation struct {
 	Kind   string
@@ -68,7 +80,9 @@ type fileOperations struct {
 	// nothing is told of them
 	only map[string]bool
 	// the files set aside in the quarantine as they failed a check (see pathKey): they stay out
-	aside  map[string]bool
+	aside map[string]bool
+	// the groups the run applies (see GROUP_REVIEW), nil for all of them
+	groups map[string]bool
 	logger *zap.SugaredLogger
 	// how a file to delete goes
 	discard Discard
@@ -102,6 +116,38 @@ func (f *fileOperations) leftOut(path string) bool {
 		return true
 	}
 	return f.only != nil && !f.only[pathKey(path)]
+}
+
+// applies tells whether the run makes the changes of a group.
+func (f *fileOperations) applies(group string) bool {
+	return f.groups == nil || f.groups[group]
+}
+
+// chooseGroups keeps the groups a run applies; nil for all of them.
+func (f *fileOperations) chooseGroups(groups []string) {
+	if groups == nil {
+		return
+	}
+	f.groups = map[string]bool{}
+	for _, group := range groups {
+		f.groups[group] = true
+	}
+}
+
+// titleIdInName finds the title ID of a file name, as the preview reads it.
+var titleIdInName = regexp.MustCompile(`\[([0-9A-Fa-f]{16})\]`)
+
+// MoveGroup is the group of the preview a move goes in: a look when its title ID changes, a
+// rename when it stays in its folder, else a move (as operationKind of the page).
+func MoveGroup(from string, to string) string {
+	fromId, toId := titleIdInName.FindStringSubmatch(filepath.Base(from)), titleIdInName.FindStringSubmatch(filepath.Base(to))
+	if fromId != nil && toId != nil && !strings.EqualFold(fromId[1], toId[1]) {
+		return GROUP_REVIEW
+	}
+	if filepath.Dir(from) == filepath.Dir(to) {
+		return GROUP_RENAME
+	}
+	return GROUP_MOVE
 }
 
 func newFileOperations(dryRun bool) *fileOperations {
@@ -176,6 +222,9 @@ func samePath(a, b string) bool {
 // REASON_SPLIT explains a part of a split file left where it is.
 const REASON_SPLIT = "split files are not organized"
 
+// REASON_EMPTY_FOLDER is why a folder the run left empty is deleted.
+const REASON_EMPTY_FOLDER = "empty folder"
+
 // REASON_EXCLUDED_FOLDER explains a file left where it is, as its folder would be one the scan
 // leaves out.
 const REASON_EXCLUDED_FOLDER = "Its folder would be one of the folders to skip when scanning, and the game would leave the library, so it is left where it is."
@@ -216,6 +265,11 @@ func (f *fileOperations) move(from string, to string) error {
 	if f.excluded != nil && f.excluded(filepath.Dir(to)) {
 		f.movedFrom[from] = from
 		f.skip(from, REASON_EXCLUDED_FOLDER)
+		return nil
+	}
+	if !f.applies(MoveGroup(from, to)) {
+		// its group is left out of this run: it stays as it is, nor do its other contents move it
+		f.movedFrom[from] = from
 		return nil
 	}
 
@@ -333,6 +387,11 @@ func renameFolderCase(have string, want string) (string, error) {
 // new name in its own folder, telling why with renamed. It is left as it is, with kept, when
 // its name does not change or the new one is taken in its folder too.
 func (f *fileOperations) renameInPlace(from string, to string, renamed string, kept string) {
+	if !f.applies(GROUP_REVIEW) {
+		// a change with a reason needs a look, a group left out of this run
+		f.movedFrom[from] = from
+		return
+	}
 	inPlace := filepath.Join(filepath.Dir(from), filepath.Base(to))
 	err := func() error {
 		if inPlace == from {
@@ -410,6 +469,9 @@ const REASON_SAME_FILE = "It is the same file as the copy that stays, reached by
 // remove deletes a file found by the last scan, unless it changed since then, or it is the
 // file its reason names as the one that stays.
 func (f *fileOperations) remove(file db.ExtendedFileInfo, reason string) error {
+	if !f.applies(GROUP_DELETE) {
+		return nil
+	}
 	filePath := filepath.Join(file.BaseFolder, file.FileName)
 	if isSplitPart(file.FileName) {
 		f.skip(filePath, REASON_SPLIT)
@@ -465,6 +527,9 @@ func (f *fileOperations) skip(file string, reason string) {
 // already, and tells that the ones it empties go too. The library folders (roots) are never
 // deleted.
 func (f *fileOperations) deleteEmptyFolders(root string, roots []string, known []string) {
+	if !f.applies(GROUP_CLEANUP) {
+		return
+	}
 	// only the folders this run took files from can have become empty, and their parents, with
 	// the ones the walk of the scan found empty: they are looked at one by one, instead of
 	// walking the whole library again, which took minutes on a NAS
@@ -481,7 +546,7 @@ func (f *fileOperations) deleteEmptyFolders(root string, roots []string, known [
 		for _, folder := range known {
 			if rel, err := filepath.Rel(root, folder); err == nil && rel != "." && !strings.HasPrefix(rel, "..") && !filled[filepath.Clean(folder)] {
 				if _, empty := systemFilesOnly(folder); empty && !libraryFolder(folder) {
-					f.record(Operation{Kind: OP_DELETE, From: folder, Reason: "empty folder"}, nil)
+					f.record(Operation{Kind: OP_DELETE, From: folder, Reason: REASON_EMPTY_FOLDER}, nil)
 				}
 			}
 		}
@@ -531,7 +596,7 @@ func (f *fileOperations) deleteEmptyFolders(root string, roots []string, known [
 		}
 		// os.Remove refuses a folder that got a file in the meantime
 		err := os.Remove(folder)
-		f.record(Operation{Kind: OP_DELETE, From: folder, Reason: "empty folder"}, err)
+		f.record(Operation{Kind: OP_DELETE, From: folder, Reason: REASON_EMPTY_FOLDER}, err)
 	}
 }
 
@@ -737,6 +802,7 @@ func CleanupLibrary(discard Discard, baseFolder string, roots []string, localDB 
 	dryRun bool, updateProgress db.ProgressUpdater, keep ...func(db.ExtendedFileInfo, db.SkippedFile) string) []Operation {
 
 	ops := newFileOperations(dryRun)
+	ops.chooseGroups(options.Groups)
 	if discard != nil {
 		ops.discard = discard
 	}
@@ -931,6 +997,7 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 			o.ops.only[pathKey(path)] = true
 		}
 	}
+	o.ops.chooseGroups(options.Groups)
 	if len(options.SetAside) > 0 {
 		o.ops.aside = map[string]bool{}
 		for _, path := range options.SetAside {
@@ -1303,11 +1370,25 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 
 		// DLC with different IDs can share a name, number them instead of colliding
 		var to string
+		taken := false
 		for dlcNameTry := 0; ; dlcNameTry++ {
+			previous := to
 			to = filepath.Join(folder, getFileName(options, dlc.ExtendedInfo.FileName, templateData, dlcNameTry))
 			if existingId, exists := existingDlcs[to]; !exists || existingId == id {
 				break
 			}
+			// a name that does not change with the try (renaming off, or a template without
+			// the number) cannot be numbered: the file stays where it is, told, instead of
+			// trying names for ever
+			if dlcNameTry > 0 && to == previous {
+				taken = true
+				break
+			}
+		}
+		if taken {
+			o.ops.movedFrom[from] = from
+			o.ops.skip(from, REASON_NAME_TAKEN_AT_DESTINATION)
+			continue
 		}
 		existingDlcs[to] = id
 

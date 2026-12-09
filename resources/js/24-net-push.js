@@ -43,7 +43,7 @@ function netWhen(value) {
 }
 
 function netErrorMessage(response, json) {
-	return (json.globalError && json.globalError.message) || response.statusText || t('Error!');
+	return (json.globalError && json.globalError.message) || response.statusText || t('Unexpected server response (%v).', response.status);
 }
 
 // fillConsoleInventories writes, under each console key of root, what is known to be installed on
@@ -74,11 +74,11 @@ function fillConsoleInventories(root) {
 				forget.type = 'button';
 				forget.className = 'btn btn-link btn-sm';
 				forget.textContent = t('Forget');
-				forget.addEventListener('click', () => {
-					if (!window.confirm(t('Forget what is installed on “%v”? The console sends it again the next time it is asked.', console.name))) {
+				forget.addEventListener('click', async () => {
+					if (!await confirmDialog({ title: t('Forget what is installed on “%v”? The console sends it again the next time it is asked.', console.name), confirmLabel: t('Forget') })) {
 						return;
 					}
-					forget.disabled = true;
+					setButtonBusy(forget, true);
 					apiFetch('/api/install/inventory/' + encodeURIComponent(console.id), { method: 'DELETE' })
 						.then(response => readJSON(response).then(json => {
 							if (!response.ok) {
@@ -88,8 +88,8 @@ function fillConsoleInventories(root) {
 							line.hidden = true;
 						}))
 						.catch(e => {
-							forget.disabled = false;
-							showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), e.message);
+							setButtonBusy(forget, false);
+							showFailure(t('Could not forget what is installed'), e.message, () => forget.click());
 						});
 				});
 				line.append(text, forget);
@@ -105,8 +105,8 @@ function fillConsoleInventories(root) {
 const netQueueStages = { copy: 'Copying the save', network: 'Downloading', decompress: 'Decompressing', write: 'Writing', check: 'Checking', register: 'Registering' };
 let netQueueTimer = 0;
 
-function netQueueAsk(consoleId, action, job, game) {
-	if (action === 'cancel' && !window.confirm(t('Cancel the install of %v? The console asks before cancelling.', game))) {
+async function netQueueAsk(consoleId, action, job, game) {
+	if (action === 'cancel' && !await confirmDialog({ title: t('Cancel the install of %v? The console asks before cancelling.', game), danger: true, confirmLabel: t('Cancel the install') })) {
 		return;
 	}
 	apiFetch('/api/install/queue/' + encodeURIComponent(consoleId), {
@@ -120,7 +120,7 @@ function netQueueAsk(consoleId, action, job, game) {
 			}
 			showToast('alert-success', 'bi-check-circle-fill', '', action === 'cancel' ? t('Asked: the console asks before cancelling.') : t('Asked: the console does it in a moment.'));
 		}))
-		.catch(e => showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), e.message));
+		.catch(e => showFailure(t('Could not ask the console'), e.message));
 }
 
 // Pause, Go on and Cancel of NXDock, also on the Tasks page, whose list is drawn again often
@@ -737,8 +737,8 @@ function initNetSend() {
 		showUnpacked('');
 		const send = form.querySelector('[data-net-send-go]');
 		const anyway = form.querySelector('[data-nx2flow-again]');
-		send.disabled = true;
-		anyway.disabled = true;
+		setButtonBusy(again ? anyway : send, true);
+		(again ? send : anyway).disabled = true;
 		const body = { titleId, fileId: file ? file.value : '', address: address.value.trim(), cover: form.querySelector('[data-nx2flow-cover]').checked, again: !!again };
 		apiFetch('/api/nx2flow/send', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
 			.then(response => readJSON(response).then(json => {
@@ -756,8 +756,8 @@ function initNetSend() {
 			}))
 			.catch(e => showError(e.message || t('Could not reach the server.')))
 			.finally(() => {
-				send.disabled = false;
-				anyway.disabled = false;
+				setButtonBusy(send, false);
+				setButtonBusy(anyway, false);
 			});
 	};
 	form.querySelector('[data-nx2flow-again]')?.addEventListener('click', () => sendToNx2(true));
@@ -775,7 +775,7 @@ function initNetSend() {
 		}
 		showError('');
 		const send = form.querySelector('[data-net-send-go]');
-		send.disabled = true;
+		setButtonBusy(send, true);
 		const compressed = compressedMode();
 		apiFetch('/api/install/push', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ keyId, fileIds, compressed }) })
 			.then(response => readJSON(response).then(json => {
@@ -789,7 +789,7 @@ function initNetSend() {
 			}))
 			.catch(e => showError(e.message || t('Could not reach the server.')))
 			.finally(() => {
-				send.disabled = false;
+				setButtonBusy(send, false);
 			});
 	});
 }
@@ -800,7 +800,7 @@ document.addEventListener('click', e => {
 	if (!button) {
 		return;
 	}
-	button.disabled = true;
+	setButtonBusy(button, true);
 	apiFetch('/api/nx2flow/cancel/' + encodeURIComponent(button.dataset.nx2flowCancel), { method: 'POST' })
 		.then(response => readJSON(response).then(json => {
 			if (!response.ok) {
@@ -808,8 +808,8 @@ document.addEventListener('click', e => {
 			}
 		}))
 		.catch(error => {
-			button.disabled = false;
-			showToast('alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message);
+			setButtonBusy(button, false);
+			showFailure(t('Could not cancel the send'), error.message, () => button.click());
 		});
 });
 
@@ -876,11 +876,11 @@ function initMods() {
 				trash.className = 'bi bi-trash3';
 				trash.setAttribute('aria-hidden', 'true');
 				remove.append(trash);
-				remove.addEventListener('click', () => {
-					if (!window.confirm(t('Delete the mod %v? It cannot be undone.', mod.name))) {
+				remove.addEventListener('click', async () => {
+					if (!await confirmDialog({ title: t('Delete the mod %v? It cannot be undone.', mod.name), danger: true, confirmLabel: t('Delete') })) {
 						return;
 					}
-					remove.disabled = true;
+					setButtonBusy(remove, true);
 					apiFetch(mod.url, { method: 'DELETE' })
 						.then(response => readJSON(response).then(json => {
 							if (!response.ok) {
@@ -889,7 +889,7 @@ function initMods() {
 							load();
 						}))
 						.catch(e => {
-							remove.disabled = false;
+							setButtonBusy(remove, false);
 							showError(e.message || t('Could not reach the server.'));
 						});
 				});

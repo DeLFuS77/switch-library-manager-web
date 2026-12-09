@@ -7,11 +7,11 @@ function initApiKeys() {
 	if (box) {
 		initKeyCreate(box);
 	}
-	document.querySelectorAll('[data-key-revoke]').forEach(button => button.addEventListener('click', () => {
-		if (!window.confirm(button.dataset.confirm)) {
+	document.querySelectorAll('[data-key-revoke]').forEach(button => button.addEventListener('click', async () => {
+		if (!await confirmDialog({ title: button.dataset.confirm, danger: true, confirmLabel: button.textContent.trim() || t('Revoke') })) {
 			return;
 		}
-		button.disabled = true;
+		setButtonBusy(button, true);
 		apiFetch('/api/keys/' + encodeURIComponent(button.dataset.keyRevoke), { method: 'DELETE' })
 			.then(response => readJSON(response).then(json => {
 				if (!response.ok) {
@@ -20,8 +20,8 @@ function initApiKeys() {
 				window.location.assign(window.location.pathname + '?done=keyrevoked#keys');
 			}))
 			.catch(e => {
-				button.disabled = false;
-				showToast('alert-danger', 'bi-exclamation-octagon-fill', t('Error!'), e.message || t('Could not reach the server.'));
+				setButtonBusy(button, false);
+				showFailure(t('Could not revoke the key'), e.message);
 			});
 	}));
 }
@@ -44,7 +44,7 @@ function initKeyCreate(box) {
 		e.preventDefault();
 		const button = form.querySelector('[type=submit]');
 		error.hidden = true;
-		button.disabled = true;
+		setButtonBusy(button, true);
 		apiFetch('/api/keys', { method: 'POST', body: new URLSearchParams(new FormData(form)) })
 			.then(response => readJSON(response).then(json => {
 				if (!response.ok) {
@@ -65,7 +65,7 @@ function initKeyCreate(box) {
 				error.hidden = false;
 			})
 			.finally(() => {
-				button.disabled = false;
+				setButtonBusy(button, false);
 			});
 	});
 

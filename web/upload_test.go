@@ -389,3 +389,32 @@ func TestUploadFolderChoices(t *testing.T) {
 		}
 	}
 }
+
+// What is received goes to the disk as it comes, not only at the end: the end of a big upload
+// to a slow disk does not wait for the whole file (#251).
+func TestUploadWritesToTheDiskAsItGoes(t *testing.T) {
+	previous := uploadSyncEvery
+	uploadSyncEvery = 400
+	t.Cleanup(func() { uploadSyncEvery = previous })
+	web, _ := uploadWeb(t)
+	content := []byte(strings.Repeat("switch game ", 100))
+	response := postForm(web, "/uploads/start", url.Values{"name": {"Game [0100000000010000][v0].nsp"}, "size": {strconv.Itoa(len(content))}})
+	if response.Code != http.StatusOK {
+		t.Fatalf("start: %d %s", response.Code, response.Body.String())
+	}
+	id := uploadAnswer(t, response)["id"].(string)
+	upload := web.uploads.get(id)
+
+	putPiece(web, id, 0, content[:300])
+	if upload.synced != 0 {
+		t.Fatalf("less than the step stays in memory: %d", upload.synced)
+	}
+	putPiece(web, id, 300, content[300:700])
+	if upload.synced != 700 {
+		t.Fatalf("past the step it is written: %d", upload.synced)
+	}
+	putPiece(web, id, 700, content[700:])
+	if response := postForm(web, "/uploads/finish", url.Values{"id": {id}}); response.Code != http.StatusOK {
+		t.Fatalf("finish: %d %s", response.Code, response.Body.String())
+	}
+}

@@ -26,9 +26,9 @@
 	outline: none;
 }
 
+// the ring breathes by its light alone: its width would lay the card out again at every frame
 @keyframes slm-cursor {
 	50% {
-		padding: 2px;
 		opacity: .55;
 	}
 }
@@ -578,6 +578,50 @@ $page-sections: (
 	}
 }
 
+// the title and its icon fall 6px into place as the page opens, and a gleam crosses the icon
+// once it is there. Not coming back to a page; with the fade between pages (theme.js sets
+// is-crossfading) the title only moves, the page itself already fades in.
+@media (prefers-reduced-motion: no-preference) {
+	html:not(.is-returning) .page-header h1 {
+		animation: slm-header-fall .45s cubic-bezier(.2, .9, .3, 1.2) both;
+	}
+
+	html.is-crossfading:not(.is-returning) .page-header h1 {
+		animation-name: slm-header-settle;
+	}
+
+	html:not(.is-returning) .page-header h1::before {
+		background-image: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, .55) 50%, transparent 65%);
+		background-size: 300% 100%;
+		background-repeat: no-repeat;
+		background-position: 100% 0;
+		animation: slm-header-gleam .8s .3s ease-in-out both;
+	}
+}
+
+@keyframes slm-header-fall {
+	from {
+		opacity: 0;
+		transform: translateY(-6px);
+	}
+}
+
+@keyframes slm-header-settle {
+	from {
+		transform: translateY(-6px);
+	}
+}
+
+@keyframes slm-header-gleam {
+	from {
+		background-position: 100% 0;
+	}
+
+	to {
+		background-position: 0 0;
+	}
+}
+
 @each $page, $info in $page-sections {
 	body[data-page="#{$page}"] .page-header {
 		--section-color: #{map-get($section-colors, nth($info, 1))};
@@ -757,7 +801,9 @@ html {
 
 // a paused task, and one that has not moved for a while: its bars stand still
 .task-card.is-paused .progress-bar-animated,
-.task-card.is-stalled .progress-bar-animated {
+.task-card.is-stalled .progress-bar-animated,
+.task-card.is-paused .progress-bar-animated::before,
+.task-card.is-stalled .progress-bar-animated::before {
 	animation: none;
 }
 

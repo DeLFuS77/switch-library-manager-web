@@ -597,20 +597,91 @@ func (web *Web) netInventoryPath(keyId string) string {
 	return filepath.Join(web.dataFolder, netInventoryFolder, keyId+".json")
 }
 
-// readNetInventory is what is installed on a console, if it told it.
+// readNetInventory is what is installed on a console, if it told it: a copy of its own, which
+// the caller may change.
 func (web *Web) readNetInventory(keyId string) (*netInventory, bool) {
 	if !netKeyIdPattern.MatchString(keyId) {
 		return nil, false
 	}
-	data, err := os.ReadFile(web.netInventoryPath(keyId))
+	path := web.netInventoryPath(keyId)
+	info, err := os.Stat(path)
 	if err != nil {
 		return nil, false
 	}
-	inventory := &netInventory{}
-	if json.Unmarshal(data, inventory) != nil || inventory.KeyId != keyId {
+	inventory, ok := web.netInventoryFiles.get(path, info)
+	if !ok {
+		data, err := os.ReadFile(path)
+		if err != nil {
+			return nil, false
+		}
+		inventory = &netInventory{}
+		if json.Unmarshal(data, inventory) != nil {
+			return nil, false
+		}
+		web.netInventoryFiles.put(path, info, inventory)
+	}
+	if inventory.KeyId != keyId {
 		return nil, false
 	}
-	return inventory, true
+	return inventory.clone(), true
+}
+
+// netInventoryFiles keeps the inventories read, by the path of their file, with the size and the
+// time of the file then: a page of the Library read and decoded those of the user's consoles
+// several times. Each file the app writes is forgotten too, in case its time does not change.
+type netInventoryFiles struct {
+	mutex sync.Mutex
+	known map[string]netInventoryFile
+}
+
+type netInventoryFile struct {
+	size      int64
+	modTime   time.Time
+	inventory *netInventory
+}
+
+func (f *netInventoryFiles) get(path string, info os.FileInfo) (*netInventory, bool) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	known, ok := f.known[path]
+	if !ok || known.size != info.Size() || !known.modTime.Equal(info.ModTime()) {
+		return nil, false
+	}
+	return known.inventory, true
+}
+
+func (f *netInventoryFiles) put(path string, info os.FileInfo, inventory *netInventory) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	// one file for each console: a bound only against a folder filled by something else
+	if f.known == nil || len(f.known) >= 1024 {
+		f.known = map[string]netInventoryFile{}
+	}
+	f.known[path] = netInventoryFile{size: info.Size(), modTime: info.ModTime(), inventory: inventory}
+}
+
+// forget drops what was read of the inventory of a console, once the app wrote it.
+func (f *netInventoryFiles) forget(path string) {
+	f.mutex.Lock()
+	defer f.mutex.Unlock()
+	delete(f.known, path)
+}
+
+// clone is a copy of the inventory that shares nothing with it.
+func (inventory *netInventory) clone() *netInventory {
+	copied := *inventory
+	// an empty list stays one, not nil: it is written as [] and not null
+	if inventory.Items != nil {
+		copied.Items = append(make([]netInventoryItem, 0, len(inventory.Items)), inventory.Items...)
+	}
+	if inventory.Play != nil {
+		copied.Play = append(make([]netPlayEntry, 0, len(inventory.Play)), inventory.Play...)
+	}
+	if inventory.System != nil {
+		system := *inventory.System
+		copied.System = &system
+	}
+	return &copied
 }
 
 // netInventoryForget deletes what is known to be installed on a console, and the time played
@@ -622,6 +693,7 @@ func (web *Web) netInventoryForget(keyId string) error {
 	web.netInventories.Lock()
 	defer web.netInventories.Unlock()
 	for _, path := range []string{web.netInventoryPath(keyId), web.netPlayHistoryPath(keyId)} {
+		web.netInventoryFiles.forget(path)
 		if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
 			return err
 		}
@@ -708,6 +780,7 @@ func (web *Web) handleNetInventory(w http.ResponseWriter, r *http.Request) {
 		web.netInventories.Lock()
 		if err = os.MkdirAll(filepath.Join(web.dataFolder, netInventoryFolder), 0755); err == nil {
 			err = durable.WriteFile(web.netInventoryPath(key.KeyID), data)
+			web.netInventoryFiles.forget(web.netInventoryPath(key.KeyID))
 		}
 		if err == nil && body.Play != nil {
 			// the inventory is kept even when the day played could not be

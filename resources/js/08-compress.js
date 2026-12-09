@@ -24,18 +24,20 @@ function initCompress() {
 	document.addEventListener('click', e => {
 		const button = e.target.closest('[data-compress-cancel]');
 		if (button) {
-			button.disabled = true;
+			setButtonBusy(button, true);
 			// a cancel that did not reach the server can be asked again
-			postForm('/compress/cancel', {}).catch(() => {
-				button.disabled = false;
+			postForm('/compress/cancel', {}).catch(error => {
+				setButtonBusy(button, false);
+				showFailure(t('Could not cancel'), error.message, () => button.click());
 			});
 		}
 		// pause or resume: the live list of tasks draws the other button
 		const pause = e.target.closest('[data-compress-pause]');
 		if (pause) {
-			pause.disabled = true;
-			postForm('/compress/pause', { paused: pause.dataset.compressPause }).catch(() => {
-				pause.disabled = false;
+			setButtonBusy(pause, true);
+			postForm('/compress/pause', { paused: pause.dataset.compressPause }).catch(error => {
+				setButtonBusy(pause, false);
+				showFailure(pause.dataset.compressPause === 'true' ? t('Could not pause') : t('Could not resume'), error.message, () => pause.click());
 			});
 		}
 	});
@@ -116,11 +118,27 @@ function bindFileForm(form, url) {
 			size: selected.reduce((sum, box) => sum + Number(box.dataset.size || 0), 0)
 		};
 	};
+	const submitLabel = form.querySelector('[data-file-submit-label]');
 	const update = () => {
 		const { count, size } = selection();
 		// "1 file selected", not "1 files"
 		const template = count === 1 && summary.dataset.templateOne ? summary.dataset.templateOne : summary.dataset.template;
 		summary.textContent = template.replace('%v', count).replace('%v', formatSize(size));
+		// Space: the button says what it does and to how much, and each group how much of it is
+		// selected
+		if (submitLabel) {
+			const label = submitLabel.closest('[data-label]').dataset.label;
+			submitLabel.textContent = label.replace('%v', count).replace('%v', formatSize(size));
+		}
+		form.querySelectorAll('[data-group-picked]').forEach(picked => {
+			const group = picked.closest('details');
+			const inGroup = [...group.querySelectorAll('input[name="path"]:not(:disabled), input[name="rest"]')];
+			const chosen = inGroup.filter(box => box.checked);
+			const number = list => list.reduce((sum, box) => sum + Number(box.dataset.count || 1), 0);
+			const chosenSize = chosen.reduce((sum, box) => sum + Number(box.dataset.size || 0), 0);
+			picked.textContent = inGroup.length ? t('%v of %v · %v', number(chosen), number(inGroup), formatSize(chosenSize)) : '';
+			picked.classList.toggle('is-none', chosen.length === 0);
+		});
 		// the files chosen one by one (language packs) are not counted by "select all"
 		const shown = boxes().filter(visible).filter(box => !box.dataset.byHand);
 		const shownSelected = shown.filter(box => box.checked);
@@ -145,8 +163,19 @@ function bindFileForm(form, url) {
 			return;
 		}
 		if (e.target.matches('input[name="path"], input[name="rest"]')) {
-			if (e.target.checked && e.target.dataset.ask && !window.confirm(e.target.dataset.ask)) {
-				e.target.checked = false;
+			// a file that asks first stays unticked until it is confirmed
+			const box = e.target;
+			if (box.checked && box.dataset.ask) {
+				box.checked = false;
+				update();
+				confirmDialog({ title: box.dataset.ask, danger: true, confirmLabel: t('Select it') }).then(yes => {
+					if (yes) {
+						box.checked = true;
+						update();
+					}
+					box.focus();
+				});
+				return;
 			}
 			update();
 		}
@@ -289,18 +318,33 @@ function bindFileForm(form, url) {
 	}));
 	update();
 
-	form.addEventListener('submit', e => {
+	form.addEventListener('submit', async e => {
 		e.preventDefault();
 		form.querySelectorAll(':scope > .alert[role="alert"]').forEach(alert => alert.remove());
 		const submit = form.querySelector('[type="submit"]');
-		// deleting asks first, with the number and size of the files
+		// deleting asks first, with the number and size of the files, and the list of them
 		if (submit.dataset.confirm) {
 			const { count, size } = selection();
-			if (!window.confirm(submit.dataset.confirm.replace('%v', count).replace('%v', formatSize(size)))) {
+			const question = count === 1 && submit.dataset.confirmOne
+				? submit.dataset.confirmOne.replace('%v', formatSize(size))
+				: submit.dataset.confirm.replace('%v', count).replace('%v', formatSize(size));
+			const list = boxes().filter(box => box.checked).map(box => {
+				const row = box.closest('li');
+				const name = row && row.querySelector('.item-name');
+				return { name: name ? name.textContent.trim() : box.value, detail: formatSize(Number(box.dataset.size || 0)) };
+			});
+			if (!await confirmDialog({
+				title: question,
+				list,
+				danger: !('quarantine' in submit.dataset),
+				icon: 'quarantine' in submit.dataset ? 'bi-archive' : 'bi-trash3',
+				confirmLabel: submitLabel ? submitLabel.textContent : submit.textContent.trim()
+			})) {
 				return;
 			}
 		}
-		submit.disabled = true;
+		setButtonBusy(submit, true);
+		const failed = url === '/space/clean' ? t('Could not free the space') : t('Could not start the work');
 		// Space: the files deleted leave the list as they go, not all at the end
 		const following = url === '/space/clean' ? followRemoval(form, update) : null;
 		const send = spaceOk => runAsTask(() => apiFetch(url, {
@@ -311,7 +355,7 @@ function bindFileForm(form, url) {
 			if (response.ok) {
 				return response.json().catch(() => ({})).then(json => {
 					if (json && json.queued) {
-						submit.disabled = false;
+						setButtonBusy(submit, false);
 						insertQueuedNote(form, json.queued);
 					}
 				});
@@ -319,22 +363,29 @@ function bindFileForm(form, url) {
 			return readJSON(response).then(json => {
 				// the new files may not fit: asked first, with where and how much
 				if (response.status === 409 && json.space) {
-					const lines = json.space.map(drive => '• ' + drive.folder + ': ' + t('up to %v needed, %v free').replace('%v', formatSize(drive.need)).replace('%v', formatSize(drive.free)));
-					if (window.confirm(t('The new files may not fit. A file that fills its disk fails, and its original stays as it was.') + '\n\n' + lines.join('\n') + '\n\n' + t('Start anyway?'))) {
-						return send(true);
-					}
-					submit.disabled = false;
-					return;
+					return confirmDialog({
+						title: t('Start anyway?'),
+						body: t('The new files may not fit. A file that fills its disk fails, and its original stays as it was.'),
+						list: json.space.map(drive => ({ name: drive.folder, detail: t('up to %v needed, %v free', formatSize(drive.need), formatSize(drive.free)) })),
+						danger: true,
+						icon: 'bi-hdd',
+						confirmLabel: t('Start anyway')
+					}).then(yes => {
+						if (yes) {
+							return send(true);
+						}
+						setButtonBusy(submit, false);
+					});
 				}
-				submit.disabled = false;
+				setButtonBusy(submit, false);
 				// an answer without a message (a proxy's) says its status
 				const error = json.globalError || {};
-				insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', error.strongMessage || t('Error!'), error.message || t('Unexpected server response (%v).', response.status));
+				insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', error.strongMessage || failed, error.message || t('Unexpected server response (%v).', response.status));
 			});
 		});
 		send(false).catch(() => {
-			submit.disabled = false;
-			insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), t('Could not reach the server.'));
+			setButtonBusy(submit, false);
+			insertAlert(form, 'alert-danger', 'bi-exclamation-triangle-fill', failed, t('Could not reach the server.'));
 		});
 	});
 }

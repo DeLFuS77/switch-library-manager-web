@@ -308,6 +308,18 @@
 		animation-duration: 1s !important;
 		animation-iteration-count: infinite !important;
 	}
+
+	// windows and notifications still fade in and out, without moving
+	.modal.fade,
+	.modal-backdrop.fade,
+	.toast-note.fade {
+		transition-property: opacity !important;
+		transition-duration: .15s !important;
+	}
+
+	.modal.fade:where(:not(.show)) .modal-dialog {
+		transform: none;
+	}
 }
 
 .min-w-0 {

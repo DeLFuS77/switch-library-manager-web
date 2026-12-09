@@ -154,7 +154,7 @@
 						{{- range .Finished}}
 						{{- /* cancelled, or stopped by a restart: no failure, so neither red nor counted */}}
 						{{- $ending := .Ending}}
-						<li id="task-{{.Id}}" class="surface task-row task-{{if eq $ending "stopped"}}warning{{else if $ending}}muted{{else}}{{.Status}}{{end}}">
+						<li id="task-{{.Id}}" class="surface task-row task-{{if eq $ending "stopped"}}warning{{else if $ending}}muted{{else}}{{.Status}}{{end}}" data-task-kind="{{.Kind}}">
 							<span class="stat-icon task-icon flex-shrink-0"><span class="bi {{template "taskIcon" .Kind}}" aria-hidden="true"></span></span>
 							<div class="flex-grow-1 min-w-0">
 								<div class="d-flex flex-wrap align-items-center gap-2 mb-1">

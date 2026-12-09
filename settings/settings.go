@@ -29,7 +29,7 @@ const (
 	TITLE_JSON_FILENAME    = "titles.json"
 	VERSIONS_JSON_FILENAME = "versions.json"
 	SLM_VERSION            = "1.4.0"
-	SLM_WEB_VERSION        = "2.0.50"
+	SLM_WEB_VERSION        = "2.0.51"
 	REPOSITORY_OWNER       = "DeLFuS77"
 	// the release where the "Update title data" workflow of this repository publishes the files
 	// it generates; next to each one it publishes the same file compressed (see CompressedFirst)
@@ -151,6 +151,9 @@ type OrganizeOptions struct {
 	SetAsideModified bool `json:"set_aside_modified,omitempty"`
 	// the files set aside by this run, given when organizing: they do not move; never saved
 	SetAside []string `json:"-"`
+	// the groups of the preview a run applies (process.GROUP_*), nil for all of them: the files
+	// of the others stay as they are (#250); never saved
+	Groups []string `json:"-"`
 }
 
 // The copies of a duplicate the library can keep.

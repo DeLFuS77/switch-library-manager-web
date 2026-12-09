@@ -190,17 +190,32 @@ func TestNetCatalogWhileTheListIsMade(t *testing.T) {
 		t.Fatalf("the catalog once made: %d %s", got.Code, got.Body.String())
 	}
 
-	// an older list is given at once, and made again behind it
+	// the list stays as it is while the library does
 	web.netList.mutex.Lock()
-	web.netList.until = time.Now().Add(-time.Second)
+	stamp := web.netList.listStamp
 	web.netList.mutex.Unlock()
+	for i := 0; i < 3; i++ {
+		if got := console.do("GET", "/install/catalog", nil, "Authorization", auth); got.Code != http.StatusOK {
+			t.Fatalf("the list kept: %d %s", got.Code, got.Body.String())
+		}
+	}
+	web.netList.mutex.Lock()
+	remade := web.netList.listStamp != stamp || web.netList.making != nil
+	web.netList.mutex.Unlock()
+	if remade {
+		t.Fatal("the list was made again with the library unchanged")
+	}
+
+	// an older list is given at once, and made again behind it, once the app changed the library
+	web.invalidateDerived()
 	if got := console.do("GET", "/install/catalog", nil, "Authorization", auth); got.Code != http.StatusOK {
 		t.Fatalf("the older list: %d %s", got.Code, got.Body.String())
 	}
 	deadline := time.Now().Add(10 * time.Second)
 	for {
+		current := web.libraryStamp()
 		web.netList.mutex.Lock()
-		fresh := time.Now().Before(web.netList.until)
+		fresh := web.netList.stamp == current
 		web.netList.mutex.Unlock()
 		if fresh {
 			break

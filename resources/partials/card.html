@@ -23,7 +23,7 @@
 						<div class="update-jump"><span class="update-jump-from">v{{.LocalUpdate}}</span><span class="bi bi-arrow-right" aria-hidden="true"></span><span class="visually-hidden">&rarr;</span><span class="update-jump-to">v{{.LatestUpdate}}</span></div>
 						<div class="game-footer update-footer">
 							<span class="game-meta">{{if not .LatestUpdateDate.IsZero}}{{t "Released %v" (formatTime .LatestUpdateDate)}}{{end}}</span>
-							<button type="button" class="btn btn-sm update-ignore" data-ignore-kind="update" data-ignore-id="{{.Id}}" data-ignored="true" title="{{t "Ignore updates"}}"><span class="bi bi-eye-slash" aria-hidden="true"></span><span class="visually-hidden">{{t "Ignore updates"}}: {{.Name}}</span></button>
+							<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill update-ignore" data-ignore-kind="update" data-ignore-id="{{.Id}}" data-ignored="true" title="{{t "Ignore updates"}}" aria-label="{{t "Ignore updates"}}: {{.Name}}"><span class="bi bi-eye-slash me-1" aria-hidden="true"></span>{{t "Ignore"}}</button>
 						</div>
 						{{- else if or .Type .NoFile}}
 						{{- /* Library */}}
@@ -76,7 +76,7 @@
 	initGameTable), sorted by its headers where the list can be sorted that way */}}
 {{- define "gameTable"}}
 			{{- $f := .Filter}}
-			<div class="game-table-view" data-game-table hidden>
+			<div class="game-table-view" data-game-table hidden data-view-elsewhere="cards">
 				<div class="game-table-tools">
 					<div class="dropdown">
 						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill dropdown-toggle" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false"><span class="bi bi-layout-three-columns me-1" aria-hidden="true"></span>{{t "Columns"}}</button>

@@ -98,7 +98,7 @@ func (web *Web) libraryConsoles(user string, filter *TitleItemFilter) ([]*librar
 func (f *libraryFilter) sortByPlay() {
 	keys := make(map[int]int64, len(f.matched))
 	for _, index := range f.matched {
-		stats := f.played[netGamePrefix(f.all[index].Id)]
+		stats := f.played[netGamePrefix(f.all.At(index).Id)]
 		if f.filter.SortBy == SORT_PLAYED_RECENT {
 			keys[index] = stats.LastPlayed
 		} else {

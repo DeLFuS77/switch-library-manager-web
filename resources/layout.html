@@ -262,7 +262,7 @@
 		{{- template "bottomLink" (dict "Page" .Page "Id" "upcoming" "Href" "/upcoming.html" "Icon" "bi-calendar-event" "Label" (t "Upcoming") "Count" 0)}}
 		{{- template "bottomLink" (dict "Page" .Page "Id" "sagas" "Href" "/sagas.html" "Icon" "bi-stack" "Label" (t "Series") "Count" 0)}}
 		{{- template "bottomLink" (dict "Page" .Page "Id" "issues" "Href" "/issues.html" "Icon" "bi-exclamation-triangle" "Label" (t "Issues") "Count" .Counts.Issues "Badge" "text-bg-danger" "Wide" true)}}
-		{{- template "bottomLink" (dict "Page" .Page "Id" "tasks" "Href" "/tasks.html" "Icon" "bi-list-task" "Label" (t "Tasks") "Count" .Counts.FailedTasks "Badge" "text-bg-danger" "CountLabel" (t "Failed tasks: %v" (num .Counts.FailedTasks)) "Wide" true)}}
+		{{- template "bottomLink" (dict "Page" .Page "Id" "tasks" "Href" "/tasks.html" "Icon" (or (and .Counts.RunningTasks "bi-fan nav-busy") "bi-list-task") "Label" (t "Tasks") "Count" .Counts.FailedTasks "Badge" "text-bg-danger" "CountLabel" (t "Failed tasks: %v" (num .Counts.FailedTasks)) "Wide" true "Working" .Counts.RunningTasks)}}
 		<button type="button" class="bottom-link" data-bs-toggle="offcanvas" data-bs-target="#offcanvasNavbar" aria-controls="offcanvasNavbar"><span class="bi bi-three-dots" aria-hidden="true">
 			{{- if or .Counts.Issues .Counts.FailedTasks}}<span class="bottom-dot is-problem bottom-narrow-only"></span>{{else if $tuneUp}}<span class="bottom-dot bottom-narrow-only"></span>{{end}}
 			{{- if $tuneUp}}<span class="bottom-dot bottom-wide-only"></span>{{end}}</span><span class="bottom-label">{{t "More"}}</span>

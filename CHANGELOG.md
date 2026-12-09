@@ -1,5 +1,27 @@
 # Changelog
 
+## 2.0.51
+
+### New
+
+- The Organize preview has a tick on each group: Apply makes only the changes of the groups ticked, and the other files stay as they are. Thanks to @iManu900809 for the idea (#250)
+- A fresh look and feel: windows, notices, switches, ticks, lists and page titles move smoothly, progress bars glow at their tip, and finishing Organize or a compression is shown. With reduced motion everything stays calm
+- Confirmations use a window of the app that lists what changes, buttons show when they are working, and errors say what could not be done, with Try again where it is safe
+- Ignoring an update or DLC, or changing the collections of a game, no longer reloads the page and can be undone
+- One floating selection bar on the Library, Updates and DLC; Space shows how much of each group is ticked; the Tasks fan also turns in the bottom bar of phones and tablets
+- Activity is grouped by day, with the failed sign-ins marked and a filter for them
+
+### Faster
+
+- The Compress page and the game pages open much faster with big libraries, and the Library page is about half the size
+- Less memory: the orders of the Library, the console inventories and the titles are kept once
+
+### Fixes
+
+- Organize no longer hangs when two DLC have the same file name and files are not renamed
+- Uploads write to the disk as they go, so they no longer sit at 100% for a long time on slow disks; the end shows "Writing to the disk..." and the log tells how long the disk took. Thanks to @LinkPlayG for the report (#251)
+- The password hint of the account asks for the 10 characters really needed
+
 ## 2.0.50
 
 ### New

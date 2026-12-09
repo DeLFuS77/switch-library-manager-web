@@ -109,11 +109,16 @@ func (s *TitleStore) LoadTitles(stamp string) (*SwitchTitlesDB, bool) {
 		if bucket == nil {
 			return bolt.ErrBucketNotFound
 		}
-		data, err := decompress(bucket.Get([]byte(storeCoreKey + "-data")))
-		if err != nil {
+		// decoded as it is decompressed: the whole of it decompressed first took tens of
+		// megabytes more at the start
+		reader := flate.NewReader(bytes.NewReader(bucket.Get([]byte(storeCoreKey + "-data"))))
+		defer reader.Close()
+		if err := gob.NewDecoder(reader).Decode(&stored); err != nil {
 			return err
 		}
-		return gob.NewDecoder(bytes.NewReader(data)).Decode(&stored)
+		// read to its end, so a stored value cut short fails as it did when it was read whole
+		_, err := io.Copy(io.Discard, reader)
+		return err
 	})
 	if err != nil || stored.Titles == nil {
 		return nil, false

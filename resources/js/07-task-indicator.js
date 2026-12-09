@@ -78,8 +78,23 @@ function updateTaskIndicator() {
 					failedBadge.classList.toggle('ms-auto', running === 0);
 				}
 			});
-			// the Tasks link in the bar at the bottom of a tablet counts the failed ones too
+			// the Tasks link in the bar at the bottom of a tablet: the same turning fan, with the ring
+			// of the progress, and the failed ones counted
 			document.querySelectorAll('.bottom-link[href="/tasks.html"]').forEach(link => {
+				const icon = link.querySelector('.bi');
+				if (icon) {
+					icon.classList.toggle('bi-fan', running > 0);
+					icon.classList.toggle('nav-busy', running > 0);
+					icon.classList.toggle('bi-list-task', running === 0);
+				}
+				link.classList.toggle('is-working', running > 0);
+				link.classList.toggle('is-measured', percent >= 0);
+				link.style.setProperty('--task-pct', String(Math.max(percent, 0)));
+				if (running > 0) {
+					link.title = t('Tasks running: %v', running);
+				} else {
+					link.removeAttribute('title');
+				}
 				let badge = link.querySelector('.bottom-badge');
 				let label = link.querySelector('.bottom-count');
 				if (failed === 0) {
@@ -204,9 +219,13 @@ function keepAnimationsInStep(root) {
 			element.style.animationDelay = `-${now % duration}ms`;
 		}
 	});
-	// the stripes move on a layer of their own, one second per stripe
-	root.querySelectorAll('.progress-bar-animated').forEach(element => {
-		element.style.setProperty('--stripe-delay', `-${now % 1000}ms`);
+	// the stripes move on a layer of their own, one second per stripe (three with less motion);
+	// the light at the head of a bar breathes in 1.6 seconds
+	const bars = root.querySelectorAll('.progress-bar-animated');
+	const stripe = bars.length ? parseFloat(getComputedStyle(bars[0], '::after').animationDuration) * 1000 || 1000 : 1000;
+	bars.forEach(element => {
+		element.style.setProperty('--stripe-delay', `-${now % stripe}ms`);
+		element.style.setProperty('--head-delay', `-${now % 1600}ms`);
 	});
 }
 
@@ -345,6 +364,8 @@ function initLiveTasks() {
 					});
 					// the tasks of the queue marked to take out stay marked
 					const marked = new Set([...list.querySelectorAll('[data-queue-item]:checked')].map(box => box.value));
+					// the tasks at work now, to see which of them end well with this drawing
+					const working = [...list.querySelectorAll('[data-task-id]')].map(card => card.dataset.taskId);
 					list.innerHTML = html;
 					applyTaskSections(list);
 					applyTaskCheckFilters(list);
@@ -379,6 +400,13 @@ function initLiveTasks() {
 						}
 					});
 					updateTaskIndicator();
+					// a compression or a pack that has just ended well has its moment
+					working.forEach(id => {
+						const row = document.getElementById('task-' + id);
+						if (row && list.contains(row) && row.matches('.task-row.task-success:is([data-task-kind="compress"], [data-task-kind="pack"])')) {
+							playSuccessMoment(row, row.querySelector('.task-done-head .fw-semibold'));
+						}
+					});
 					list.querySelectorAll('[data-task-id]').forEach(card => {
 						card.querySelectorAll('.progress-bar').forEach(bar => {
 							if (barKey(card, bar) === null) {
@@ -555,13 +583,13 @@ function initLiveTasks() {
 			return;
 		}
 		const button = dismiss || clear;
-		button.disabled = true;
+		setButtonBusy(button, true);
 		// a group of tasks shown once is dismissed together
 		const urls = dismiss ? dismiss.dataset.taskDismiss.split(',').map(id => `/api/tasks/${encodeURIComponent(id)}/dismiss`) : ['/api/tasks/clear'];
 		Promise.all(urls.map(url => fetch(url, { method: 'POST' })))
 			.then(refresh)
 			.catch(() => {
-				button.disabled = false;
+				setButtonBusy(button, false);
 			});
 	});
 }
@@ -586,10 +614,10 @@ function initQueue() {
 		if (!move) {
 			return;
 		}
-		move.disabled = true;
+		setButtonBusy(move, true);
 		postForm('/api/queue/move', { id: move.dataset.queueId, dir: move.dataset.queueMove }).catch(error => {
-			move.disabled = false;
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message || t('Could not reach the server.'));
+			setButtonBusy(move, false);
+			showFailure(t('Could not move the task in the queue'), error.message);
 		});
 	});
 	document.addEventListener('click', e => {
@@ -601,11 +629,11 @@ function initQueue() {
 		if (ids.length === 0) {
 			return;
 		}
-		button.disabled = true;
+		setButtonBusy(button, true);
 		// the list is drawn again without them once the server has taken them out
 		postForm('/api/queue/remove', { id: ids.join(',') }).catch(error => {
-			button.disabled = false;
-			insertAlert(mainContainer(), 'alert-danger', 'bi-exclamation-triangle-fill', t('Error!'), error.message || t('Could not reach the server.'));
+			setButtonBusy(button, false);
+			showFailure(t('Could not take the tasks out of the queue'), error.message, () => button.click());
 		});
 	});
 }

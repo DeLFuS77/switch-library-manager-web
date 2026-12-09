@@ -6,7 +6,7 @@
 			{{- end}}
 			{{- if gt (len .TitleItems) 0}}
 			{{- template "bulkToolbar" "dlc"}}
-			<div class="dlc-games">
+			<div class="dlc-games bulk-list">
 				{{- range .TitleItems}}
 				{{- $game := .}}
 				<article class="surface dlc-game">
@@ -15,7 +15,7 @@
 						<div class="flex-grow-1 min-w-0">
 							<h2 class="h5 mb-1 text-truncate"><a class="link-body-emphasis text-decoration-none" href="/title/{{.Id}}.html">{{.Name}}</a></h2>
 							<div class="d-flex flex-wrap align-items-center gap-2 small text-body-secondary">
-								<span class="chip chip-info"><span class="bi bi-puzzle" aria-hidden="true"></span>{{t "%v DLC missing" (len .MissingDLCItems)}}</span>
+								<span class="chip chip-info" data-dlc-missing><span class="bi bi-puzzle" aria-hidden="true"></span>{{t "%v DLC missing" (len .MissingDLCItems)}}</span>
 								{{- if .Region}}<span class="fi fi-{{.Region | toLower}}" title="{{.Region}}"></span>{{end}}
 								<span class="font-monospace">{{.Id}}</span>
 							</div>
