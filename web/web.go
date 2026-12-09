@@ -395,6 +395,8 @@ type TitleItem struct {
 	sortKey     string
 	searchKey   string
 	searchWords []string
+	// the position of the item in its list while an order of it is made (see sortOrder)
+	position int32
 	// shown as a game of the library on the page of a series
 	InLibrary bool
 	// library: the game is marked as owned and has no file in the library (see owned.go), and the

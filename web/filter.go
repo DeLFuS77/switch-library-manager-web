@@ -379,12 +379,12 @@ func (f *TitleItemFilter) hiddenFields(own ...string) template.HTML {
 
 // searchIn prepares the keyword for the items of a list before MatchesItem: a typing mistake
 // is forgiven only when no item has the words as they are typed (see search.Query.Narrow).
-func (f *TitleItemFilter) searchIn(items []TitleItem) {
+func (f *TitleItemFilter) searchIn(items sortedItems) {
 	if f.Keyword == "" {
 		return
 	}
 	f.search = search.NewQuery(f.Keyword)
-	f.search.Narrow(len(items), func(i int) string { return items[i].searchKey })
+	f.search.Narrow(items.Len(), func(i int) string { return items.At(i).searchKey })
 }
 
 // MatchesItem reports whether the title ID or one of the names of an item contains the
