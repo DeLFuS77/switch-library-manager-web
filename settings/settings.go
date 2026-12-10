@@ -29,7 +29,7 @@ const (
 	TITLE_JSON_FILENAME    = "titles.json"
 	VERSIONS_JSON_FILENAME = "versions.json"
 	SLM_VERSION            = "1.4.0"
-	SLM_WEB_VERSION        = "2.0.51"
+	SLM_WEB_VERSION        = "2.0.52"
 	REPOSITORY_OWNER       = "DeLFuS77"
 	// the release where the "Update title data" workflow of this repository publishes the files
 	// it generates; next to each one it publishes the same file compressed (see CompressedFirst)
@@ -94,7 +94,14 @@ const (
 	TEMPLATE_DLC_NUMBER = "DLC_NUMBER"
 	// the languages of the game as No-Intro writes them: En,Ja,Fr
 	TEMPLATE_LANGUAGE = "LANGUAGE"
+	// "Modified" when the last check of the file, still valid, found NCA files in it not signed by
+	// Nintendo, else empty (#255)
+	TEMPLATE_MODIFIED = "MODIFIED"
 )
+
+// TEMPLATE_MODIFIED_TEXT is what {MODIFIED} writes in the name of a modified file: in English,
+// as every name the templates write.
+const TEMPLATE_MODIFIED_TEXT = "Modified"
 
 type OrganizeOptions struct {
 	CreateFolderPerGame        bool   `json:"create_folder_per_game"`
@@ -107,7 +114,15 @@ type OrganizeOptions struct {
 	DeleteOldUpdateFiles       bool   `json:"delete_old_update_files"`
 	FolderNameTemplate         string `json:"folder_name_template"`
 	SwitchSafeFileNames        bool   `json:"switch_safe_file_names"`
-	FileNameTemplate           string `json:"file_name_template"`
+	// a colon in a name made from a template is written as U+A789, which Windows takes, instead of
+	// being removed; not with SwitchSafeFileNames, which keeps ASCII only (#254)
+	KeepColons       bool   `json:"keep_colons,omitempty"`
+	FileNameTemplate string `json:"file_name_template"`
+	// the templates of the names of the files of base games, updates and DLC: an empty one
+	// takes FileNameTemplate (#253)
+	BaseFileNameTemplate   string `json:"base_file_name_template,omitempty"`
+	UpdateFileNameTemplate string `json:"update_file_name_template,omitempty"`
+	DlcFileNameTemplate    string `json:"dlc_file_name_template,omitempty"`
 	// each update and DLC goes to a folder named with its own ID, and the game folder has its
 	// ID too: Game [ID] › Update [ID of the update], DLC › name [ID of the DLC]
 	FoldersWithIds bool `json:"folders_with_ids,omitempty"`
@@ -151,9 +166,24 @@ type OrganizeOptions struct {
 	SetAsideModified bool `json:"set_aside_modified,omitempty"`
 	// the files set aside by this run, given when organizing: they do not move; never saved
 	SetAside []string `json:"-"`
+	// the files whose last check found NCA files not signed by Nintendo, given when organizing
+	// for {MODIFIED}; never saved
+	Modified []string `json:"-"`
 	// the groups of the preview a run applies (process.GROUP_*), nil for all of them: the files
 	// of the others stay as they are (#250); never saved
 	Groups []string `json:"-"`
+}
+
+// UsesModified tells whether a template of the names, of the files or of the folders, has
+// {MODIFIED}: only then the results of the checks are looked at.
+func (o OrganizeOptions) UsesModified() bool {
+	field := "{" + TEMPLATE_MODIFIED + "}"
+	for _, template := range []string{o.FolderNameTemplate, o.FileNameTemplate, o.BaseFileNameTemplate, o.UpdateFileNameTemplate, o.DlcFileNameTemplate} {
+		if strings.Contains(template, field) {
+			return true
+		}
+	}
+	return false
 }
 
 // The copies of a duplicate the library can keep.

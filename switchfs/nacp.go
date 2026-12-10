@@ -125,7 +125,17 @@ func ExtractNacp(cnmt *ContentMetaAttributes, file io.ReaderAt, securePartition 
 	if control, ok := cnmt.Contents["Control"]; ok {
 		controlNca := getNcaById(securePartition, control.ID)
 		if controlNca != nil {
-			fsHeader, section, err := openMetaNcaDataSection(file, securePartitionOffset+int64(controlNca.StartOffset))
+			// the control NCA of an update or of a game of the eShop is under the title key of the
+			// ticket of its package
+			files := make([]packedFile, 0, len(securePartition.Files))
+			for _, f := range securePartition.Files {
+				files = append(files, packedFile{name: f.Name, offset: securePartitionOffset + int64(f.StartOffset), size: int64(f.Size)})
+			}
+			titleKeys, err := readTickets(file, files)
+			if err != nil {
+				titleKeys = nil
+			}
+			fsHeader, section, err := openNcaDataSection(file, securePartitionOffset+int64(controlNca.StartOffset), titleKeys)
 			if err != nil {
 				return nil, err
 			}

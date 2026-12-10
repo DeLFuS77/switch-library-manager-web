@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.52
+
+### New
+
+- Organize can name base games, updates and DLC with a template of their own, under "A template for each kind of file"; left empty, they use the general one. Thanks to @iManu900809 for the idea (#253)
+- Organize can keep the colons of the names, written as "꞉", which Windows accepts. Off by default, and not with Switch-safe names. Thanks to @iManu900809 for the idea (#254)
+- The templates of Organize have {MODIFIED}: it writes "Modified" in the name of the files the last check found not signed by Nintendo, and nothing in the others. Thanks to @iManu900809 for the idea (#255)
+
+### Fixes
+
+- The names and the version of updates and of eShop games are read from the file itself, with the ticket of its package, and no longer only from the title database
+- The result of the check of the signatures stays with a file Organize moves or renames, so its Modified mark, filter and quarantine stay right
+
 ## 2.0.51
 
 ### New

@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.51
+  <Changes>### 2.0.52
+- Organize: a template for each kind of file, colons kept, {MODIFIED} for modified files; names of updates read from the file
+### 2.0.51
 - Organize applies only the groups ticked, fresh look, faster pages, uploads no longer stuck at 100%
 ### 2.0.50
 - Organize can set aside the files that fail a check
@@ -238,7 +240,7 @@
 - The queue of tasks can be put in order and tells when it is done, Organize tells the files it left and why, and games the titles database does not list get their updates, publisher and IGDB details
 ### 1.54.0
 - A queue of tasks, tabs in Organize, Compress and Statistics, faster pages, tasks that follow the files Organize moved, a fan of the tasks next to Synchronize on phones, and a measure of the server that saves its setting</Changes>
-  <Date>2026-12-09</Date>
+  <Date>2026-12-10</Date>
   <MinVer>6.9.0</MinVer>
   <ExtraParams/>
   <PostArgs/>
