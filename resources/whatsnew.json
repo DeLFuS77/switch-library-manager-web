@@ -1,4 +1,61 @@
 {
+  "2.0.52": {
+    "en": [
+      "Organize can name base games, updates and DLC with a template of their own.",
+      "It can keep the colons of the names, and mark the modified files with {MODIFIED}.",
+      "The names and versions of updates and eShop games are read from the files themselves."
+    ],
+    "es": [
+      "Organizar puede nombrar los juegos, las actualizaciones y los DLC con una plantilla propia para cada uno.",
+      "Puede conservar los dos puntos de los nombres y marcar los archivos modificados con {MODIFIED}.",
+      "Los nombres y las versiones de las actualizaciones y de los juegos de la eShop se leen de los propios archivos."
+    ],
+    "de": [
+      "Organisieren kann Basisspiele, Updates und DLC mit je einer eigenen Vorlage benennen.",
+      "Es kann die Doppelpunkte in Namen behalten und veränderte Dateien mit {MODIFIED} markieren.",
+      "Namen und Versionen von Updates und eShop-Spielen werden aus den Dateien selbst gelesen."
+    ],
+    "fr": [
+      "Organiser peut nommer les jeux, les mises à jour et les DLC avec un modèle propre à chacun.",
+      "Il peut garder les deux-points des noms et marquer les fichiers modifiés avec {MODIFIED}.",
+      "Les noms et versions des mises à jour et des jeux de l'eShop sont lus dans les fichiers eux-mêmes."
+    ],
+    "it": [
+      "Organizza può dare un nome a giochi, aggiornamenti e DLC con un modello per ciascun tipo.",
+      "Può mantenere i due punti nei nomi e segnare i file modificati con {MODIFIED}.",
+      "Nomi e versioni di aggiornamenti e giochi dell'eShop vengono letti dai file stessi."
+    ],
+    "pt": [
+      "Organizar pode nomear jogos, atualizações e DLC com um modelo próprio para cada um.",
+      "Pode manter os dois-pontos dos nomes e marcar os ficheiros modificados com {MODIFIED}.",
+      "Os nomes e as versões das atualizações e dos jogos da eShop são lidos dos próprios ficheiros."
+    ],
+    "nl": [
+      "Organiseren kan basisspellen, updates en DLC elk een eigen sjabloon voor de naam geven.",
+      "Het kan dubbele punten in namen behouden en gewijzigde bestanden markeren met {MODIFIED}.",
+      "Namen en versies van updates en eShop-spellen worden uit de bestanden zelf gelezen."
+    ],
+    "ru": [
+      "«Упорядочить» может называть игры, обновления и DLC по отдельному шаблону для каждого типа.",
+      "Можно сохранять двоеточия в названиях и помечать изменённые файлы через {MODIFIED}.",
+      "Названия и версии обновлений и игр из eShop читаются из самих файлов."
+    ],
+    "ja": [
+      "整理で、ゲーム本体・アップデート・DLC をそれぞれ別のテンプレートで名前付けできます。",
+      "名前のコロンを残したり、{MODIFIED} で改変されたファイルに印を付けたりできます。",
+      "アップデートと eShop ゲームの名前とバージョンをファイル自体から読み取ります。"
+    ],
+    "ko": [
+      "정리에서 기본 게임, 업데이트, DLC에 각각 다른 이름 템플릿을 쓸 수 있습니다.",
+      "이름의 콜론을 유지하고 {MODIFIED}로 수정된 파일을 표시할 수 있습니다.",
+      "업데이트와 eShop 게임의 이름과 버전을 파일 자체에서 읽습니다."
+    ],
+    "zh": [
+      "整理可以为本体、更新和 DLC 分别使用各自的命名模板。",
+      "可以保留名称中的冒号，并用 {MODIFIED} 标记被修改的文件。",
+      "更新和 eShop 游戏的名称与版本直接从文件本身读取。"
+    ]
+  },
   "2.0.51": {
     "en": [
       "The Organize preview has a tick on each group: only what you tick is applied.",
