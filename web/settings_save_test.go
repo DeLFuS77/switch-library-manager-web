@@ -36,3 +36,29 @@ func TestFormSaysWhenTheSettingsCannotBeSaved(t *testing.T) {
 		t.Fatalf("saved once it can be: %d %s", response.Code, response.Body.String())
 	}
 }
+
+// The templates of each kind of file are saved from the form, and a wrong one is told on its own
+// field (#253).
+func TestOrganizeFormSavesTemplatesOfEachKind(t *testing.T) {
+	web := newTestWeb(t)
+	web.embedFS = os.DirFS("..")
+	web.HandleOrganize()
+	form := url.Values{"rename_files": {"true"}, "file_name_template": {"{TITLE_NAME} [{TITLE_ID}]"}, "folder_name_template": {"{TITLE_NAME}"},
+		"base_file_name_template": {" {TITLE_NAME} [{TITLE_ID}][v{VERSION}] "}, "dlc_file_name_template": {"{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}]"}}
+	if response := postForm(web, "/organize.html", form); response.Code != http.StatusOK {
+		t.Fatalf("saved: %d %s", response.Code, response.Body.String())
+	}
+	options := settings.ReadSettings(web.dataFolder).OrganizeOptions
+	if options.BaseFileNameTemplate != "{TITLE_NAME} [{TITLE_ID}][v{VERSION}]" || options.UpdateFileNameTemplate != "" || options.DlcFileNameTemplate != "{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}]" {
+		t.Fatalf("the templates: %+v", options)
+	}
+
+	form.Set("update_file_name_template", "{VERSION}")
+	response := postForm(web, "/organize.html", form)
+	if response.Code == http.StatusOK || !strings.Contains(response.Body.String(), "update_file_name_template") {
+		t.Fatalf("a wrong template of updates: %d %s", response.Code, response.Body.String())
+	}
+	if settings.ReadSettings(web.dataFolder).OrganizeOptions.UpdateFileNameTemplate != "" {
+		t.Fatal("a wrong template is not saved")
+	}
+}

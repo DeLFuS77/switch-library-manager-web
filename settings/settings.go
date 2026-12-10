@@ -108,6 +108,11 @@ type OrganizeOptions struct {
 	FolderNameTemplate         string `json:"folder_name_template"`
 	SwitchSafeFileNames        bool   `json:"switch_safe_file_names"`
 	FileNameTemplate           string `json:"file_name_template"`
+	// the templates of the names of the files of base games, updates and DLC: an empty one
+	// takes FileNameTemplate (#253)
+	BaseFileNameTemplate   string `json:"base_file_name_template,omitempty"`
+	UpdateFileNameTemplate string `json:"update_file_name_template,omitempty"`
+	DlcFileNameTemplate    string `json:"dlc_file_name_template,omitempty"`
 	// each update and DLC goes to a folder named with its own ID, and the game folder has its
 	// ID too: Game [ID] › Update [ID of the update], DLC › name [ID of the DLC]
 	FoldersWithIds bool `json:"folders_with_ids,omitempty"`

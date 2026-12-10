@@ -62,6 +62,9 @@ type OrganizeForm struct {
 	FolderNameTemplate         string `in:"form=folder_name_template"`
 	RenameFiles                bool   `in:"form=rename_files"`
 	FileNameTemplate           string `in:"form=file_name_template"`
+	BaseFileNameTemplate       string `in:"form=base_file_name_template"`
+	UpdateFileNameTemplate     string `in:"form=update_file_name_template"`
+	DlcFileNameTemplate        string `in:"form=dlc_file_name_template"`
 	SwitchSafeFileNames        bool   `in:"form=switch_safe_file_names"`
 	KeepNamesWithId            bool   `in:"form=keep_names_with_id"`
 	DlcFolder                  string `in:"form=dlc_folder"`
@@ -127,6 +130,9 @@ func (f *OrganizeForm) toOptions(current settings.OrganizeOptions) settings.Orga
 	current.FolderNameTemplate = strings.TrimSpace(f.FolderNameTemplate)
 	current.RenameFiles = f.RenameFiles
 	current.FileNameTemplate = strings.TrimSpace(f.FileNameTemplate)
+	current.BaseFileNameTemplate = strings.TrimSpace(f.BaseFileNameTemplate)
+	current.UpdateFileNameTemplate = strings.TrimSpace(f.UpdateFileNameTemplate)
+	current.DlcFileNameTemplate = strings.TrimSpace(f.DlcFileNameTemplate)
 	current.SwitchSafeFileNames = f.SwitchSafeFileNames
 	current.KeepNamesWithId = f.KeepNamesWithId
 	current.DlcFolder = strings.TrimSpace(f.DlcFolder)
@@ -533,8 +539,17 @@ func (web *Web) HandleOrganize() {
 		options := form.toOptions(settings.ReadSettings(web.dataFolder).OrganizeOptions)
 		if err := process.ValidateOptions(options); err != nil {
 			field := "file_name_template"
-			if strings.Contains(err.Error(), "folder") {
-				field = "folder_name_template"
+			switch err.Error() {
+			case process.ERROR_BASE_TEMPLATE:
+				field = "base_file_name_template"
+			case process.ERROR_UPDATE_TEMPLATE:
+				field = "update_file_name_template"
+			case process.ERROR_DLC_TEMPLATE:
+				field = "dlc_file_name_template"
+			default:
+				if strings.Contains(err.Error(), "folder") {
+					field = "folder_name_template"
+				}
 			}
 			errorResponse.FieldErrors = append(errorResponse.FieldErrors, FieldError{Field: field, Message: i18n.Translate(lang, err.Error())})
 		}

@@ -1620,6 +1620,13 @@ func sortedIntKeys[V any](m map[int]V) []int {
 	return keys
 }
 
+// Why the template of a kind of file is refused.
+const (
+	ERROR_BASE_TEMPLATE   = "base game file name template needs to contain {TITLE_NAME} or {TITLE_ID}"
+	ERROR_UPDATE_TEMPLATE = "update file name template needs to contain {TITLE_NAME} or {TITLE_ID}"
+	ERROR_DLC_TEMPLATE    = "DLC file name template needs to contain {TITLE_NAME} or {TITLE_ID}"
+)
+
 // ValidateOptions checks that the templates produce identifiable file and folder names.
 func ValidateOptions(options settings.OrganizeOptions) error {
 	if options.RenameFiles {
@@ -1629,6 +1636,17 @@ func ValidateOptions(options settings.OrganizeOptions) error {
 		if !strings.Contains(options.FileNameTemplate, settings.TEMPLATE_TITLE_NAME) &&
 			!strings.Contains(options.FileNameTemplate, settings.TEMPLATE_TITLE_ID) {
 			return errors.New("file name template needs to contain {TITLE_NAME} or {TITLE_ID}")
+		}
+		// the templates of each kind of file, when given
+		for _, kind := range []struct{ template, err string }{
+			{options.BaseFileNameTemplate, ERROR_BASE_TEMPLATE},
+			{options.UpdateFileNameTemplate, ERROR_UPDATE_TEMPLATE},
+			{options.DlcFileNameTemplate, ERROR_DLC_TEMPLATE},
+		} {
+			if kind.template != "" && !strings.Contains(kind.template, settings.TEMPLATE_TITLE_NAME) &&
+				!strings.Contains(kind.template, settings.TEMPLATE_TITLE_ID) {
+				return errors.New(kind.err)
+			}
 		}
 	}
 
@@ -1783,8 +1801,26 @@ func getFileName(options settings.OrganizeOptions, originalName string, template
 		return originalName
 	}
 	ext := path.Ext(originalName)
-	result := fittingTemplate(templateData, options.SwitchSafeFileNames, options.FileNameTemplate, nameTry, maxNameBytes-len(ext))
+	result := fittingTemplate(templateData, options.SwitchSafeFileNames, fileNameTemplate(options, templateData[settings.TEMPLATE_TYPE]), nameTry, maxNameBytes-len(ext))
 	return result + ext
+}
+
+// fileNameTemplate is the template of the names of the files of a kind (the TYPE of the
+// template: BASE, UPD or DLC): its own one when given, else the one of every file (#253).
+func fileNameTemplate(options settings.OrganizeOptions, kind string) string {
+	template := ""
+	switch kind {
+	case "BASE":
+		template = options.BaseFileNameTemplate
+	case "UPD":
+		template = options.UpdateFileNameTemplate
+	case "DLC":
+		template = options.DlcFileNameTemplate
+	}
+	if strings.TrimSpace(template) == "" {
+		return options.FileNameTemplate
+	}
+	return template
 }
 
 // dlcNumber is the number of a DLC among the ones of its game: its title ID is the one of the
