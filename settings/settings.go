@@ -94,7 +94,14 @@ const (
 	TEMPLATE_DLC_NUMBER = "DLC_NUMBER"
 	// the languages of the game as No-Intro writes them: En,Ja,Fr
 	TEMPLATE_LANGUAGE = "LANGUAGE"
+	// "Modified" when the last check of the file, still valid, found NCA files in it not signed by
+	// Nintendo, else empty (#255)
+	TEMPLATE_MODIFIED = "MODIFIED"
 )
+
+// TEMPLATE_MODIFIED_TEXT is what {MODIFIED} writes in the name of a modified file: in English,
+// as every name the templates write.
+const TEMPLATE_MODIFIED_TEXT = "Modified"
 
 type OrganizeOptions struct {
 	CreateFolderPerGame        bool   `json:"create_folder_per_game"`
@@ -159,9 +166,24 @@ type OrganizeOptions struct {
 	SetAsideModified bool `json:"set_aside_modified,omitempty"`
 	// the files set aside by this run, given when organizing: they do not move; never saved
 	SetAside []string `json:"-"`
+	// the files whose last check found NCA files not signed by Nintendo, given when organizing
+	// for {MODIFIED}; never saved
+	Modified []string `json:"-"`
 	// the groups of the preview a run applies (process.GROUP_*), nil for all of them: the files
 	// of the others stay as they are (#250); never saved
 	Groups []string `json:"-"`
+}
+
+// UsesModified tells whether a template of the names, of the files or of the folders, has
+// {MODIFIED}: only then the results of the checks are looked at.
+func (o OrganizeOptions) UsesModified() bool {
+	field := "{" + TEMPLATE_MODIFIED + "}"
+	for _, template := range []string{o.FolderNameTemplate, o.FileNameTemplate, o.BaseFileNameTemplate, o.UpdateFileNameTemplate, o.DlcFileNameTemplate} {
+		if strings.Contains(template, field) {
+			return true
+		}
+	}
+	return false
 }
 
 // The copies of a duplicate the library can keep.

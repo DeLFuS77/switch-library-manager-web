@@ -288,6 +288,12 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 	options := settingsObj.OrganizeOptions
 	options.ExcludeFolders = settingsObj.ExcludeFolders
 	options.Groups = groups
+	// the files the last check found modified, for {MODIFIED} (#255)
+	if options.UsesModified() {
+		for path := range web.verifications().unsigned() {
+			options.Modified = append(options.Modified, path)
+		}
+	}
 	// the files that failed a check stay where they are when the run does not set them aside:
 	// they are never organized with the others
 	setAside := func(only []string) []process.Operation {

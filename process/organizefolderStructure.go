@@ -984,6 +984,8 @@ type libraryOrganizer struct {
 	collections map[string][]string
 	// the ZIP files of mods of the library, by the key of their game (see moveMods)
 	mods map[string][]string
+	// the files a check found modified, by pathKey, for {MODIFIED}
+	modified map[string]bool
 }
 
 func newLibraryOrganizer(baseFolder string, roots []string, only []string, localDB *db.LocalSwitchFilesDB, titlesDB *db.SwitchTitlesDB,
@@ -998,6 +1000,12 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 		}
 	}
 	o.ops.chooseGroups(options.Groups)
+	if len(options.Modified) > 0 {
+		o.modified = map[string]bool{}
+		for _, path := range options.Modified {
+			o.modified[pathKey(path)] = true
+		}
+	}
 	if len(options.SetAside) > 0 {
 		o.ops.aside = map[string]bool{}
 		for _, path := range options.SetAside {
@@ -1168,6 +1176,8 @@ func titleTemplateData(title *db.SwitchTitle, v *db.SwitchGameFiles, titleName s
 
 	templateData[settings.TEMPLATE_TITLE_NAME] = titleName
 	templateData[settings.TEMPLATE_VERSION_TXT] = ""
+	// the folder of a game holds files of each kind: it is never marked
+	templateData[settings.TEMPLATE_MODIFIED] = ""
 
 	if title != nil {
 		templateData[settings.TEMPLATE_REGION] = title.Attributes.Region
@@ -1234,6 +1244,7 @@ func (o *libraryOrganizer) moveTitle(k string, title *db.SwitchTitle, v *db.Swit
 		templateData[settings.TEMPLATE_TYPE] = "BASE"
 		templateData[settings.TEMPLATE_DLC_NUMBER] = ""
 		fileTemplateData(templateData, v, v.File.ExtendedInfo)
+		templateData[settings.TEMPLATE_MODIFIED] = o.modifiedMark(v.File.ExtendedInfo)
 		from := filepath.Join(v.File.ExtendedInfo.BaseFolder, v.File.ExtendedInfo.FileName)
 		to := filepath.Join(o.targetFolder(destinationPath, v.File.ExtendedInfo, o.options.BaseFolder), getFileName(o.options, v.File.ExtendedInfo.FileName, templateData, 0))
 		if err := o.ops.move(from, to); err != nil {
@@ -1277,6 +1288,15 @@ func (o *libraryOrganizer) idFolder(templateData map[string]string, parent strin
 	return filepath.Join(parent, avoidReserved(strings.TrimRight(name, " .")))
 }
 
+// modifiedMark is {MODIFIED} of a file: "Modified" when its last check found it modified, else
+// nothing, also for a file never checked (#255).
+func (o *libraryOrganizer) modifiedMark(file db.ExtendedFileInfo) string {
+	if o.modified[pathKey(filepath.Join(file.BaseFolder, file.FileName))] {
+		return settings.TEMPLATE_MODIFIED_TEXT
+	}
+	return ""
+}
+
 // targetFolder is the destination folder of a file of the game, in its subfolder, in the folder of
 // the library the file lies in (see onDiskOf).
 func (o *libraryOrganizer) targetFolder(destinationPath string, file db.ExtendedFileInfo, subFolder string) string {
@@ -1310,6 +1330,7 @@ func (o *libraryOrganizer) moveUpdates(v *db.SwitchGameFiles, templateData map[s
 		templateData[settings.TEMPLATE_TYPE] = "UPD"
 		templateData[settings.TEMPLATE_DLC_NUMBER] = ""
 		fileTemplateData(templateData, v, updateInfo.ExtendedInfo)
+		templateData[settings.TEMPLATE_MODIFIED] = o.modifiedMark(updateInfo.ExtendedInfo)
 		if updateInfo.Metadata != nil && updateInfo.Metadata.Ncap != nil {
 			templateData[settings.TEMPLATE_VERSION_TXT] = updateInfo.Metadata.Ncap.DisplayVersion
 		} else {
@@ -1350,6 +1371,7 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 		}
 		templateData[settings.TEMPLATE_TYPE] = "DLC"
 		fileTemplateData(templateData, v, dlc.ExtendedInfo)
+		templateData[settings.TEMPLATE_MODIFIED] = o.modifiedMark(dlc.ExtendedInfo)
 		templateData[settings.TEMPLATE_TITLE_ID] = id
 		templateData[settings.TEMPLATE_DLC_NAME] = getDlcName(title, dlc)
 		templateData[settings.TEMPLATE_DLC_NUMBER] = dlcNumber(id)
@@ -1945,6 +1967,7 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_SIZE_GB+"}", templateData[settings.TEMPLATE_SIZE_GB])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_SIZE_MB+"}", templateData[settings.TEMPLATE_SIZE_MB])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_DLC_NUMBER+"}", templateData[settings.TEMPLATE_DLC_NUMBER])
+	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_MODIFIED+"}", templateData[settings.TEMPLATE_MODIFIED])
 
 	//remove title name from dlc name
 	dlcName := strings.Replace(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME], "", 1)
