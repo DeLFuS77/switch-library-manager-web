@@ -62,3 +62,25 @@ func TestOrganizeFormSavesTemplatesOfEachKind(t *testing.T) {
 		t.Fatal("a wrong template is not saved")
 	}
 }
+
+// Keep the colons is saved from the form, and stays as it was while the names for the Switch,
+// which turn it off, are on (#254).
+func TestOrganizeFormKeepsColons(t *testing.T) {
+	web := newTestWeb(t)
+	web.embedFS = os.DirFS("..")
+	web.HandleOrganize()
+	form := url.Values{"rename_files": {"true"}, "file_name_template": {"{TITLE_NAME} [{TITLE_ID}]"}, "folder_name_template": {"{TITLE_NAME}"}, "keep_colons": {"true"}}
+	if response := postForm(web, "/organize.html", form); response.Code != http.StatusOK || !settings.ReadSettings(web.dataFolder).OrganizeOptions.KeepColons {
+		t.Fatalf("saved: %d %s", response.Code, response.Body.String())
+	}
+	// the switch is off, so the browser does not send it
+	form.Del("keep_colons")
+	form.Set("switch_safe_file_names", "true")
+	if response := postForm(web, "/organize.html", form); response.Code != http.StatusOK || !settings.ReadSettings(web.dataFolder).OrganizeOptions.KeepColons {
+		t.Fatalf("kept with the names for the Switch: %d", response.Code)
+	}
+	form.Del("switch_safe_file_names")
+	if response := postForm(web, "/organize.html", form); response.Code != http.StatusOK || settings.ReadSettings(web.dataFolder).OrganizeOptions.KeepColons {
+		t.Fatalf("turned off: %d", response.Code)
+	}
+}

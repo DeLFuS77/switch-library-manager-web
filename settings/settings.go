@@ -107,7 +107,10 @@ type OrganizeOptions struct {
 	DeleteOldUpdateFiles       bool   `json:"delete_old_update_files"`
 	FolderNameTemplate         string `json:"folder_name_template"`
 	SwitchSafeFileNames        bool   `json:"switch_safe_file_names"`
-	FileNameTemplate           string `json:"file_name_template"`
+	// a colon in a name made from a template is written as U+A789, which Windows takes, instead of
+	// being removed; not with SwitchSafeFileNames, which keeps ASCII only (#254)
+	KeepColons       bool   `json:"keep_colons,omitempty"`
+	FileNameTemplate string `json:"file_name_template"`
 	// the templates of the names of the files of base games, updates and DLC: an empty one
 	// takes FileNameTemplate (#253)
 	BaseFileNameTemplate   string `json:"base_file_name_template,omitempty"`

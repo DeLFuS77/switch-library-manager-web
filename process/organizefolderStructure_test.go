@@ -474,7 +474,7 @@ func TestApplyTemplate(t *testing.T) {
 		settings.TEMPLATE_VERSION:    "0",
 		settings.TEMPLATE_DLC_NAME:   "",
 	}
-	got := applyTemplate(data, true, "{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}][v{VERSION}]", 0)
+	got := applyTemplate(data, nameStyle{safe: true}, "{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}][v{VERSION}]", 0)
 	// unsafe characters (™ ’ ! :) are dropped and the empty "()" is removed
 	if got != "Pokémon Lets Go, Eevee [0100187003A36000][v0]" {
 		t.Fatalf("unexpected safe name %q", got)
@@ -482,7 +482,7 @@ func TestApplyTemplate(t *testing.T) {
 	if strings.ContainsAny(got, `/\?%*:;=|"<>`) || strings.Contains(got, "  ") {
 		t.Fatalf("name contains illegal characters: %q", got)
 	}
-	if got := applyTemplate(data, false, "{TITLE_NAME}", 2); !strings.HasSuffix(got, "(2)") {
+	if got := applyTemplate(data, nameStyle{}, "{TITLE_NAME}", 2); !strings.HasSuffix(got, "(2)") {
 		t.Fatalf("name try suffix missing: %q", got)
 	}
 }
@@ -504,7 +504,7 @@ func TestSafeNamesAfterDroppedKanji(t *testing.T) {
 			settings.TEMPLATE_TITLE_ID:   "010003900350d00f",
 			settings.TEMPLATE_VERSION:    "0",
 		}
-		if got := applyTemplate(data, true, template, 0); got != c.want {
+		if got := applyTemplate(data, nameStyle{safe: true}, template, 0); got != c.want {
 			t.Errorf("%s: %q, want %q", c.dlc, got, c.want)
 		}
 	}

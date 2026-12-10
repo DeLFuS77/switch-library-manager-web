@@ -1273,7 +1273,7 @@ func (o *libraryOrganizer) idFolder(templateData map[string]string, parent strin
 	if parent == "" {
 		parent = fallback
 	}
-	name := strings.TrimSpace(fittingTemplate(templateData, o.options.SwitchSafeFileNames, template, 0, maxNameBytes))
+	name := strings.TrimSpace(fittingTemplate(templateData, styleOf(o.options), template, 0, maxNameBytes))
 	return filepath.Join(parent, avoidReserved(strings.TrimRight(name, " .")))
 }
 
@@ -1789,7 +1789,7 @@ func getFolderName(options settings.OrganizeOptions, templateData map[string]str
 	if options.FoldersWithIds && !strings.Contains(template, "{"+settings.TEMPLATE_TITLE_ID+"}") {
 		template += " [{" + settings.TEMPLATE_TITLE_ID + "}]"
 	}
-	return fittingTemplate(templateData, options.SwitchSafeFileNames, template, 0, maxNameBytes)
+	return fittingTemplate(templateData, styleOf(options), template, 0, maxNameBytes)
 }
 
 func getFileName(options settings.OrganizeOptions, originalName string, templateData map[string]string, nameTry int) string {
@@ -1801,7 +1801,7 @@ func getFileName(options settings.OrganizeOptions, originalName string, template
 		return originalName
 	}
 	ext := path.Ext(originalName)
-	result := fittingTemplate(templateData, options.SwitchSafeFileNames, fileNameTemplate(options, templateData[settings.TEMPLATE_TYPE]), nameTry, maxNameBytes-len(ext))
+	result := fittingTemplate(templateData, styleOf(options), fileNameTemplate(options, templateData[settings.TEMPLATE_TYPE]), nameTry, maxNameBytes-len(ext))
 	return result + ext
 }
 
@@ -1841,8 +1841,8 @@ func hasTitleId(name string, id string) bool {
 // fittingTemplate is applyTemplate shortened to budget bytes: the names of the DLC and of
 // the game are cut, on a character boundary, never the title ID or the version that
 // identify the file.
-func fittingTemplate(templateData map[string]string, useSafeNames bool, template string, nameTry int, budget int) string {
-	result := applyTemplate(templateData, useSafeNames, template, nameTry)
+func fittingTemplate(templateData map[string]string, style nameStyle, template string, nameTry int, budget int) string {
+	result := applyTemplate(templateData, style, template, nameTry)
 	if NameBytes(result) <= budget {
 		return result
 	}
@@ -1865,7 +1865,7 @@ func fittingTemplate(templateData map[string]string, useSafeNames bool, template
 				cut = len(runes)
 			}
 			data[key] = strings.TrimSpace(string(runes[:len(runes)-cut]))
-			result = applyTemplate(data, useSafeNames, template, nameTry)
+			result = applyTemplate(data, style, template, nameTry)
 		}
 	}
 	return result
@@ -1913,7 +1913,27 @@ func fileTemplateData(templateData map[string]string, v *db.SwitchGameFiles, fil
 	}
 }
 
-func applyTemplate(templateData map[string]string, useSafeNames bool, template string, nameTry int) string {
+// nameStyle is how the names made from the templates are written: as the names for the Switch
+// (ASCII only), and with their colons kept as a sign Windows takes (#254).
+type nameStyle struct {
+	safe   bool
+	colons bool
+}
+
+func styleOf(options settings.OrganizeOptions) nameStyle {
+	return nameStyle{safe: options.SwitchSafeFileNames, colons: options.KeepColons}
+}
+
+// keepsColons tells whether the colons stay: the names for the Switch keep ASCII only.
+func (s nameStyle) keepsColons() bool {
+	return s.colons && !s.safe
+}
+
+// modifierColon is the colon of the names with KeepColons: U+A789, which looks like a colon and
+// which Windows takes in a name.
+const modifierColon = "\uA789"
+
+func applyTemplate(templateData map[string]string, style nameStyle, template string, nameTry int) string {
 	result := strings.ReplaceAll(template, "{"+settings.TEMPLATE_TITLE_NAME+"}", templateData[settings.TEMPLATE_TITLE_NAME])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_TITLE_ID+"}", strings.ToUpper(templateData[settings.TEMPLATE_TITLE_ID]))
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_VERSION+"}", templateData[settings.TEMPLATE_VERSION])
@@ -1931,6 +1951,10 @@ func applyTemplate(templateData map[string]string, useSafeNames bool, template s
 	dlcName = strings.TrimSpace(dlcName)
 	dlcName = strings.TrimPrefix(dlcName, "-")
 	dlcName = strings.TrimSpace(dlcName)
+	// "Game: Pack" is "Pack", not "꞉ Pack", when the colons stay
+	if style.keepsColons() {
+		dlcName = strings.TrimSpace(strings.TrimPrefix(dlcName, ":"))
+	}
 
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_DLC_NAME+"}", dlcName)
 	result = strings.ReplaceAll(result, "[]", "")
@@ -1943,8 +1967,10 @@ func applyTemplate(templateData map[string]string, useSafeNames bool, template s
 		result = result + "(" + strconv.Itoa(nameTry) + ")"
 	}
 
-	if useSafeNames {
+	if style.safe {
 		result = safeName(result)
+	} else if style.keepsColons() {
+		result = strings.ReplaceAll(result, ":", modifierColon)
 	}
 
 	result = whitespace.ReplaceAllString(result, " ")
