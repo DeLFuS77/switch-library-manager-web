@@ -984,6 +984,8 @@ type libraryOrganizer struct {
 	collections map[string][]string
 	// the ZIP files of mods of the library, by the key of their game (see moveMods)
 	mods map[string][]string
+	// the files a check found modified, by pathKey, for {MODIFIED}
+	modified map[string]bool
 }
 
 func newLibraryOrganizer(baseFolder string, roots []string, only []string, localDB *db.LocalSwitchFilesDB, titlesDB *db.SwitchTitlesDB,
@@ -998,6 +1000,12 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 		}
 	}
 	o.ops.chooseGroups(options.Groups)
+	if len(options.Modified) > 0 {
+		o.modified = map[string]bool{}
+		for _, path := range options.Modified {
+			o.modified[pathKey(path)] = true
+		}
+	}
 	if len(options.SetAside) > 0 {
 		o.ops.aside = map[string]bool{}
 		for _, path := range options.SetAside {
@@ -1168,6 +1176,8 @@ func titleTemplateData(title *db.SwitchTitle, v *db.SwitchGameFiles, titleName s
 
 	templateData[settings.TEMPLATE_TITLE_NAME] = titleName
 	templateData[settings.TEMPLATE_VERSION_TXT] = ""
+	// the folder of a game holds files of each kind: it is never marked
+	templateData[settings.TEMPLATE_MODIFIED] = ""
 
 	if title != nil {
 		templateData[settings.TEMPLATE_REGION] = title.Attributes.Region
@@ -1234,6 +1244,7 @@ func (o *libraryOrganizer) moveTitle(k string, title *db.SwitchTitle, v *db.Swit
 		templateData[settings.TEMPLATE_TYPE] = "BASE"
 		templateData[settings.TEMPLATE_DLC_NUMBER] = ""
 		fileTemplateData(templateData, v, v.File.ExtendedInfo)
+		templateData[settings.TEMPLATE_MODIFIED] = o.modifiedMark(v.File.ExtendedInfo)
 		from := filepath.Join(v.File.ExtendedInfo.BaseFolder, v.File.ExtendedInfo.FileName)
 		to := filepath.Join(o.targetFolder(destinationPath, v.File.ExtendedInfo, o.options.BaseFolder), getFileName(o.options, v.File.ExtendedInfo.FileName, templateData, 0))
 		if err := o.ops.move(from, to); err != nil {
@@ -1273,8 +1284,17 @@ func (o *libraryOrganizer) idFolder(templateData map[string]string, parent strin
 	if parent == "" {
 		parent = fallback
 	}
-	name := strings.TrimSpace(fittingTemplate(templateData, o.options.SwitchSafeFileNames, template, 0, maxNameBytes))
+	name := strings.TrimSpace(fittingTemplate(templateData, styleOf(o.options), template, 0, maxNameBytes))
 	return filepath.Join(parent, avoidReserved(strings.TrimRight(name, " .")))
+}
+
+// modifiedMark is {MODIFIED} of a file: "Modified" when its last check found it modified, else
+// nothing, also for a file never checked (#255).
+func (o *libraryOrganizer) modifiedMark(file db.ExtendedFileInfo) string {
+	if o.modified[pathKey(filepath.Join(file.BaseFolder, file.FileName))] {
+		return settings.TEMPLATE_MODIFIED_TEXT
+	}
+	return ""
 }
 
 // targetFolder is the destination folder of a file of the game, in its subfolder, in the folder of
@@ -1310,6 +1330,7 @@ func (o *libraryOrganizer) moveUpdates(v *db.SwitchGameFiles, templateData map[s
 		templateData[settings.TEMPLATE_TYPE] = "UPD"
 		templateData[settings.TEMPLATE_DLC_NUMBER] = ""
 		fileTemplateData(templateData, v, updateInfo.ExtendedInfo)
+		templateData[settings.TEMPLATE_MODIFIED] = o.modifiedMark(updateInfo.ExtendedInfo)
 		if updateInfo.Metadata != nil && updateInfo.Metadata.Ncap != nil {
 			templateData[settings.TEMPLATE_VERSION_TXT] = updateInfo.Metadata.Ncap.DisplayVersion
 		} else {
@@ -1350,6 +1371,7 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 		}
 		templateData[settings.TEMPLATE_TYPE] = "DLC"
 		fileTemplateData(templateData, v, dlc.ExtendedInfo)
+		templateData[settings.TEMPLATE_MODIFIED] = o.modifiedMark(dlc.ExtendedInfo)
 		templateData[settings.TEMPLATE_TITLE_ID] = id
 		templateData[settings.TEMPLATE_DLC_NAME] = getDlcName(title, dlc)
 		templateData[settings.TEMPLATE_DLC_NUMBER] = dlcNumber(id)
@@ -1620,6 +1642,13 @@ func sortedIntKeys[V any](m map[int]V) []int {
 	return keys
 }
 
+// Why the template of a kind of file is refused.
+const (
+	ERROR_BASE_TEMPLATE   = "base game file name template needs to contain {TITLE_NAME} or {TITLE_ID}"
+	ERROR_UPDATE_TEMPLATE = "update file name template needs to contain {TITLE_NAME} or {TITLE_ID}"
+	ERROR_DLC_TEMPLATE    = "DLC file name template needs to contain {TITLE_NAME} or {TITLE_ID}"
+)
+
 // ValidateOptions checks that the templates produce identifiable file and folder names.
 func ValidateOptions(options settings.OrganizeOptions) error {
 	if options.RenameFiles {
@@ -1629,6 +1658,17 @@ func ValidateOptions(options settings.OrganizeOptions) error {
 		if !strings.Contains(options.FileNameTemplate, settings.TEMPLATE_TITLE_NAME) &&
 			!strings.Contains(options.FileNameTemplate, settings.TEMPLATE_TITLE_ID) {
 			return errors.New("file name template needs to contain {TITLE_NAME} or {TITLE_ID}")
+		}
+		// the templates of each kind of file, when given
+		for _, kind := range []struct{ template, err string }{
+			{options.BaseFileNameTemplate, ERROR_BASE_TEMPLATE},
+			{options.UpdateFileNameTemplate, ERROR_UPDATE_TEMPLATE},
+			{options.DlcFileNameTemplate, ERROR_DLC_TEMPLATE},
+		} {
+			if kind.template != "" && !strings.Contains(kind.template, settings.TEMPLATE_TITLE_NAME) &&
+				!strings.Contains(kind.template, settings.TEMPLATE_TITLE_ID) {
+				return errors.New(kind.err)
+			}
 		}
 	}
 
@@ -1771,7 +1811,7 @@ func getFolderName(options settings.OrganizeOptions, templateData map[string]str
 	if options.FoldersWithIds && !strings.Contains(template, "{"+settings.TEMPLATE_TITLE_ID+"}") {
 		template += " [{" + settings.TEMPLATE_TITLE_ID + "}]"
 	}
-	return fittingTemplate(templateData, options.SwitchSafeFileNames, template, 0, maxNameBytes)
+	return fittingTemplate(templateData, styleOf(options), template, 0, maxNameBytes)
 }
 
 func getFileName(options settings.OrganizeOptions, originalName string, templateData map[string]string, nameTry int) string {
@@ -1783,8 +1823,26 @@ func getFileName(options settings.OrganizeOptions, originalName string, template
 		return originalName
 	}
 	ext := path.Ext(originalName)
-	result := fittingTemplate(templateData, options.SwitchSafeFileNames, options.FileNameTemplate, nameTry, maxNameBytes-len(ext))
+	result := fittingTemplate(templateData, styleOf(options), fileNameTemplate(options, templateData[settings.TEMPLATE_TYPE]), nameTry, maxNameBytes-len(ext))
 	return result + ext
+}
+
+// fileNameTemplate is the template of the names of the files of a kind (the TYPE of the
+// template: BASE, UPD or DLC): its own one when given, else the one of every file (#253).
+func fileNameTemplate(options settings.OrganizeOptions, kind string) string {
+	template := ""
+	switch kind {
+	case "BASE":
+		template = options.BaseFileNameTemplate
+	case "UPD":
+		template = options.UpdateFileNameTemplate
+	case "DLC":
+		template = options.DlcFileNameTemplate
+	}
+	if strings.TrimSpace(template) == "" {
+		return options.FileNameTemplate
+	}
+	return template
 }
 
 // dlcNumber is the number of a DLC among the ones of its game: its title ID is the one of the
@@ -1805,8 +1863,8 @@ func hasTitleId(name string, id string) bool {
 // fittingTemplate is applyTemplate shortened to budget bytes: the names of the DLC and of
 // the game are cut, on a character boundary, never the title ID or the version that
 // identify the file.
-func fittingTemplate(templateData map[string]string, useSafeNames bool, template string, nameTry int, budget int) string {
-	result := applyTemplate(templateData, useSafeNames, template, nameTry)
+func fittingTemplate(templateData map[string]string, style nameStyle, template string, nameTry int, budget int) string {
+	result := applyTemplate(templateData, style, template, nameTry)
 	if NameBytes(result) <= budget {
 		return result
 	}
@@ -1829,7 +1887,7 @@ func fittingTemplate(templateData map[string]string, useSafeNames bool, template
 				cut = len(runes)
 			}
 			data[key] = strings.TrimSpace(string(runes[:len(runes)-cut]))
-			result = applyTemplate(data, useSafeNames, template, nameTry)
+			result = applyTemplate(data, style, template, nameTry)
 		}
 	}
 	return result
@@ -1877,7 +1935,27 @@ func fileTemplateData(templateData map[string]string, v *db.SwitchGameFiles, fil
 	}
 }
 
-func applyTemplate(templateData map[string]string, useSafeNames bool, template string, nameTry int) string {
+// nameStyle is how the names made from the templates are written: as the names for the Switch
+// (ASCII only), and with their colons kept as a sign Windows takes (#254).
+type nameStyle struct {
+	safe   bool
+	colons bool
+}
+
+func styleOf(options settings.OrganizeOptions) nameStyle {
+	return nameStyle{safe: options.SwitchSafeFileNames, colons: options.KeepColons}
+}
+
+// keepsColons tells whether the colons stay: the names for the Switch keep ASCII only.
+func (s nameStyle) keepsColons() bool {
+	return s.colons && !s.safe
+}
+
+// modifierColon is the colon of the names with KeepColons: U+A789, which looks like a colon and
+// which Windows takes in a name.
+const modifierColon = "\uA789"
+
+func applyTemplate(templateData map[string]string, style nameStyle, template string, nameTry int) string {
 	result := strings.ReplaceAll(template, "{"+settings.TEMPLATE_TITLE_NAME+"}", templateData[settings.TEMPLATE_TITLE_NAME])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_TITLE_ID+"}", strings.ToUpper(templateData[settings.TEMPLATE_TITLE_ID]))
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_VERSION+"}", templateData[settings.TEMPLATE_VERSION])
@@ -1889,12 +1967,17 @@ func applyTemplate(templateData map[string]string, useSafeNames bool, template s
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_SIZE_GB+"}", templateData[settings.TEMPLATE_SIZE_GB])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_SIZE_MB+"}", templateData[settings.TEMPLATE_SIZE_MB])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_DLC_NUMBER+"}", templateData[settings.TEMPLATE_DLC_NUMBER])
+	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_MODIFIED+"}", templateData[settings.TEMPLATE_MODIFIED])
 
 	//remove title name from dlc name
 	dlcName := strings.Replace(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME], "", 1)
 	dlcName = strings.TrimSpace(dlcName)
 	dlcName = strings.TrimPrefix(dlcName, "-")
 	dlcName = strings.TrimSpace(dlcName)
+	// "Game: Pack" is "Pack", not "꞉ Pack", when the colons stay
+	if style.keepsColons() {
+		dlcName = strings.TrimSpace(strings.TrimPrefix(dlcName, ":"))
+	}
 
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_DLC_NAME+"}", dlcName)
 	result = strings.ReplaceAll(result, "[]", "")
@@ -1907,8 +1990,10 @@ func applyTemplate(templateData map[string]string, useSafeNames bool, template s
 		result = result + "(" + strconv.Itoa(nameTry) + ")"
 	}
 
-	if useSafeNames {
+	if style.safe {
 		result = safeName(result)
+	} else if style.keepsColons() {
+		result = strings.ReplaceAll(result, ":", modifierColon)
 	}
 
 	result = whitespace.ReplaceAllString(result, " ")

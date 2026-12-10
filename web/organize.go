@@ -62,7 +62,11 @@ type OrganizeForm struct {
 	FolderNameTemplate         string `in:"form=folder_name_template"`
 	RenameFiles                bool   `in:"form=rename_files"`
 	FileNameTemplate           string `in:"form=file_name_template"`
+	BaseFileNameTemplate       string `in:"form=base_file_name_template"`
+	UpdateFileNameTemplate     string `in:"form=update_file_name_template"`
+	DlcFileNameTemplate        string `in:"form=dlc_file_name_template"`
 	SwitchSafeFileNames        bool   `in:"form=switch_safe_file_names"`
+	KeepColons                 bool   `in:"form=keep_colons"`
 	KeepNamesWithId            bool   `in:"form=keep_names_with_id"`
 	DlcFolder                  string `in:"form=dlc_folder"`
 	UpdatesFolder              string `in:"form=updates_folder"`
@@ -127,7 +131,14 @@ func (f *OrganizeForm) toOptions(current settings.OrganizeOptions) settings.Orga
 	current.FolderNameTemplate = strings.TrimSpace(f.FolderNameTemplate)
 	current.RenameFiles = f.RenameFiles
 	current.FileNameTemplate = strings.TrimSpace(f.FileNameTemplate)
+	current.BaseFileNameTemplate = strings.TrimSpace(f.BaseFileNameTemplate)
+	current.UpdateFileNameTemplate = strings.TrimSpace(f.UpdateFileNameTemplate)
+	current.DlcFileNameTemplate = strings.TrimSpace(f.DlcFileNameTemplate)
 	current.SwitchSafeFileNames = f.SwitchSafeFileNames
+	// with the names for the Switch the switch is off and not sent: the choice stays for later
+	if !f.SwitchSafeFileNames {
+		current.KeepColons = f.KeepColons
+	}
 	current.KeepNamesWithId = f.KeepNamesWithId
 	current.DlcFolder = strings.TrimSpace(f.DlcFolder)
 	current.UpdatesFolder = strings.TrimSpace(f.UpdatesFolder)
@@ -277,6 +288,12 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 	options := settingsObj.OrganizeOptions
 	options.ExcludeFolders = settingsObj.ExcludeFolders
 	options.Groups = groups
+	// the files the last check found modified, for {MODIFIED} (#255)
+	if options.UsesModified() {
+		for path := range web.verifications().unsigned() {
+			options.Modified = append(options.Modified, path)
+		}
+	}
 	// the files that failed a check stay where they are when the run does not set them aside:
 	// they are never organized with the others
 	setAside := func(only []string) []process.Operation {
@@ -533,8 +550,17 @@ func (web *Web) HandleOrganize() {
 		options := form.toOptions(settings.ReadSettings(web.dataFolder).OrganizeOptions)
 		if err := process.ValidateOptions(options); err != nil {
 			field := "file_name_template"
-			if strings.Contains(err.Error(), "folder") {
-				field = "folder_name_template"
+			switch err.Error() {
+			case process.ERROR_BASE_TEMPLATE:
+				field = "base_file_name_template"
+			case process.ERROR_UPDATE_TEMPLATE:
+				field = "update_file_name_template"
+			case process.ERROR_DLC_TEMPLATE:
+				field = "dlc_file_name_template"
+			default:
+				if strings.Contains(err.Error(), "folder") {
+					field = "folder_name_template"
+				}
 			}
 			errorResponse.FieldErrors = append(errorResponse.FieldErrors, FieldError{Field: field, Message: i18n.Translate(lang, err.Error())})
 		}

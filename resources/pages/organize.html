@@ -241,16 +241,37 @@
 									<input type="text" class="form-control font-monospace" id="file_name_template" name="file_name_template" value="{{$o.FileNameTemplate}}">
 								</div>
 								<div class="form-text mb-3 help-keep">
-									{{t "Available:"}} <code>{{t "{TITLE_NAME}"}}</code> <code>{{t "{TITLE_ID}"}}</code> <code>{{t "{VERSION}"}}</code> <code>{{t "{VERSION_TXT}"}}</code> <code>{{t "{REGION}"}}</code> <code>{{t "{TYPE}"}}</code> <code>{{t "{DLC_NAME}"}}</code> <code>{PACKAGE_CONTENTS}</code> <code>{SIZE_GB}</code> <code>{SIZE_MB}</code><br>{{t "{DLC_NUMBER}: the number of a DLC (1, 2...), for names like [DLC 1]"}}<br>{{t "{LANGUAGE}: the languages of the game as No-Intro writes them (En,Ja,Fr)"}}
+									{{t "Available:"}} <code>{{t "{TITLE_NAME}"}}</code> <code>{{t "{TITLE_ID}"}}</code> <code>{{t "{VERSION}"}}</code> <code>{{t "{VERSION_TXT}"}}</code> <code>{{t "{REGION}"}}</code> <code>{{t "{TYPE}"}}</code> <code>{{t "{DLC_NAME}"}}</code> <code>{PACKAGE_CONTENTS}</code> <code>{SIZE_GB}</code> <code>{SIZE_MB}</code><br>{{t "{DLC_NUMBER}: the number of a DLC (1, 2...), for names like [DLC 1]"}}<br>{{t "{LANGUAGE}: the languages of the game as No-Intro writes them (En,Ja,Fr)"}}<br>{{t "{MODIFIED}: Modified when the last check found files in it not signed by Nintendo, else nothing, so [{MODIFIED}] shows only then"}}
 								</div>
+								<details class="mb-3 kind-templates"{{if or $o.BaseFileNameTemplate $o.UpdateFileNameTemplate $o.DlcFileNameTemplate}} open{{end}}>
+									<summary class="small">{{t "A template for each kind of file"}}</summary>
+									<div class="form-text mt-2 mb-2" id="kind_templates_help">{{t "Empty: the file name template is used."}}</div>
+									<div class="mb-2">
+										<label for="base_file_name_template" class="form-label small mb-1">{{t "Base games"}}</label>
+										<input type="text" class="form-control form-control-sm font-monospace" id="base_file_name_template" name="base_file_name_template" value="{{$o.BaseFileNameTemplate}}" placeholder="{{t "optional, e.g. %v" "{TITLE_NAME} [{TITLE_ID}][v{VERSION}]"}}" aria-describedby="kind_templates_help">
+									</div>
+									<div class="mb-2">
+										<label for="update_file_name_template" class="form-label small mb-1">{{t "Updates"}}</label>
+										<input type="text" class="form-control form-control-sm font-monospace" id="update_file_name_template" name="update_file_name_template" value="{{$o.UpdateFileNameTemplate}}" placeholder="{{t "optional, e.g. %v" "{TITLE_NAME} [UPD][{TITLE_ID}][v{VERSION}]"}}" aria-describedby="kind_templates_help">
+									</div>
+									<div>
+										<label for="dlc_file_name_template" class="form-label small mb-1">{{t "DLC"}}</label>
+										<input type="text" class="form-control form-control-sm font-monospace" id="dlc_file_name_template" name="dlc_file_name_template" value="{{$o.DlcFileNameTemplate}}" placeholder="{{t "optional, e.g. %v" "{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}]"}}" aria-describedby="kind_templates_help">
+									</div>
+								</details>
 								<div class="form-check form-switch mb-2">
 									<input class="form-check-input" type="checkbox" role="switch" id="keep_names_with_id" name="keep_names_with_id" value="true" aria-describedby="keep_names_with_id_help"{{if $o.KeepNamesWithId}} checked{{end}}>
 									<label class="form-check-label" for="keep_names_with_id">{{t "Keep the names that already have their title ID"}}</label>
 									<div class="form-text" id="keep_names_with_id_help">{{t "A file whose name has its title ID in brackets, like [0100ABCD12345000], is only moved: the name you gave it stays."}}</div>
 								</div>
-								<div class="form-check form-switch mb-3">
+								<div class="form-check form-switch mb-2">
 									<input class="form-check-input" type="checkbox" role="switch" id="switch_safe_file_names" name="switch_safe_file_names" value="true"{{if $o.SwitchSafeFileNames}} checked{{end}}>
 									<label class="form-check-label" for="switch_safe_file_names">{{t "Switch safe names (ASCII only)"}}</label>
+								</div>
+								<div class="form-check form-switch mb-3">
+									<input class="form-check-input" type="checkbox" role="switch" id="keep_colons" name="keep_colons" value="true" aria-describedby="keep_colons_help"{{if $o.KeepColons}} checked{{end}}{{if $o.SwitchSafeFileNames}} disabled{{end}}>
+									<label class="form-check-label" for="keep_colons">{{t "Keep the colons in the names"}}</label>
+									<div class="form-text" id="keep_colons_help">{{t "Windows does not take a colon in a name: it is written as ꞉, a sign that looks the same, instead of being removed (Game꞉ Subtitle). Not with the Switch safe names, which keep ASCII only."}}</div>
 								</div>
 								<h3 class="h6 fw-semibold mb-3 pt-3 border-top"><span class="bi bi-trash3 me-2 text-primary" aria-hidden="true"></span>{{t "Cleanup"}}</h3>
 								<div class="form-check form-switch mb-2">

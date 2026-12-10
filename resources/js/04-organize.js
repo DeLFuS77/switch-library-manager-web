@@ -227,6 +227,14 @@ function initOrganize() {
 			asideModified.disabled = !asideFailed.checked;
 		});
 	}
+	// the colons stay only in names that are not for the Switch, which keep ASCII only (#254)
+	const safeNames = document.getElementById('switch_safe_file_names');
+	const keepColons = document.getElementById('keep_colons');
+	if (safeNames && keepColons) {
+		safeNames.addEventListener('change', () => {
+			keepColons.disabled = safeNames.checked;
+		});
+	}
 	const result = document.getElementById('organizeResult');
 	if (!result) {
 		return;

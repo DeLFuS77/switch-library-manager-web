@@ -20,7 +20,7 @@ func TestFileTemplateData(t *testing.T) {
 	}
 	data := map[string]string{settings.TEMPLATE_TITLE_NAME: "Game", settings.TEMPLATE_TITLE_ID: "0100000000010000", settings.TEMPLATE_VERSION: "65536"}
 	fileTemplateData(data, game, pack)
-	if got := applyTemplate(data, false, "{TITLE_NAME} [{TITLE_ID}][v{VERSION}] ({PACKAGE_CONTENTS}) {SIZE_GB} {SIZE_MB}", 0); got != "Game [0100000000010000][v65536] (1G+1U+2D) 2.7GB 2650MB" {
+	if got := applyTemplate(data, nameStyle{}, "{TITLE_NAME} [{TITLE_ID}][v{VERSION}] ({PACKAGE_CONTENTS}) {SIZE_GB} {SIZE_MB}", 0); got != "Game [0100000000010000][v65536] (1G+1U+2D) 2.7GB 2650MB" {
 		t.Fatal(got)
 	}
 	fileTemplateData(data, game, update)
@@ -60,12 +60,12 @@ func TestLanguageField(t *testing.T) {
 	title := &db.SwitchTitle{Attributes: db.TitleAttributes{Id: "0100000000010000", Region: "US", Languages: []string{"de", "en"}}}
 	game := &db.SwitchGameFiles{File: db.SwitchFileInfo{ExtendedInfo: db.ExtendedFileInfo{FileName: "Game.nsp"}}}
 	data := titleTemplateData(title, game, "Game")
-	if got := applyTemplate(data, false, "{TITLE_NAME} ({REGION}) ({LANGUAGE})", 0); got != "Game (US) (En,De)" {
+	if got := applyTemplate(data, nameStyle{}, "{TITLE_NAME} ({REGION}) ({LANGUAGE})", 0); got != "Game (US) (En,De)" {
 		t.Errorf("from the database: %q", got)
 	}
 	game.File.Metadata = &switchfs.ContentMetaAttributes{Ncap: &switchfs.Nacp{SupportedLanguageFlag: 1<<0 | 1<<2}}
 	data = titleTemplateData(title, game, "Game")
-	if got := applyTemplate(data, false, "{TITLE_NAME} ({LANGUAGE})", 0); got != "Game (En,Ja)" {
+	if got := applyTemplate(data, nameStyle{}, "{TITLE_NAME} ({LANGUAGE})", 0); got != "Game (En,Ja)" {
 		t.Errorf("from the file: %q", got)
 	}
 }

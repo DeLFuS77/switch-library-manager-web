@@ -235,6 +235,7 @@ func (s *verifyStore) follow(operations []process.Operation) {
 		switch op.Kind {
 		case process.OP_MOVE:
 			changed = s.carry(op.From, op.To, true) || changed
+			changed = s.carrySignatures(op.From, op.To) || changed
 		case process.OP_DELETE:
 			s.mutex.Lock()
 			if _, ok := s.records[op.From]; ok {
@@ -277,6 +278,28 @@ func (s *verifyStore) carry(from string, to string, moved bool) bool {
 	record.Size, record.ModTime = info.Size(), info.ModTime().UnixNano()
 	s.records[to] = record
 	s.version.Add(1)
+	return true
+}
+
+// carrySignatures gives the file moved from one path to another the result of the check of its
+// signatures, when it is still valid for the file: a file renamed, by {MODIFIED} too, stays
+// known as modified (#255).
+func (s *verifyStore) carrySignatures(from string, to string) bool {
+	info, err := os.Stat(to)
+	if err != nil || info.IsDir() {
+		return false
+	}
+	s.mutex.Lock()
+	defer s.mutex.Unlock()
+	record, ok := s.signatures[from]
+	if !ok {
+		return false
+	}
+	delete(s.signatures, from)
+	s.version.Add(1)
+	if record.Size == info.Size() && record.ModTime == info.ModTime().UnixNano() {
+		s.signatures[to] = record
+	}
 	return true
 }
 

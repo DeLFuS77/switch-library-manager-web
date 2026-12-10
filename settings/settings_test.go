@@ -222,6 +222,26 @@ func TestMissingOrganizeTemplatesGetDefaults(t *testing.T) {
 	}
 }
 
+// The templates of each kind of file are empty in older settings files, which keeps the template
+// of every file for all of them, and are kept when saved (#253).
+func TestTemplatesOfEachKindAreKept(t *testing.T) {
+	isolateSettings(t)
+	dir := t.TempDir()
+	writeFile(t, filepath.Join(dir, SETTINGS_FILENAME), `{"organize_options": {"rename_files": true, "file_name_template": "{TITLE_NAME} [{TITLE_ID}]"}}`)
+	s := ReadSettings(dir)
+	if o := s.OrganizeOptions; o.BaseFileNameTemplate != "" || o.UpdateFileNameTemplate != "" || o.DlcFileNameTemplate != "" || o.FileNameTemplate != "{TITLE_NAME} [{TITLE_ID}]" {
+		t.Fatalf("an older file: %+v", o)
+	}
+	s.OrganizeOptions.DlcFileNameTemplate = "{TITLE_NAME} - {DLC_NAME} [{TITLE_ID}]"
+	if err := TrySaveSettings(s, dir); err != nil {
+		t.Fatal(err)
+	}
+	isolateSettings(t)
+	if got := ReadSettings(dir).OrganizeOptions; got.DlcFileNameTemplate != "{TITLE_NAME} - {DLC_NAME} [{TITLE_ID}]" || got.BaseFileNameTemplate != "" {
+		t.Fatalf("read again: %+v", got)
+	}
+}
+
 func TestNotificationDefaults(t *testing.T) {
 	isolateSettings(t)
 	dir := t.TempDir()
