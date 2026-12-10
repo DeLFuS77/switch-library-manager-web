@@ -28,6 +28,14 @@ const (
 )
 
 func openMetaNcaDataSection(reader io.ReaderAt, ncaOffset int64) (*fsHeader, []byte, error) {
+	return openNcaDataSection(reader, ncaOffset, nil)
+}
+
+// openNcaDataSection is openMetaNcaDataSection for an NCA that may have a rights ID, as the
+// control NCA of an update or of a game of the eShop: titleKeys are the encrypted title keys of
+// the tickets of its package by rights ID (readTickets), and its section is decrypted with its
+// title key (see ncaSectionKey). With nil, an NCA with a rights ID is refused.
+func openNcaDataSection(reader io.ReaderAt, ncaOffset int64, titleKeys map[string][]byte) (*fsHeader, []byte, error) {
 	//read the NCA headerBytes
 	encNcaHeader := make([]byte, 0xC00)
 	n, err := reader.ReadAt(encNcaHeader, ncaOffset)
@@ -55,7 +63,7 @@ func openMetaNcaDataSection(reader io.ReaderAt, ncaOffset int64) (*fsHeader, []b
 		return nil, nil, err
 	}
 
-	if ncaHeader.HasRightsId() {
+	if ncaHeader.HasRightsId() && titleKeys == nil {
 		//fail - need title keys
 		return nil, nil, errors.New("non standard encryption is not supported")
 	}
@@ -104,7 +112,15 @@ func openMetaNcaDataSection(reader io.ReaderAt, ncaOffset int64) (*fsHeader, []b
 	case 1:
 		decoded = encodedEntryContent
 	case 3:
-		decoded, err = decryptAesCtr(ncaHeader, fsHeader, entry.StartOffset, entry.Size, encodedEntryContent)
+		if ncaHeader.HasRightsId() {
+			var key []byte
+			if key, err = ncaSectionKey(keys, ncaHeader, titleKeys); err != nil {
+				return nil, nil, err
+			}
+			decoded, err = decryptSectionCtr(key, fsHeader, entry.StartOffset, entry.Size, encodedEntryContent)
+		} else {
+			decoded, err = decryptAesCtr(ncaHeader, fsHeader, entry.StartOffset, entry.Size, encodedEntryContent)
+		}
 		if err != nil {
 			return nil, nil, err
 		}
@@ -167,7 +183,12 @@ func decryptAesCtr(ncaHeader *ncaHeader, fsHeader *fsHeader, offset uint64, size
 	if len(decKey) != 16 {
 		return nil, errors.New("invalid key area key")
 	}
+	return decryptSectionCtr(decKey, fsHeader, offset, size, encoded)
+}
 
+// decryptSectionCtr decrypts size bytes of a section at offset in its NCA with AES-CTR and its
+// key, in place.
+func decryptSectionCtr(decKey []byte, fsHeader *fsHeader, offset uint64, size uint64, encoded []byte) ([]byte, error) {
 	// the upper half of the counter is the secure value and the generation, as the
 	// compression and the check of the hash trees read it
 	counter := make([]byte, 0x10)

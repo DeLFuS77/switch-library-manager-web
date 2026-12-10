@@ -40,6 +40,10 @@ type ContentMetaAttributes struct {
 	// set by the library when the NACP of a game or an update could not be read: the newest
 	// generation of the keys then, plus one (0 in data cached before it was noted)
 	NacpTriedKeys int `json:"nacp_tried_keys,omitempty"`
+	// noted with NacpTriedKeys: the NACP was looked for with the title key of the ticket of the
+	// package as well, which older versions did not (the control NCA of an update or of a game of
+	// the eShop is under it); false in data cached before
+	NacpTitleKeys bool `json:"nacp_title_keys,omitempty"`
 	// for a package of a NUP: the bytes of the file its data takes, the data it shares with the
 	// game counted with the game (see NupContainer.Metadata); 0 for any other file
 	StoredSize int64 `json:"stored_size,omitempty"`

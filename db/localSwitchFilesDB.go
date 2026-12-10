@@ -1432,10 +1432,12 @@ func hasPublisher(nacp *switchfs.Nacp) bool {
 
 // needsNacp tells cached data of a game or an update read without its NACP (its names and its
 // version) with keys of an older generation than the ones loaded, or cached before that was
-// noted: the keys may have lacked its generation, so it is read again, once per generation.
+// noted: the keys may have lacked its generation, so it is read again, once per generation. Data
+// read before the NACP was looked for with the title key of the ticket of the package is read
+// again, once.
 func needsNacp(metadata map[string]*switchfs.ContentMetaAttributes, generation int) bool {
 	for _, meta := range metadata {
-		if meta != nil && meta.Ncap == nil && (meta.Type == "BASE" || meta.Type == "UPD") && meta.NacpTriedKeys < generation+1 {
+		if meta != nil && meta.Ncap == nil && (meta.Type == "BASE" || meta.Type == "UPD") && (meta.NacpTriedKeys < generation+1 || !meta.NacpTitleKeys) {
 			return true
 		}
 	}
@@ -1509,6 +1511,7 @@ func noteNacpTried(metadata map[string]*switchfs.ContentMetaAttributes, generati
 	for _, meta := range metadata {
 		if meta != nil && meta.Ncap == nil && (meta.Type == "BASE" || meta.Type == "UPD") {
 			meta.NacpTriedKeys = generation + 1
+			meta.NacpTitleKeys = true
 		}
 	}
 }
