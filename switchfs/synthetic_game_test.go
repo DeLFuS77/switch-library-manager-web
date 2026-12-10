@@ -61,9 +61,8 @@ func TestSyntheticGameVerifies(t *testing.T) {
 }
 
 // The game and its update read as the library reads them: the CNMT of each (title ID, version,
-// kind, its contents) from its meta NCA, and the NACP of the game from its control NCA, decrypted
-// with the keys of the test. The NACP of the update, under a title key, is not read (see
-// TestSyntheticUpdateNacp).
+// kind, its contents) from its meta NCA, and the NACP from its control NCA, decrypted with the keys
+// of the test (the one of the update with the title key of its ticket).
 func TestSyntheticGameMetadata(t *testing.T) {
 	g := buildSynthetic(t)
 	for _, c := range []struct {
@@ -82,9 +81,6 @@ func TestSyntheticGameMetadata(t *testing.T) {
 			if !strings.EqualFold(id, fmt.Sprintf("%016x", c.title.TitleID)) || m.Version != int(c.title.Version) || m.Type != c.kind || len(m.Contents) != 2 {
 				t.Fatalf("%s: %s %+v", filepath.Base(c.title.Path), id, m)
 			}
-			if c.title == g.Update {
-				continue
-			}
 			if m.Ncap == nil || m.Ncap.DisplayVersion != c.display {
 				t.Fatalf("%s: the NACP %+v", filepath.Base(c.title.Path), m.Ncap)
 			}
@@ -100,20 +96,43 @@ func TestSyntheticGameMetadata(t *testing.T) {
 }
 
 // The NACP of a title whose control NCA is under a title key (a rights ID and a ticket, as the
-// updates and the games of the eShop are) is not read by ReadNspMetadata: openMetaNcaDataSection
-// refuses any NCA with a rights ID ("non standard encryption is not supported"), though the ticket
-// of the package holds the title key. Its name then comes only from the title database. Skipped
-// until the library reads it.
+// updates and the games of the eShop are) is read with the title key of the ticket of its package.
+// Without the ticket the title is still read, without its NACP.
 func TestSyntheticUpdateNacp(t *testing.T) {
-	t.Skip("ReadNspMetadata does not read the NACP of a control NCA with a rights ID (switchfs/nca.go openMetaNcaDataSection)")
 	g := buildSynthetic(t)
+	id := fmt.Sprintf("%016x", g.Update.TitleID)
 	metadata, err := switchfs.ReadNspMetadata(g.Update.Path)
 	if err != nil {
 		t.Fatal(err)
 	}
-	m := metadata[fmt.Sprintf("%016x", g.Update.TitleID)]
+	m := metadata[id]
 	if m == nil || m.Ncap == nil || m.Ncap.DisplayVersion != "1.1.0" {
 		t.Fatalf("the NACP of the update: %+v", m)
+	}
+	named := false
+	for _, name := range m.Ncap.TitleName {
+		named = named || name.Title == g.Update.Name
+	}
+	if !named {
+		t.Fatalf("the names of the update: %+v", m.Ncap.TitleName)
+	}
+	// the same update without its ticket
+	files := map[string][]byte{}
+	order := []string{}
+	for _, name := range g.Update.Order {
+		if !strings.HasSuffix(name, ".tik") && !strings.HasSuffix(name, ".cert") {
+			files[name] = g.Update.Files[name]
+			order = append(order, name)
+		}
+	}
+	path := filepath.Join(t.TempDir(), "no ticket.nsp")
+	testgame.WriteNsp(t, path, order, files)
+	metadata, err = switchfs.ReadNspMetadata(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m := metadata[id]; m == nil || m.Version != testgame.UpdateVersion || m.Type != "UPD" || len(m.Contents) != 2 || m.Ncap != nil {
+		t.Fatalf("the update without its ticket: %+v", m)
 	}
 }
 
@@ -206,6 +225,10 @@ func TestSyntheticNszBothWays(t *testing.T) {
 		}
 		if err := switchfs.VerifyCompressed(context.Background(), nsz, result.Hashes, nil); err != nil {
 			t.Fatal(err)
+		}
+		// its metadata read from the NSZ, its NACP too
+		if metadata, err := switchfs.ReadNspMetadata(nsz); err != nil || metadata[fmt.Sprintf("%016x", title.TitleID)] == nil || metadata[fmt.Sprintf("%016x", title.TitleID)].Ncap == nil {
+			t.Fatalf("%s: the metadata %v %+v", filepath.Base(nsz), err, metadata)
 		}
 		back := filepath.Join(folder, "back.nsp")
 		if err := switchfs.DecompressNsz(context.Background(), nsz, back, nil); err != nil {

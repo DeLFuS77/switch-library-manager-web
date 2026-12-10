@@ -86,7 +86,8 @@ func TestUnknownGamesAreReadAgainForTheirAttributes(t *testing.T) {
 }
 
 // A game or an update cached without its NACP is read again once with keys of a newer generation,
-// and once if it was cached before that was noted; DLC, which have none, are kept.
+// and once if it was cached before that was noted, or before it was looked for with the title key
+// of its ticket; DLC, which have none, are kept.
 func TestGamesWithoutNacpAreReadAgainWithNewerKeys(t *testing.T) {
 	game := map[string]*switchfs.ContentMetaAttributes{"0100000000020000": {TitleId: "0100000000020000", Type: "BASE"}}
 	if !needsNacp(game, 21) {
@@ -108,6 +109,15 @@ func TestGamesWithoutNacpAreReadAgainWithNewerKeys(t *testing.T) {
 	noteNacpTried(named, 21)
 	if named["0100000000030000"].NacpTriedKeys != 0 {
 		t.Fatal("a game with its NACP notes nothing")
+	}
+	// cached before the NACP was looked for with the title key of its ticket: read again, once
+	update["0100000000020800"].NacpTriedKeys = 22
+	if !needsNacp(update, 21) {
+		t.Fatal("an update read without the title keys of its tickets is read again")
+	}
+	noteNacpTried(update, 21)
+	if !update["0100000000020800"].NacpTitleKeys || needsNacp(update, 21) {
+		t.Fatalf("read again with the title keys: %+v", update["0100000000020800"])
 	}
 }
 
