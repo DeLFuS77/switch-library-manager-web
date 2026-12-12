@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 	"testing"
 
@@ -209,8 +210,9 @@ func TestMakePacksInBulk(t *testing.T) {
 	}
 }
 
-// A game card with several games is listed to split, one with a game and its update is not,
-// and each game of a card is named after itself.
+// A game card with several games is listed to split, and so is one with a game and its update
+// (#257), without a count of games; each game of a card is named after itself, and the update
+// of a card with one game goes into an NSP.
 func TestSplitCandidatesWithGameCards(t *testing.T) {
 	web := newTestWeb(t)
 	folder := t.TempDir()
@@ -232,8 +234,13 @@ func TestSplitCandidatesWithGameCards(t *testing.T) {
 	web.state.set(&db.SwitchTitlesDB{TitlesMap: known}, library)
 
 	candidates := web.splitCandidates()
-	if len(candidates) != 1 || candidates[0].Path != filepath.Join(folder, collection.FileName) || candidates[0].Titles != 4 || candidates[0].Games != 2 {
-		t.Fatalf("only the card with several games: %+v", candidates)
+	if len(candidates) != 2 || candidates[0].Path != filepath.Join(folder, collection.FileName) || candidates[0].Titles != 4 || candidates[0].Games != 2 ||
+		candidates[1].Path != filepath.Join(folder, single.FileName) || candidates[1].Titles != 2 || candidates[1].Games != 0 {
+		t.Fatalf("both cards: %+v", candidates)
+	}
+	update := switchfs.SplitPart{TitleId: "0100000000050800", Type: "UPD", Version: 65536}
+	if name := web.splitPartName(update, "Single"); name != "Single [0100000000050800][v65536].nsp" {
+		t.Fatalf("the update of a card with one game: %s", name)
 	}
 	part := switchfs.SplitPart{TitleId: "0100000000040000", Type: "BASE", Version: 65536, Cartridge: true, Compressed: true}
 	if name := web.splitPartName(part, "First"); name != "Second [0100000000040000][v65536].xcz" {
@@ -242,5 +249,36 @@ func TestSplitCandidatesWithGameCards(t *testing.T) {
 	part.Compressed = false
 	if name := web.splitPartName(part, "First"); !strings.HasSuffix(name, ".xci") {
 		t.Fatalf("an XCI: %s", name)
+	}
+}
+
+// Decompress lists the XCZ files with the NSZ ones (#257); Recompress keeps to the NSZ, as an
+// XCZ is always in blocks.
+func TestDecompressListsXcz(t *testing.T) {
+	web := newTestWeb(t)
+	folder := t.TempDir()
+	file := func(name string) *db.SwitchGameFiles {
+		return &db.SwitchGameFiles{BaseExist: true, File: db.SwitchFileInfo{ExtendedInfo: db.ExtendedFileInfo{FileName: name, BaseFolder: folder, Size: 100},
+			Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000060000"}}, Updates: map[int]db.SwitchFileInfo{}, Dlc: map[string]db.SwitchFileInfo{}}
+	}
+	library := &db.LocalSwitchFilesDB{TitlesMap: map[string]*db.SwitchGameFiles{
+		"0100000000060": file("Game [0100000000060000].nsz"),
+		"0100000000070": file("Card [0100000000070000].xcz"),
+		"0100000000080": file("Plain [0100000000080000].nsp"),
+	}, Skipped: map[db.ExtendedFileInfo]db.SkippedFile{}}
+	web.state.set(&db.SwitchTitlesDB{TitlesMap: map[string]*db.SwitchTitle{}}, library)
+	names := func(candidates []CompressCandidate) string {
+		list := []string{}
+		for _, candidate := range candidates {
+			list = append(list, filepath.Base(candidate.Path))
+		}
+		sort.Strings(list)
+		return strings.Join(list, ",")
+	}
+	if got := names(web.decompressCandidates()); got != "Card [0100000000070000].xcz,Game [0100000000060000].nsz" {
+		t.Fatalf("decompress: %s", got)
+	}
+	if got := names(web.nszCandidates()); got != "Game [0100000000060000].nsz" {
+		t.Fatalf("recompress: %s", got)
 	}
 }

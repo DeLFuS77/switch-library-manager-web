@@ -54,3 +54,29 @@ func TestTicketTitleKeys(t *testing.T) {
 		t.Fatalf("the title keys: %v %v", keys, err)
 	}
 }
+
+// A personalized ticket is told apart, unless a common ticket of the file covers the same
+// content; a common ticket alone is not personal.
+func TestPersonalTickets(t *testing.T) {
+	personalId := "0100000000010000000000000000000b"
+	coveredId := "0100000000010000000000000000000c"
+	personal := makeTicket(personalId)
+	personal[0x140+0x141] = 1
+	coveredPersonal := makeTicket(coveredId)
+	coveredPersonal[0x140+0x141] = 1
+	common := makeTicket(coveredId)
+	path := filepath.Join(t.TempDir(), "game.nsp")
+	names := []string{personalId + ".tik", coveredId + ".tik", "other.tik", "x.nca"}
+	if err := os.WriteFile(path, makePFS0(pfs0Magic, names, [][]byte{personal, coveredPersonal, common, make([]byte, 0x10)}), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ids, err := PersonalTickets(path)
+	if err != nil || len(ids) != 1 || ids[0] != personalId {
+		t.Fatalf("the personal tickets: %v %v", ids, err)
+	}
+	// the common tickets keep working as before: the personal one gives no title key
+	keys, err := TicketTitleKeys(path)
+	if err != nil || len(keys) != 1 || keys[coveredId] == "" {
+		t.Fatalf("the title keys: %v %v", keys, err)
+	}
+}

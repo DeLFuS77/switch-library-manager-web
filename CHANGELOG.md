@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.0.53
+
+### New
+
+- Issues lists the games that bring a personal ticket, made for the console they were dumped from: they may not start on another one
+- Decompress takes XCZ files too, and gives an XCI with the header of its game card. Thanks to @iManu900809 for the idea (#257)
+- Split takes a game card with one game and its update or DLC (a SuperXCI): the game stays an XCI or XCZ, and its update and DLC become NSP or NSZ files. Thanks to @iManu900809 for the idea (#257)
+
 ## 2.0.52
 
 ### New

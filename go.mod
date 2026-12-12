@@ -2,7 +2,7 @@ module github.com/dtrunk90/switch-library-manager-web
 
 go 1.26.0
 
-toolchain go1.27.4
+toolchain go1.27.5
 
 require (
 	github.com/DataDog/zstd v1.5.7
@@ -17,12 +17,12 @@ require (
 	github.com/magiconair/properties v1.8.1
 	go.etcd.io/bbolt v1.4.3
 	go.uber.org/zap v1.16.0
-	golang.org/x/crypto v0.58.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/image v0.45.0
-	golang.org/x/net v0.62.0
+	golang.org/x/net v0.64.0
 	golang.org/x/oauth2 v0.37.0
-	golang.org/x/sys v0.49.0
-	golang.org/x/text v0.43.0
+	golang.org/x/sys v0.50.0
+	golang.org/x/text v0.44.0
 	robpike.io/nihongo v0.0.0-20200511095354-a985f0929cfa
 )
 

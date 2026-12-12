@@ -545,6 +545,13 @@ func (web *Web) buildIssues() []Issue {
 		}
 	}
 
+	// games with a personalized ticket: they start only on the console they were dumped from
+	for path, rightsId := range web.personalTickets() {
+		if scanned[filepath.Clean(path)] {
+			issues = append(issues, Issue{File: path, Reason: "personal ticket (rights ID " + rightsId + "): it was made for the console the game was dumped from, and the game may not start on another one"})
+		}
+	}
+
 	// files a verification found damaged, while they did not change
 	damaged := web.verifications().damaged()
 	for path, reason := range damaged {
@@ -576,7 +583,7 @@ func issueIcon(reason string) string {
 	switch {
 	case strings.HasPrefix(reason, "duplicate"):
 		return "bi-files text-info"
-	case strings.HasPrefix(reason, "no title key"):
+	case strings.HasPrefix(reason, "no title key"), strings.HasPrefix(reason, "personal ticket"):
 		return "bi-key text-warning"
 	case strings.HasPrefix(reason, "old "):
 		return "bi-clock-history text-warning"

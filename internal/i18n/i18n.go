@@ -289,6 +289,7 @@ var issuePatterns = []struct {
 	{regexp.MustCompile(`^damaged file: (.*)$`), "damaged file: %v"},
 	{regexp.MustCompile(`^not signed by Nintendo: (.*)$`), "not signed by Nintendo: %v"},
 	{regexp.MustCompile(`^no title key \(rights ID (\w+)\): the file has no ticket and title\.keys does not list it$`), "no title key (rights ID %v): the file has no ticket and title.keys does not list it"},
+	{regexp.MustCompile(`^personal ticket \(rights ID (\w+)\): it was made for the console the game was dumped from, and the game may not start on another one$`), "personal ticket (rights ID %v): it was made for the console the game was dumped from, and the game may not start on another one"},
 }
 
 // TranslateIssue translates an issue text created by the scanner.
