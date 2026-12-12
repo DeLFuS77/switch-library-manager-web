@@ -56,6 +56,22 @@ func MissingTitleKey(path string) (string, error) {
 	return "", nil
 }
 
+// PersonalTickets returns the rights IDs of the personalized tickets of an NSP or NSZ: tickets
+// made for the console the game was dumped from, with no common ticket for the same content.
+// Installed on another console, such a game does not start. It reads the tickets alone.
+func PersonalTickets(path string) ([]string, error) {
+	input, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer input.Close()
+	pkg, err := openGamePackage(input)
+	if err != nil {
+		return nil, err
+	}
+	return readPersonalTickets(input, pkg.files)
+}
+
 // TicketTitleKeys returns the title keys of the common tickets of an NSP or NSZ, by lower case
 // rights ID, as title.keys writes them: what another copy of the game without its ticket needs.
 func TicketTitleKeys(path string) (map[string]string, error) {

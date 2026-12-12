@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Issues lists the games that bring a personal ticket, made for the console they were dumped from: they may not start on another one
+
 ## 2.0.52
 
 ### New
