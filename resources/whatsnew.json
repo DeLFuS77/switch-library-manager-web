@@ -1,4 +1,61 @@
 {
+  "2.0.53": {
+    "en": [
+      "Issues lists the games that bring a personal ticket: they may not start on another console.",
+      "Decompress takes XCZ files too, and gives an XCI.",
+      "Split takes a game card with one game and its update or DLC: the game stays an XCI or XCZ."
+    ],
+    "es": [
+      "Problemas avisa de los juegos que traen un ticket personal: pueden no arrancar en otra consola.",
+      "Descomprimir acepta también archivos XCZ y da un XCI.",
+      "Separar acepta un cartucho con un juego y su actualización o DLC: el juego sigue siendo un XCI o XCZ."
+    ],
+    "de": [
+      "Probleme zeigt die Spiele mit einem persönlichen Ticket: Sie starten auf einer anderen Konsole vielleicht nicht.",
+      "Entpacken nimmt auch XCZ-Dateien und macht daraus eine XCI.",
+      "Aufteilen nimmt eine Spielkarte mit einem Spiel und seinem Update oder DLC: Das Spiel bleibt eine XCI oder XCZ."
+    ],
+    "fr": [
+      "Problèmes signale les jeux qui ont un ticket personnel : ils peuvent ne pas démarrer sur une autre console.",
+      "Décompresser accepte aussi les fichiers XCZ et donne un XCI.",
+      "Séparer accepte une cartouche avec un jeu et sa mise à jour ou ses DLC : le jeu reste un XCI ou XCZ."
+    ],
+    "it": [
+      "Problemi segnala i giochi con un ticket personale: potrebbero non avviarsi su un'altra console.",
+      "Decomprimi accetta anche i file XCZ e restituisce un XCI.",
+      "Dividi accetta una cartuccia con un gioco e il suo aggiornamento o DLC: il gioco resta un XCI o XCZ."
+    ],
+    "pt": [
+      "Problemas avisa dos jogos que trazem um ticket pessoal: eles podem não iniciar em outro console.",
+      "Descompactar aceita também arquivos XCZ e gera um XCI.",
+      "Separar aceita um cartucho com um jogo e sua atualização ou DLC: o jogo continua um XCI ou XCZ."
+    ],
+    "nl": [
+      "Problemen toont de games met een persoonlijk ticket: ze starten misschien niet op een andere console.",
+      "Uitpakken neemt ook XCZ-bestanden en maakt er een XCI van.",
+      "Splitsen neemt een gamekaart met één game en zijn update of DLC: de game blijft een XCI of XCZ."
+    ],
+    "ru": [
+      "«Проблемы» показывает игры с персональным тикетом: они могут не запуститься на другой консоли.",
+      "Распаковка принимает и файлы XCZ и даёт XCI.",
+      "Разделение принимает картридж с одной игрой и её обновлением или DLC: игра остаётся XCI или XCZ."
+    ],
+    "ja": [
+      "問題に、個人チケット付きのゲームが表示されます。別の本体では起動しないことがあります。",
+      "展開で XCZ ファイルも扱え、XCI になります。",
+      "分割で、1 本のゲームとその更新データや DLC が入ったゲームカードも分けられます。ゲームは XCI か XCZ のままです。"
+    ],
+    "ko": [
+      "문제에 개인 티켓이 있는 게임이 표시됩니다. 다른 본체에서는 실행되지 않을 수 있습니다.",
+      "압축 해제가 XCZ 파일도 받아 XCI로 만듭니다.",
+      "분할이 게임 하나와 업데이트나 DLC가 든 게임 카드도 나눕니다. 게임은 XCI나 XCZ로 남습니다."
+    ],
+    "zh": [
+      "“问题”会列出带个人票据的游戏：它们在另一台主机上可能无法启动。",
+      "解压缩也接受 XCZ 文件，并生成 XCI。",
+      "拆分也接受只有一个游戏及其更新或 DLC 的游戏卡：游戏仍是 XCI 或 XCZ。"
+    ]
+  },
   "2.0.52": {
     "en": [
       "Organize can name base games, updates and DLC with a template of their own.",
