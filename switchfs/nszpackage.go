@@ -1,12 +1,14 @@
 package switchfs
 
 import (
+	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 )
 
@@ -121,7 +123,9 @@ func newPackageWriter(output *os.File, input io.ReaderAt, pkg *gamePackage, name
 
 // xczWriter writes an XCZ like nsz does: the original gamecard header and the area up to
 // the root partition, then a root HFS0 whose secure partition holds the files. The other
-// partitions (update, normal, logo) are left empty: installers only use the secure one.
+// partitions (update, normal, logo) are left empty, before the secure one: installers only use
+// that one. The header then tells where the secure partition is, where the card ends and the
+// hash of the root header, and the HFS0 entries the hashes of their starts (#177).
 type xczWriter struct {
 	file   *os.File
 	input  io.ReaderAt
@@ -144,10 +148,10 @@ func (w *xczWriter) begin() error {
 	if err := w.root.begin(); err != nil {
 		return err
 	}
-	// partitions before the secure one stay empty
+	// the other partitions stay empty, all of them before the secure one: the card ends with it
 	for _, name := range w.pkg.partitions {
 		if name == "secure" {
-			break
+			continue
 		}
 		if err := w.emptyPartition(name); err != nil {
 			return err
@@ -200,15 +204,180 @@ func (w *xczWriter) finish() error {
 	if err := w.root.addFile("secure", w.start, end); err != nil {
 		return err
 	}
-	for _, name := range w.pkg.partitions[indexOf(w.pkg.partitions, "secure")+1:] {
-		if err := w.emptyPartition(name); err != nil {
-			return err
-		}
-	}
+	// the root lists its partitions in the order of the original card
+	w.root.order(w.pkg.partitions)
 	if err := w.root.finish(); err != nil {
 		return err
 	}
+	if err := sealCard(w.file, w.pkg.rootOffset, w.start); err != nil {
+		return err
+	}
 	return w.file.Sync()
+}
+
+// order puts the files of the HFS0 in the order of the names given; the others go last.
+func (w *hfs0Writer) order(names []string) {
+	type entry struct {
+		name        string
+		start, size int64
+	}
+	entries := make([]entry, len(w.names))
+	for i := range w.names {
+		entries[i] = entry{w.names[i], w.starts[i], w.sizes[i]}
+	}
+	sort.SliceStable(entries, func(i, j int) bool { return indexOf(names, entries[i].name) < indexOf(names, entries[j].name) })
+	for i, e := range entries {
+		w.names[i], w.starts[i], w.sizes[i] = e.name, e.start, e.size
+	}
+}
+
+// sealCard finishes a game card written whole: each HFS0 entry gets the hash of its start (the
+// header of a partition, the first sector of a file), and a card header ("HEAD") tells where
+// the secure partition starts, where the card ends, and the size and hash of the root header,
+// as the tools that check a card read them. The RSA signature of the header is not made again.
+func sealCard(file *os.File, rootOffset int64, secureStart int64) error {
+	end, err := file.Seek(0, io.SeekEnd)
+	if err != nil {
+		return err
+	}
+	// the file is written only: what it holds is read through another handle
+	reader, err := os.Open(file.Name())
+	if err != nil {
+		return err
+	}
+	defer reader.Close()
+	root, err := readHfs0Header(reader, rootOffset)
+	if err != nil {
+		return err
+	}
+	for i := 0; i < root.count; i++ {
+		start := root.dataStart + root.entryOffset(i)
+		size := root.entrySize(i)
+		if root.name(i) == "secure" {
+			partition, err := readHfs0Header(reader, start)
+			if err != nil {
+				return err
+			}
+			for j := 0; j < partition.count; j++ {
+				if err := partition.hashEntry(reader, j, partition.dataStart+partition.entryOffset(j), min(cardPage, partition.entrySize(j))); err != nil {
+					return err
+				}
+			}
+			if _, err := file.WriteAt(partition.raw, start); err != nil {
+				return err
+			}
+		}
+		partition, err := readHfs0Header(reader, start)
+		if err != nil {
+			return err
+		}
+		if err := root.hashEntry(reader, i, start, min(alignedCardPage(int64(len(partition.raw))), size)); err != nil {
+			return err
+		}
+	}
+	if _, err := file.WriteAt(root.raw, rootOffset); err != nil {
+		return err
+	}
+	header := make([]byte, cardPage)
+	if _, err := reader.ReadAt(header, 0); err != nil || string(header[0x100:0x104]) != "HEAD" {
+		return nil // not a card header: a card made from an NSP gets its own (fillCardHeader)
+	}
+	if err := setCardLayout(reader, header, rootOffset, secureStart, end); err != nil {
+		return err
+	}
+	_, err = file.WriteAt(header[0x100:], 0x100)
+	return err
+}
+
+// setCardLayout writes into a card header where the secure partition starts, where the card
+// ends, and the size (in whole pages) and hash of the root header at rootOffset.
+func setCardLayout(reader io.ReaderAt, header []byte, rootOffset int64, secureStart int64, end int64) error {
+	root, err := readHfs0Header(reader, rootOffset)
+	if err != nil {
+		return err
+	}
+	hashed := alignedCardPage(int64(len(root.raw)))
+	region := make([]byte, hashed)
+	if err := readAtFull(reader, region, rootOffset); err != nil {
+		return err
+	}
+	binary.LittleEndian.PutUint32(header[0x104:], uint32(secureStart/cardPage))
+	binary.LittleEndian.PutUint32(header[0x118:], uint32(end/cardPage-1))
+	binary.LittleEndian.PutUint64(header[0x130:], uint64(rootOffset))
+	binary.LittleEndian.PutUint64(header[0x138:], uint64(hashed))
+	hash := sha256.Sum256(region)
+	copy(header[0x140:], hash[:])
+	binary.LittleEndian.PutUint32(header[0x18C:], uint32(secureStart/cardPage))
+	return nil
+}
+
+func alignedCardPage(n int64) int64 {
+	return (n + cardPage - 1) &^ (cardPage - 1)
+}
+
+// hfs0Header is the header of an HFS0 as read, to be changed and written again.
+type hfs0Header struct {
+	raw       []byte
+	count     int
+	dataStart int64
+}
+
+func readHfs0Header(reader io.ReaderAt, offset int64) (*hfs0Header, error) {
+	head := make([]byte, 0x10)
+	if err := readAtFull(reader, head, offset); err != nil {
+		return nil, err
+	}
+	if string(head[:4]) != hfs0Magic {
+		return nil, errors.New("not an HFS0 partition")
+	}
+	count := int64(binary.LittleEndian.Uint32(head[4:8]))
+	table := int64(binary.LittleEndian.Uint32(head[8:12]))
+	if count > 0x1000 || table > 0x100000 {
+		return nil, errors.New("invalid HFS0 header")
+	}
+	raw := make([]byte, 0x10+hfs0EntrySize*count+table)
+	if err := readAtFull(reader, raw, offset); err != nil {
+		return nil, err
+	}
+	return &hfs0Header{raw: raw, count: int(count), dataStart: offset + int64(len(raw))}, nil
+}
+
+func (h *hfs0Header) entry(i int) []byte {
+	return h.raw[0x10+hfs0EntrySize*i : 0x10+hfs0EntrySize*(i+1)]
+}
+
+func (h *hfs0Header) entryOffset(i int) int64 {
+	return int64(binary.LittleEndian.Uint64(h.entry(i)[0:8]))
+}
+func (h *hfs0Header) entrySize(i int) int64 {
+	return int64(binary.LittleEndian.Uint64(h.entry(i)[8:16]))
+}
+
+func (h *hfs0Header) name(i int) string {
+	table := h.raw[0x10+hfs0EntrySize*h.count:]
+	at := int(binary.LittleEndian.Uint32(h.entry(i)[16:20]))
+	if at >= len(table) {
+		return ""
+	}
+	name := table[at:]
+	if end := strings.IndexByte(string(name), 0); end >= 0 {
+		name = name[:end]
+	}
+	return string(name)
+}
+
+// hashEntry writes into entry i the hash of size bytes from start, its hashed region.
+func (h *hfs0Header) hashEntry(reader io.ReaderAt, i int, start int64, size int64) error {
+	data := make([]byte, size)
+	if err := readAtFull(reader, data, start); err != nil {
+		return err
+	}
+	entry := h.entry(i)
+	binary.LittleEndian.PutUint32(entry[20:24], uint32(size))
+	binary.LittleEndian.PutUint64(entry[24:32], 0)
+	hash := sha256.Sum256(data)
+	copy(entry[32:64], hash[:])
+	return nil
 }
 
 // alignedEnd pads the file to a multiple of 0x200 and returns the end.

@@ -3,7 +3,6 @@ package switchfs
 import (
 	"bytes"
 	"context"
-	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -70,29 +69,15 @@ func fillCardHeader(file *os.File, secureStart int64) error {
 		return err
 	}
 	defer reader.Close()
-	head := make([]byte, 0x10)
-	if _, err := reader.ReadAt(head, cardRootOffset); err != nil {
-		return err
-	}
-	count := int64(binary.LittleEndian.Uint32(head[4:8]))
-	table := int64(binary.LittleEndian.Uint32(head[8:12]))
-	root := make([]byte, 0x10+hfs0EntrySize*count+table)
-	if _, err := reader.ReadAt(root, cardRootOffset); err != nil {
-		return err
-	}
 	header := make([]byte, cardPage)
 	copy(header[0x100:], "HEAD")
-	binary.LittleEndian.PutUint32(header[0x104:], uint32(secureStart/cardPage))
 	binary.LittleEndian.PutUint32(header[0x108:], 0xFFFFFFFF) // no backup area
 	header[0x10D] = cardRomSize(end)
-	binary.LittleEndian.PutUint32(header[0x118:], uint32(end/cardPage-1))
-	binary.LittleEndian.PutUint64(header[0x130:], cardRootOffset)
-	binary.LittleEndian.PutUint64(header[0x138:], uint64(len(root)))
-	hash := sha256.Sum256(root)
-	copy(header[0x140:], hash[:])
 	binary.LittleEndian.PutUint32(header[0x180:], 1) // secure mode
 	binary.LittleEndian.PutUint32(header[0x184:], 2) // title key of T1
-	binary.LittleEndian.PutUint32(header[0x18C:], uint32(secureStart/cardPage))
+	if err := setCardLayout(reader, header, cardRootOffset, secureStart, end); err != nil {
+		return err
+	}
 	_, err = file.WriteAt(header, 0)
 	return err
 }

@@ -625,7 +625,7 @@ func TestCompressXciToXcz(t *testing.T) {
 	}
 	original, _ := os.ReadFile(source)
 	converted, _ := os.ReadFile(target)
-	if !bytes.Equal(original[:0xF000], converted[:0xF000]) {
+	if !sameCardPrefix(original, converted) {
 		t.Fatal("the gamecard header must be kept")
 	}
 	if DecompressedPath(target) != strings.TrimSuffix(target, ".xcz")+".xci" {
@@ -643,7 +643,7 @@ func TestCompressXciToXcz(t *testing.T) {
 		t.Fatalf("XCZ to XCI: %+v %v", check, err)
 	}
 	back, _ := os.ReadFile(restored)
-	if !bytes.Equal(original[:0xF000], back[:0xF000]) {
+	if !sameCardPrefix(original, back) {
 		t.Fatal("the gamecard header must be kept")
 	}
 	if int64(len(back)) > size {
