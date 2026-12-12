@@ -441,9 +441,15 @@ func (web *Web) convertFile(ctx context.Context, path string, deleteOriginal boo
 	return nil
 }
 
-// decompressCandidates lists the NSZ files of the library, biggest first.
+// decompressCandidates lists the NSZ and XCZ files of the library, biggest first: an NSZ
+// becomes an NSP, an XCZ an XCI with the header of its game card (#257).
 func (web *Web) decompressCandidates() []CompressCandidate {
-	return web.derived("decompressCandidates", func() any { return web.libraryFiles(".nsz") }).([]CompressCandidate)
+	return web.derived("decompressCandidates", func() any { return web.libraryFiles(".nsz", ".xcz") }).([]CompressCandidate)
+}
+
+// nszCandidates lists the NSZ files of the library, biggest first.
+func (web *Web) nszCandidates() []CompressCandidate {
+	return web.derived("nszCandidates", func() any { return web.libraryFiles(".nsz") }).([]CompressCandidate)
 }
 
 // libraryFiles lists the files of the library with one of the extensions, each file

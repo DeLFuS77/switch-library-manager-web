@@ -46,7 +46,7 @@ func (web *Web) recompressCandidates(blocks bool) []CompressCandidate {
 		from = switchfs.StorageBlocks
 	}
 	candidates := []CompressCandidate{}
-	for _, candidate := range web.decompressCandidates() {
+	for _, candidate := range web.nszCandidates() {
 		if candidate.Storage == from {
 			candidates = append(candidates, candidate)
 		}

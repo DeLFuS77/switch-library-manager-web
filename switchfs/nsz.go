@@ -656,28 +656,62 @@ func readTickets(input io.ReaderAt, files []packedFile) (map[string][]byte, erro
 		if err := readAtFull(input, ticket, file.offset); err != nil {
 			return nil, err
 		}
-		if len(ticket) < 4 {
-			continue
-		}
-		// the signature type is little endian in Switch tickets
-		signatureSize := ticketSignatureSize(binary.LittleEndian.Uint32(ticket[0:4]))
-		if signatureSize == 0 {
-			signatureSize = ticketSignatureSize(binary.BigEndian.Uint32(ticket[0:4]))
-		}
-		if signatureSize == 0 {
-			continue
-		}
-		data := 4 + signatureSize
-		if len(ticket) < data+0x170 {
-			continue
-		}
-		if ticket[data+0x141] != 0 {
+		data, ok := ticketData(ticket)
+		if !ok || ticket[data+0x141] != 0 {
 			continue
 		}
 		rightsId := hex.EncodeToString(ticket[data+0x160 : data+0x170])
 		result[rightsId] = append([]byte(nil), ticket[data+0x40:data+0x50]...)
 	}
 	return result, nil
+}
+
+// readPersonalTickets returns the rights IDs of the personalized tickets of an NSP, the ones
+// no common ticket of the file covers too.
+func readPersonalTickets(input io.ReaderAt, files []packedFile) ([]string, error) {
+	common, err := readTickets(input, files)
+	if err != nil {
+		return nil, err
+	}
+	personal := []string{}
+	for _, file := range files {
+		if !strings.HasSuffix(strings.ToLower(file.name), ".tik") || file.size > 0x1000 || file.size < 0 || file.offset < 0 {
+			continue
+		}
+		ticket := make([]byte, file.size)
+		if err := readAtFull(input, ticket, file.offset); err != nil {
+			return nil, err
+		}
+		data, ok := ticketData(ticket)
+		// titlekey_type: 0 common, 1 personalized
+		if !ok || ticket[data+0x141] != 1 {
+			continue
+		}
+		rightsId := hex.EncodeToString(ticket[data+0x160 : data+0x170])
+		if _, covered := common[rightsId]; !covered {
+			personal = append(personal, rightsId)
+		}
+	}
+	sort.Strings(personal)
+	return personal, nil
+}
+
+// ticketData is where the data of a ticket starts, after its signature, when the ticket is
+// long enough to hold it.
+func ticketData(ticket []byte) (int, bool) {
+	if len(ticket) < 4 {
+		return 0, false
+	}
+	// the signature type is little endian in Switch tickets
+	signatureSize := ticketSignatureSize(binary.LittleEndian.Uint32(ticket[0:4]))
+	if signatureSize == 0 {
+		signatureSize = ticketSignatureSize(binary.BigEndian.Uint32(ticket[0:4]))
+	}
+	if signatureSize == 0 {
+		return 0, false
+	}
+	data := 4 + signatureSize
+	return data, len(ticket) >= data+0x170
 }
 
 // ticketSignatureSize is the size of the signature and its padding, or 0 if unknown.

@@ -305,15 +305,70 @@ func TestSplitCartridgeByGame(t *testing.T) {
 		if len(got) != count {
 			t.Fatalf("part %d holds its game only: %d files, want %d", i, len(got), count)
 		}
-		// one game: nothing more to split
-		if _, err := PlanSplit(target); !errors.Is(err, ErrSingleTitle) {
-			t.Fatalf("part %d split again: %v", i, err)
+		// one game with its update or DLC: it splits again, by title (#257)
+		if again, err := PlanSplit(target); err != nil || len(again.Parts) != 2 {
+			t.Fatalf("part %d split again: %+v %v", i, again, err)
 		}
 	}
-	// a card with one game and its update is not split
-	single := filepath.Join(folder, "Game.xci")
-	writeCard(t, single, []string{gameA, updateA})
-	if _, err := PlanSplit(single); !errors.Is(err, ErrSingleTitle) {
-		t.Fatalf("one game: %v", err)
+	// a card with one game alone has nothing to split
+	alone := filepath.Join(folder, "Alone.xci")
+	writeCard(t, alone, []string{gameB})
+	if _, err := PlanSplit(alone); !errors.Is(err, ErrSingleTitle) {
+		t.Fatalf("one title: %v", err)
+	}
+}
+
+// A game card with one game, its update and a DLC (a SuperXCI) splits by title (#257): the game
+// stays a game card with the header of the original, the update and the DLC become NSP files
+// with their files as they were.
+func TestSplitSuperXciByTitle(t *testing.T) {
+	folder := t.TempDir()
+	one, two, three := [16]byte{0xc1}, [16]byte{0xc2}, [16]byte{0xc3}
+	game := syntheticTitle(t, folder, 0x0100000000030000, ContentMetaType_Application, 0, map[[16]byte][]byte{one: []byte("the game")}, map[[16]byte]byte{one: 1}, ".nsp")
+	update := syntheticTitle(t, folder, 0x0100000000030800, ContentMetaType_Patch, 131072, map[[16]byte][]byte{two: []byte("its update")}, map[[16]byte]byte{two: 1}, ".nsp")
+	dlc := syntheticTitle(t, folder, 0x0100000000031001, ContentMetaType_AddOnContent, 0, map[[16]byte][]byte{three: []byte("its DLC")}, map[[16]byte]byte{three: 2}, ".nsp")
+	card := filepath.Join(folder, "Super.xci")
+	writeCard(t, card, []string{dlc, game, update})
+
+	plan, err := PlanSplit(card)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(plan.Parts) != 3 || !plan.Complete() {
+		t.Fatalf("three titles: %+v", plan)
+	}
+	cardBytes, _ := os.ReadFile(card)
+	sources := map[string]string{"BASE": game, "UPD": update, "DLC": dlc}
+	for i, part := range plan.Parts {
+		if (part.Type == "BASE") != part.Cartridge || part.Titles != 1 {
+			t.Fatalf("part %d: %+v", i, part)
+		}
+		target := filepath.Join(folder, "part"+strconv.Itoa(i)+".nsp")
+		if part.Cartridge {
+			target = filepath.Join(folder, "part"+strconv.Itoa(i)+".xci")
+		}
+		if err := WriteSplitPart(context.Background(), card, part, target, nil); err != nil {
+			t.Fatal(err)
+		}
+		if info, _ := os.Stat(target); info.Size() != part.Size {
+			t.Fatalf("part %d: size %d, planned %d", i, info.Size(), part.Size)
+		}
+		written, _ := os.ReadFile(target)
+		if part.Cartridge && !bytes.Equal(written[:0xF000], cardBytes[:0xF000]) {
+			t.Fatal("the game keeps the header of the card")
+		}
+		if !part.Cartridge && string(written[:4]) != pfs0Magic {
+			t.Fatalf("part %d is an NSP", i)
+		}
+		names, data := entriesOf(t, sources[part.Type])
+		_, got := entriesOf(t, target)
+		if len(got) != len(names) {
+			t.Fatalf("part %d: %d files, want %d", i, len(got), len(names))
+		}
+		for _, name := range names {
+			if !bytes.Equal(got[name], data[name]) {
+				t.Fatalf("part %d: %s differs", i, name)
+			}
+		}
 	}
 }

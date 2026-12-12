@@ -24,6 +24,11 @@ type titleKeyCheck struct {
 	ModTime int64 `json:"modTime"`
 	// the rights ID whose title key is missing, or "" when the file has its keys
 	Missing string `json:"missing,omitempty"`
+	// the rights ID of a personalized ticket of the file, or "": the game starts only on the
+	// console it was dumped from
+	Personal string `json:"personal,omitempty"`
+	// 1 once the tickets were looked at for personalized ones too; 0 in older lists
+	Tickets int `json:"tickets,omitempty"`
 }
 
 type titleKeyStore struct {
@@ -93,18 +98,22 @@ func (web *Web) checkTitleKeys() {
 		if err != nil || info.IsDir() {
 			continue
 		}
-		if check, ok := store.current(file.Path, info); ok && check.Missing == "" {
+		if check, ok := store.current(file.Path, info); ok && check.Missing == "" && check.Tickets >= 1 {
 			continue
 		}
 		missing, err := switchfs.MissingTitleKey(file.Path)
 		if err != nil {
 			continue
 		}
+		personal := ""
+		if ids, err := switchfs.PersonalTickets(file.Path); err == nil && len(ids) > 0 {
+			personal = ids[0]
+		}
 		before, known := store.current(file.Path, info)
-		if !known || before.Missing != missing {
+		if !known || before.Missing != missing || before.Personal != personal {
 			changed = true
 		}
-		store.set(file.Path, titleKeyCheck{Size: info.Size(), ModTime: info.ModTime().UnixNano(), Missing: missing})
+		store.set(file.Path, titleKeyCheck{Size: info.Size(), ModTime: info.ModTime().UnixNano(), Missing: missing, Personal: personal, Tickets: 1})
 	}
 	// the files gone are forgotten, unless a scan started meanwhile: the library may be the
 	// part of it found so far
@@ -143,18 +152,31 @@ func (web *Web) noteMissingTitleKey(asked string) {
 		return
 	}
 	store := web.titleKeys()
-	store.set(path, titleKeyCheck{Size: info.Size(), ModTime: info.ModTime().UnixNano(), Missing: missing})
+	before, _ := store.current(path, info)
+	store.set(path, titleKeyCheck{Size: info.Size(), ModTime: info.ModTime().UnixNano(), Missing: missing, Personal: before.Personal, Tickets: before.Tickets})
 	store.save()
 }
 
 // missingTitleKeys are the files of the library without their title key, as they are now:
 // path → rights ID.
 func (web *Web) missingTitleKeys() map[string]string {
+	return web.ticketFacts(func(check titleKeyCheck) string { return check.Missing })
+}
+
+// personalTickets are the files of the library with a personalized ticket, as they are now:
+// path → rights ID.
+func (web *Web) personalTickets() map[string]string {
+	return web.ticketFacts(func(check titleKeyCheck) string { return check.Personal })
+}
+
+// ticketFacts gives, for the files that did not change since they were looked at, what fact
+// tells of them when it is not "".
+func (web *Web) ticketFacts(fact func(titleKeyCheck) string) map[string]string {
 	store := web.titleKeys()
 	store.mutex.Lock()
 	candidates := map[string]titleKeyCheck{}
 	for path, check := range store.files {
-		if check.Missing != "" {
+		if fact(check) != "" {
 			candidates[path] = check
 		}
 	}
@@ -162,7 +184,7 @@ func (web *Web) missingTitleKeys() map[string]string {
 	result := map[string]string{}
 	for path, check := range candidates {
 		if info, err := os.Stat(path); err == nil && info.Size() == check.Size && info.ModTime().UnixNano() == check.ModTime {
-			result[path] = check.Missing
+			result[path] = fact(check)
 		}
 	}
 	return result
