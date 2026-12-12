@@ -23,6 +23,10 @@ import (
 // are made for a game card, and an NSP of them would need them signed again to install.
 // Each part keeps the header of the original card and a secure partition with the files of
 // its game, as an XCZ written by this app does.
+//
+// A game card dump with one game and its update or DLC (a SuperXCI, or the usual card with an
+// update) splits by title (#257): the game stays an XCI (or XCZ) with the header of the card,
+// and each update and DLC becomes an NSP (or NSZ) of its files, as Convert writes them.
 
 // SplitPart is a title of a multi-title package and the files of the package it is made of.
 type SplitPart struct {
@@ -102,7 +106,7 @@ func PlanSplit(path string) (*SplitPlan, error) {
 }
 
 // byGame joins the titles of a game card into one part per game: the game, its updates and
-// its DLC. A card with one game is not split.
+// its DLC. A card with one game splits by title instead: see byTitle.
 func byGame(plan *SplitPlan, pkg *gamePackage) (*SplitPlan, error) {
 	games := map[string]*SplitPart{}
 	order := []string{}
@@ -129,7 +133,7 @@ func byGame(plan *SplitPlan, pkg *gamePackage) (*SplitPlan, error) {
 		joined.files = append(joined.files, part.files...)
 	}
 	if len(games) < 2 {
-		return nil, ErrSingleTitle
+		return byTitle(plan, pkg), nil
 	}
 	sort.Strings(order)
 	result := &SplitPlan{Unclaimed: plan.Unclaimed}
@@ -141,6 +145,24 @@ func byGame(plan *SplitPlan, pkg *gamePackage) (*SplitPlan, error) {
 		result.Parts = append(result.Parts, *part)
 	}
 	return result, nil
+}
+
+// byTitle splits a game card with one game: its game stays a game card, with the header of the
+// original card, and each update and DLC goes into an NSP (or NSZ) of its own. The plan holds
+// two titles at least.
+func byTitle(plan *SplitPlan, pkg *gamePackage) *SplitPlan {
+	result := &SplitPlan{Unclaimed: plan.Unclaimed}
+	for _, part := range plan.Parts {
+		if part.Type == "BASE" {
+			part.Cartridge = true
+			part.card = pkg
+			// in the order of the original card
+			sort.SliceStable(part.files, func(i, j int) bool { return part.files[i].offset < part.files[j].offset })
+			part.Size = cardSize(pkg, part.files)
+		}
+		result.Parts = append(result.Parts, part)
+	}
+	return result
 }
 
 // gameOf is the title ID of the game a title belongs to: an update is the ID of its game

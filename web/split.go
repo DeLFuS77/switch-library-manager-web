@@ -34,8 +34,8 @@ const (
 
 var errSplitExists = errors.New("a file with the name of a part already exists")
 
-// splitCandidates are the NSP and NSZ files of the library that hold several titles, and the
-// game card dumps (XCI, XCZ) that hold several games, as the scan found them, biggest first.
+// splitCandidates are the NSP, NSZ, XCI and XCZ files of the library that hold several titles,
+// as the scan found them, biggest first.
 func (web *Web) splitCandidates() []CompressCandidate {
 	return web.derived("splitCandidates", func() any {
 		switchDB, localDB := web.state.get()
@@ -83,12 +83,10 @@ func (web *Web) splitCandidates() []CompressCandidate {
 			if count < 2 {
 				continue
 			}
-			// a game card with one game and its update is the usual card: it splits by game
-			if isCardDump(path) && len(games[path]) < 2 {
-				continue
-			}
+			// a game card with several games splits by game; one with a single game, its update
+			// and DLC (a SuperXCI) splits by title: the game stays a card (#257)
 			candidate := CompressCandidate{Path: path, Name: web.gameName(switchDB, owner[path], path), Kind: "Base", Size: sizes[path], Titles: count}
-			if isCardDump(path) {
+			if isCardDump(path) && len(games[path]) > 1 {
 				candidate.Games = len(games[path])
 			}
 			candidates = append(candidates, candidate)
