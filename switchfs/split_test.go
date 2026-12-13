@@ -288,7 +288,7 @@ func TestSplitCartridgeByGame(t *testing.T) {
 			t.Fatalf("size %d, planned %d", info.Size(), part.Size)
 		}
 		written, _ := os.ReadFile(target)
-		if !bytes.Equal(written[:0xF000], cardBytes[:0xF000]) {
+		if !sameCardPrefix(written, cardBytes) {
 			t.Fatal("the header of the card is kept")
 		}
 		_, got := entriesOf(t, target)
@@ -354,7 +354,7 @@ func TestSplitSuperXciByTitle(t *testing.T) {
 			t.Fatalf("part %d: size %d, planned %d", i, info.Size(), part.Size)
 		}
 		written, _ := os.ReadFile(target)
-		if part.Cartridge && !bytes.Equal(written[:0xF000], cardBytes[:0xF000]) {
+		if part.Cartridge && !sameCardPrefix(written, cardBytes) {
 			t.Fatal("the game keeps the header of the card")
 		}
 		if !part.Cartridge && string(written[:4]) != pfs0Magic {
