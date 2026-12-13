@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Copying games to a FAT32 card splits the files of 4 GB or more into a folder of parts, as DBI, Tinfoil and NXDock read them
+
 ## 2.0.54
 
 ### Fixes
