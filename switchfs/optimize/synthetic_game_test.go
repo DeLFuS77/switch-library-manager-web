@@ -14,11 +14,13 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/dtrunk90/switch-library-manager-web/settings"
-	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs/internal/testgame"
+	"github.com/dtrunk90/switch-library-manager-web/switchfs/internal/testkit"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs/nup"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs/optimize/native"
+
+	"github.com/dtrunk90/switch-library-manager-web/settings"
+	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
 
 // The tests below use the synthetic game of testgame: a game and its update encrypted with keys
@@ -28,6 +30,7 @@ import (
 
 func syntheticGame(t *testing.T) *testgame.Game {
 	t.Helper()
+	testkit.Isolate(t)
 	g := testgame.Build(t, t.TempDir())
 	if err := settings.UseSwitchKeys(g.Keys.Write(t, t.TempDir())); err != nil {
 		t.Fatal(err)

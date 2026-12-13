@@ -44,3 +44,13 @@ func (g *NupGame) Close() {}
 func OpenNupGame(ctx context.Context, files []string, work string, progress func(string, int64, int64)) (*NupGame, error) {
 	return nil, ErrNotBuilt
 }
+
+// Rebuild tells this build cannot rebuild a package.
+func Rebuild(ctx context.Context, file string, target string, o Options) (RebuildResult, error) {
+	return RebuildResult{}, ErrNotBuilt
+}
+
+// CheckRebuilt tells this build cannot check a rebuilt NSP.
+func CheckRebuilt(ctx context.Context, path string, progress func(string, int64, int64)) error {
+	return ErrNotBuilt
+}
