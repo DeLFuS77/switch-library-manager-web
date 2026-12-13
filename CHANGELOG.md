@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- NXDock can wake the computer of the library with Wake-on-LAN when it sleeps: the library tells it the MAC address of its network card (not in Docker)
+
 ## 2.0.54
 
 ### Fixes
