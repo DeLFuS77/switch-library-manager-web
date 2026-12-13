@@ -5,6 +5,7 @@
 ### New
 
 - Copying games to a FAT32 card splits the files of 4 GB or more into a folder of parts, as DBI, Tinfoil and NXDock read them
+- NXDock can wake the computer of the library with Wake-on-LAN when it sleeps (NXDock 1.0.6 or newer): the library tells it the MAC address of its network card (not in Docker)
 
 ## 2.0.54
 

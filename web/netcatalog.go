@@ -54,8 +54,12 @@ type netCatalog struct {
 	// loaded in the background since the console asked, so it asks again later instead of keeping
 	// the names of the list. Left out when the console names no language, so a catalog without
 	// one is the same as before.
-	Language *string          `json:"language,omitempty"`
-	Games    []netCatalogGame `json:"games"`
+	Language *string `json:"language,omitempty"`
+	// the MAC address of the network card the console reaches the app on, for NXDock to wake the
+	// computer with Wake-on-LAN when it sleeps; left out in a container, whose card is not the
+	// one of the computer, and when it is not known
+	Wake  string           `json:"wake,omitempty"`
+	Games []netCatalogGame `json:"games"`
 }
 
 var netCatalogKinds = map[string]string{netFolderGames: "game", netFolderUpdates: "update", netFolderDlc: "dlc"}
@@ -128,7 +132,7 @@ func (web *Web) handleNetCatalog(w http.ResponseWriter, r *http.Request) {
 		}
 		game.Files = append(game.Files, entry)
 	}
-	catalog := netCatalog{App: web.netHello(), Language: applied, Games: make([]netCatalogGame, 0, len(games))}
+	catalog := netCatalog{App: web.netHello(), Language: applied, Wake: netWakeAddress(r), Games: make([]netCatalogGame, 0, len(games))}
 	order := map[string]int{"game": 0, "update": 1, "dlc": 2}
 	for _, game := range games {
 		sort.SliceStable(game.Files, func(i, j int) bool {
