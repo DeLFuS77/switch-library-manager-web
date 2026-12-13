@@ -1,4 +1,39 @@
 {
+  "2.0.54": {
+    "en": [
+      "Game cards written by Compress, Decompress, Split, Convert and Combine have a correct header, so XCI checking tools no longer warn about them."
+    ],
+    "es": [
+      "Los cartuchos que escriben Comprimir, Descomprimir, Separar, Convertir y Juntar tienen una cabecera correcta, y las herramientas que revisan XCI ya no avisan."
+    ],
+    "de": [
+      "Spielkarten aus Komprimieren, Entpacken, Aufteilen, Umwandeln und Zusammenführen haben einen korrekten Header, Prüfwerkzeuge für XCI warnen nicht mehr."
+    ],
+    "fr": [
+      "Les cartouches écrites par Compresser, Décompresser, Séparer, Convertir et Combiner ont un en-tête correct : les outils qui vérifient les XCI n'avertissent plus."
+    ],
+    "it": [
+      "Le cartucce scritte da Comprimi, Decomprimi, Dividi, Converti e Unisci hanno un'intestazione corretta: gli strumenti che controllano gli XCI non avvisano più."
+    ],
+    "pt": [
+      "Os cartuchos gravados por Compactar, Descompactar, Separar, Converter e Juntar têm um cabeçalho correto, e as ferramentas que verificam XCI não avisam mais."
+    ],
+    "nl": [
+      "Gamekaarten van Comprimeren, Uitpakken, Splitsen, Omzetten en Samenvoegen hebben een juiste header: tools die XCI controleren waarschuwen niet meer."
+    ],
+    "ru": [
+      "Картриджи, записанные сжатием, распаковкой, разделением, преобразованием и объединением, получают правильный заголовок: программы проверки XCI больше не предупреждают."
+    ],
+    "ja": [
+      "圧縮・展開・分割・変換・結合で書き出すゲームカードのヘッダーが正しくなり、XCI を検査するツールで警告が出なくなりました。"
+    ],
+    "ko": [
+      "압축, 압축 해제, 분할, 변환, 합치기로 만든 게임 카드의 헤더가 올바르게 되어 XCI 검사 도구가 더 이상 경고하지 않습니다."
+    ],
+    "zh": [
+      "压缩、解压缩、拆分、转换和合并写出的游戏卡头部现已正确，检查 XCI 的工具不再报警。"
+    ]
+  },
   "2.0.53": {
     "en": [
       "Issues lists the games that bring a personal ticket: they may not start on another console.",
