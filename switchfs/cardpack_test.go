@@ -57,7 +57,7 @@ func TestPackIntoCard(t *testing.T) {
 	}
 	original, _ := os.ReadFile(card)
 	packed, _ := os.ReadFile(target)
-	if !bytes.Equal(original[:0xF000], packed[:0xF000]) {
+	if !sameCardPrefix(original, packed) {
 		t.Fatal("the header of the card is kept")
 	}
 	if _, err := VerifyFile(context.Background(), target, nil); err != nil {
