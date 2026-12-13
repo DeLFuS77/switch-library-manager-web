@@ -18,6 +18,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/awake"
 	"github.com/dtrunk90/switch-library-manager-web/internal/durable"
+	"github.com/dtrunk90/switch-library-manager-web/internal/fat32"
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/internal/search"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
@@ -398,6 +399,8 @@ func (web *Web) startSdCopy(ids []string, target string, dlc bool, lang string) 
 	web.compressor.mutex.Unlock()
 
 	taskId := web.taskLog().Start(tasklog.TASK_COPY, tasklog.TRIGGER_MANUAL)
+	// a FAT32 card holds no file of 4 GiB: a bigger one goes as a folder of parts
+	split := fat32.Is(target)
 	go func() {
 		defer func() {
 			web.releaseFiles()
@@ -415,9 +418,19 @@ func (web *Web) startSdCopy(ids []string, target string, dlc bool, lang string) 
 			}
 			name := filepath.Base(file.source)
 			base := done
-			err := copyFileTo(ctx, file.source, file.target, func(written int64) {
+			progress := func(written int64) {
 				web.taskLog().Progress(taskId, int((base+written)>>20), int(total>>20), fmt.Sprintf("%s (%d/%d)", name, i+1, len(files)))
-			})
+			}
+			var err error
+			if split && file.size > fat32.MaxFile {
+				var marked bool
+				marked, err = copySplitTo(ctx, file.source, file.target, progress)
+				if err == nil && !marked {
+					web.sugarLogger.Warnf("%s: the folder of parts has no archive attribute: NXDock reads it, DBI and Tinfoil need it set", file.target)
+				}
+			} else {
+				err = copyFileTo(ctx, file.source, file.target, progress)
+			}
 			done += file.size
 			if err != nil {
 				if ctx.Err() != nil {
@@ -454,6 +467,12 @@ func copyFileTo(ctx context.Context, source string, target string, progress func
 		return err
 	}
 	defer input.Close()
+	return writeTo(ctx, input, target, progress)
+}
+
+// writeTo writes what the reader gives to the file target, through a temporary file synced
+// before it takes the name.
+func writeTo(ctx context.Context, input io.Reader, target string, progress func(int64)) error {
 	temporary := target + ".part"
 	output, err := switchfs.CreateNew(temporary)
 	if err != nil {
@@ -579,4 +598,73 @@ func (web *Web) HandleSdCard() {
 		}
 		writeJSON(w, http.StatusAccepted, map[string]any{"started": true})
 	}).Methods("POST")
+}
+
+// copySplitTo copies a file of 4 GiB or more to a FAT32 card as DBI, Tinfoil and NXDock take it:
+// a folder with the name of the file, holding parts 00, 01… of fat32.PartSize bytes, and the
+// archive attribute, which makes the Switch read the folder as one file. The parts are written
+// to a temporary folder first; a folder already there whose parts add up to the size is kept.
+// marked tells whether the folder got the attribute (macOS cannot give it).
+func copySplitTo(ctx context.Context, source string, target string, progress func(int64)) (marked bool, err error) {
+	sourceInfo, err := os.Stat(source)
+	if err != nil {
+		return false, err
+	}
+	size := sourceInfo.Size()
+	if partsSize(target) == size {
+		progress(size)
+		return fat32.SetArchive(target) == nil, nil
+	}
+	if _, err := os.Stat(target); err == nil {
+		return false, fmt.Errorf("%s is already there, with another size", filepath.Base(target))
+	}
+	temporary := target + ".part"
+	os.RemoveAll(temporary)
+	if err := os.MkdirAll(temporary, 0755); err != nil {
+		return false, err
+	}
+	input, err := os.Open(source)
+	if err != nil {
+		os.RemoveAll(temporary)
+		return false, err
+	}
+	defer input.Close()
+	var done int64
+	for part := 0; done < size; part++ {
+		length := min(sdPartSize, size-done)
+		err := writeTo(ctx, io.NewSectionReader(input, done, length), filepath.Join(temporary, fmt.Sprintf("%02d", part)), func(written int64) {
+			progress(done + written)
+		})
+		if err != nil {
+			os.RemoveAll(temporary)
+			return false, err
+		}
+		done += length
+	}
+	if err := os.Rename(temporary, target); err != nil {
+		os.RemoveAll(temporary)
+		return false, err
+	}
+	durable.SyncFolder(filepath.Dir(target))
+	return fat32.SetArchive(target) == nil, nil
+}
+
+// sdPartSize is fat32.PartSize, smaller in the tests.
+var sdPartSize int64 = fat32.PartSize
+
+// partsSize adds up the parts 00, 01… of a folder of parts, or gives -1 when it is not one.
+func partsSize(folder string) int64 {
+	entries, err := os.ReadDir(folder)
+	if err != nil || len(entries) == 0 {
+		return -1
+	}
+	var size int64
+	for i, entry := range entries {
+		info, err := entry.Info()
+		if err != nil || entry.Name() != fmt.Sprintf("%02d", i) || !info.Mode().IsRegular() {
+			return -1
+		}
+		size += info.Size()
+	}
+	return size
 }

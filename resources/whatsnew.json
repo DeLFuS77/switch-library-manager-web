@@ -1,4 +1,50 @@
 {
+  "2.0.55": {
+    "en": [
+      "Copying games to a FAT32 card splits the files of 4 GB or more into a folder of parts, which DBI, Tinfoil and NXDock read.",
+      "NXDock 1.0.6 can wake this computer with Wake-on-LAN when the library does not answer (not in Docker)."
+    ],
+    "es": [
+      "Al copiar juegos a una tarjeta FAT32, los archivos de 4 GB o más se dividen en una carpeta de partes, que DBI, Tinfoil y NXDock leen.",
+      "NXDock 1.0.6 puede despertar este ordenador con Wake-on-LAN cuando la biblioteca no responde (no en Docker)."
+    ],
+    "de": [
+      "Beim Kopieren auf eine FAT32-Karte werden Dateien ab 4 GB in einen Ordner mit Teilen aufgeteilt, den DBI, Tinfoil und NXDock lesen.",
+      "NXDock 1.0.6 kann diesen Computer per Wake-on-LAN aufwecken, wenn die Bibliothek nicht antwortet (nicht in Docker)."
+    ],
+    "fr": [
+      "En copiant des jeux sur une carte FAT32, les fichiers de 4 Go ou plus sont découpés dans un dossier de parties, que DBI, Tinfoil et NXDock lisent.",
+      "NXDock 1.0.6 peut réveiller cet ordinateur avec le Wake-on-LAN quand la bibliothèque ne répond pas (pas dans Docker)."
+    ],
+    "it": [
+      "Copiando i giochi su una scheda FAT32, i file da 4 GB in su vengono divisi in una cartella di parti, che DBI, Tinfoil e NXDock leggono.",
+      "NXDock 1.0.6 può risvegliare questo computer con il Wake-on-LAN quando la libreria non risponde (non in Docker)."
+    ],
+    "pt": [
+      "Ao copiar jogos para um cartão FAT32, os arquivos de 4 GB ou mais são divididos em uma pasta de partes, que DBI, Tinfoil e NXDock leem.",
+      "O NXDock 1.0.6 pode acordar este computador com Wake-on-LAN quando a biblioteca não responde (não no Docker)."
+    ],
+    "nl": [
+      "Bij het kopiëren naar een FAT32-kaart worden bestanden van 4 GB of meer gesplitst in een map met delen, die DBI, Tinfoil en NXDock lezen.",
+      "NXDock 1.0.6 kan deze computer met Wake-on-LAN wekken als de bibliotheek niet antwoordt (niet in Docker)."
+    ],
+    "ru": [
+      "При копировании игр на карту FAT32 файлы от 4 ГБ делятся на папку с частями, которую читают DBI, Tinfoil и NXDock.",
+      "NXDock 1.0.6 может разбудить этот компьютер через Wake-on-LAN, когда библиотека не отвечает (не в Docker)."
+    ],
+    "ja": [
+      "FAT32 のカードにゲームをコピーすると、4 GB 以上のファイルはパーツのフォルダーに分割されます。DBI、Tinfoil、NXDock で読めます。",
+      "ライブラリが応答しないとき、NXDock 1.0.6 は Wake-on-LAN でこの PC を起動できます（Docker では不可）。"
+    ],
+    "ko": [
+      "FAT32 카드에 게임을 복사하면 4GB 이상의 파일은 조각 폴더로 나뉘며, DBI, Tinfoil, NXDock이 읽을 수 있습니다.",
+      "라이브러리가 응답하지 않으면 NXDock 1.0.6이 Wake-on-LAN으로 이 PC를 깨울 수 있습니다(Docker 제외)."
+    ],
+    "zh": [
+      "将游戏复制到 FAT32 存储卡时，4 GB 及以上的文件会拆分到一个分片文件夹中，DBI、Tinfoil 和 NXDock 都能读取。",
+      "游戏库没有回应时，NXDock 1.0.6 可以通过网络唤醒（Wake-on-LAN）唤醒这台电脑（Docker 中不可用）。"
+    ]
+  },
   "2.0.54": {
     "en": [
       "Game cards written by Compress, Decompress, Split, Convert and Combine have a correct header, so XCI checking tools no longer warn about them."
