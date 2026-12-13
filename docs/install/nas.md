@@ -77,7 +77,7 @@ Desktop) set it by hand:
 
 ```yaml
     environment:
-      - SLM_WAKE_MAC=a4:bb:6d:01:2f:ee   # the network card of the computer
+      - SLM_WAKE_MAC=02:11:22:33:44:55   # the network card of the computer
 ```
 
 Wake-on-LAN has to be on in the BIOS and in the network card. A NAS that is always on needs nothing.
