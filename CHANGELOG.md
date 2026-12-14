@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- SLM_WAKE_MAC tells NXDock the MAC address of the computer by hand, so it can wake the app in a container on a computer that sleeps (Docker Desktop)
+
 ## 2.0.55
 
 ### New

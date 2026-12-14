@@ -69,6 +69,19 @@ deploy it.
 
 The data folder keeps the settings, users and covers, so nothing is lost when the container is recreated.
 
+## Waking the computer from NXDock
+
+NXDock wakes the computer of the library with Wake-on-LAN when it does not answer. On a computer the app finds the
+MAC address of its network card by itself; in a container it cannot see it, so on a computer that sleeps (Docker
+Desktop) set it by hand:
+
+```yaml
+    environment:
+      - SLM_WAKE_MAC=02:11:22:33:44:55   # the network card of the computer
+```
+
+Wake-on-LAN has to be on in the BIOS and in the network card. A NAS that is always on needs nothing.
+
 ## Signing in through Authelia, Authentik or Cloudflare Access
 
 If a sign-in portal already protects the app, the people it lets in can open the app as their user, without its
