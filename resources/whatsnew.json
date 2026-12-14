@@ -1,4 +1,39 @@
 {
+  "2.0.56": {
+    "en": [
+      "In Docker, SLM_WAKE_MAC gives NXDock the MAC address of the computer, so NXDock 1.0.6 can wake it with Wake-on-LAN."
+    ],
+    "es": [
+      "En Docker, SLM_WAKE_MAC le da a NXDock la MAC del ordenador, para que NXDock 1.0.6 pueda despertarlo con Wake-on-LAN."
+    ],
+    "de": [
+      "In Docker gibt SLM_WAKE_MAC NXDock die MAC-Adresse des Computers, damit NXDock 1.0.6 ihn per Wake-on-LAN aufwecken kann."
+    ],
+    "fr": [
+      "Dans Docker, SLM_WAKE_MAC donne à NXDock l'adresse MAC de l'ordinateur, pour que NXDock 1.0.6 puisse le réveiller avec le Wake-on-LAN."
+    ],
+    "it": [
+      "In Docker, SLM_WAKE_MAC dà a NXDock l'indirizzo MAC del computer, così NXDock 1.0.6 può risvegliarlo con il Wake-on-LAN."
+    ],
+    "pt": [
+      "No Docker, SLM_WAKE_MAC informa ao NXDock o endereço MAC do computador, para que o NXDock 1.0.6 possa acordá-lo com Wake-on-LAN."
+    ],
+    "nl": [
+      "In Docker geeft SLM_WAKE_MAC NXDock het MAC-adres van de computer, zodat NXDock 1.0.6 hem met Wake-on-LAN kan wekken."
+    ],
+    "ru": [
+      "В Docker переменная SLM_WAKE_MAC сообщает NXDock MAC-адрес компьютера, чтобы NXDock 1.0.6 мог разбудить его через Wake-on-LAN."
+    ],
+    "ja": [
+      "Docker では SLM_WAKE_MAC で PC の MAC アドレスを NXDock に伝えられ、NXDock 1.0.6 が Wake-on-LAN で起動できます。"
+    ],
+    "ko": [
+      "Docker에서는 SLM_WAKE_MAC으로 NXDock에 PC의 MAC 주소를 알려 주어, NXDock 1.0.6이 Wake-on-LAN으로 깨울 수 있습니다."
+    ],
+    "zh": [
+      "在 Docker 中，SLM_WAKE_MAC 会把电脑的 MAC 地址告诉 NXDock，让 NXDock 1.0.6 可以通过网络唤醒（Wake-on-LAN）唤醒它。"
+    ]
+  },
   "2.0.55": {
     "en": [
       "Copying games to a FAT32 card splits the files of 4 GB or more into a folder of parts, which DBI, Tinfoil and NXDock read.",
