@@ -139,7 +139,7 @@ function initViewToggle() {
 		return;
 	}
 
-	// the table is of the Library alone (#240): elsewhere the covers show
+	// the table is of the Library (#240), Missing ones and the Wishlist (#263): elsewhere the covers show
 	const table = document.querySelector('[data-game-table]');
 	// the Library has only the view the server was told of by the cookie slm-view, the table or
 	// the covers: the other one comes with a reload
@@ -376,13 +376,14 @@ function pageTabsOverflow(list) {
 }
 const TABLE_COLUMNS_KEY = 'slm-table-columns';
 
-// the table of the Library (#240): the columns chosen, remembered by the browser, and a click on
-// a row opens the page of its game
+// the table of the Library (#240), of Missing ones and of the Wishlist (#263): the columns chosen,
+// remembered by the browser for each table, and a click on a row opens the page of its game
 function initGameTable() {
 	const view = document.querySelector('[data-game-table]');
 	if (!view) {
 		return;
 	}
+	const columnsKey = view.dataset.columnsKey || TABLE_COLUMNS_KEY;
 	const table = view.querySelector('.game-table');
 	const boxes = [...view.querySelectorAll('[data-table-column]')];
 
@@ -396,7 +397,7 @@ function initGameTable() {
 	const defaults = () => boxes.filter(box => box.hasAttribute('data-default')).map(box => box.dataset.tableColumn);
 	const save = chosen => {
 		try {
-			localStorage.setItem(TABLE_COLUMNS_KEY, JSON.stringify(chosen));
+			localStorage.setItem(columnsKey, JSON.stringify(chosen));
 		} catch (e) {
 			// not remembered
 		}
@@ -404,7 +405,7 @@ function initGameTable() {
 
 	let chosen = defaults();
 	try {
-		const kept = JSON.parse(localStorage.getItem(TABLE_COLUMNS_KEY) || 'null');
+		const kept = JSON.parse(localStorage.getItem(columnsKey) || 'null');
 		if (Array.isArray(kept)) {
 			chosen = kept.filter(key => typeof key === 'string');
 		}

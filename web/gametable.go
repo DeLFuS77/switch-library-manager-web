@@ -5,6 +5,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 )
@@ -157,4 +158,42 @@ func (t TitleItem) MixedRegions() bool {
 		}
 	}
 	return false
+}
+
+// ShopDetails is what the table of Missing ones and of the Wishlist (#263) shows of a game one
+// does not have, beyond its card: the newest update the titles database knows, the size of the
+// game in the shop, whether it is out yet and when it was put on the wishlist.
+type ShopDetails struct {
+	LatestUpdate int
+	Size         int64
+	Upcoming     bool
+	WishedAt     time.Time
+}
+
+// withMissingTableDetails gives the games of the shown page of Missing ones or of the Wishlist
+// what the table shows of them: only the page, the list itself keeps its cards light.
+func (web *Web) withMissingTableDetails(items []TitleItem, now time.Time) {
+	switchDB, _ := web.state.get()
+	wishedAt := map[string]time.Time{}
+	for _, wish := range web.wishes().Wishes() {
+		wishedAt[strings.ToUpper(wish.Id)] = wish.Added
+	}
+	today := dateNumber(now)
+	for index := range items {
+		item := &items[index]
+		details := &ShopDetails{WishedAt: wishedAt[item.Id]}
+		// a game without a date may be out or not: only one dated later than today is upcoming
+		details.Upcoming = !item.ReleaseDate.IsZero() && dateNumber(item.ReleaseDate) > today
+		if switchDB != nil {
+			if prefix, err := db.TitleIDPrefix(item.Id); err == nil {
+				if title := switchDB.TitlesMap[prefix]; title != nil {
+					details.Size = int64(title.Attributes.Size)
+					for version := range title.Updates {
+						details.LatestUpdate = max(details.LatestUpdate, version)
+					}
+				}
+			}
+		}
+		item.Shop = details
+	}
 }

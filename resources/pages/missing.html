@@ -21,11 +21,16 @@
 			{{- if gt (len .TitleItems) 0}}
 			{{- with .Recommendations}}{{template "recommendations" (dict "Items" . "Open" $.Filter.RecsOpen)}}{{end}}
 			{{- template "markLegend" (dict "Missing" "" "Favorites" false)}}
-			<div class="game-grid">
+			{{- /* only the view the browser shows is on the page (viewCookie), as in the Library */}}
+			{{- if .Filter.TableView}}
+			{{- template "missingTable" .}}
+			{{- else}}
+			<div class="game-grid" data-view-elsewhere="table">
 				{{- range .TitleItems}}
 				{{- template "card" .}}
 				{{- end}}
 			</div>
+			{{- end}}
 			{{- template "pagination" .}}
 			{{- else if eq .Filter.Status "wanted"}}
 			{{- template "emptyState" (dict "Icon" "bi-heart" "Tone" "" "Title" (t "Your wishlist is empty") "Text" (t "Tap the heart of a missing game to be told when it is released or gets new DLC.") "ActionHref" "" "ActionLabel" "" "ActionIcon" "")}}

@@ -422,6 +422,8 @@ type TitleItem struct {
 	// library, on the shown page: the titles of a game with updates or DLC, for the table (see
 	// withTableParts)
 	Parts []TablePart
+	// Missing ones and the Wishlist, on the shown page, for the table (see withMissingTableDetails)
+	Shop *ShopDetails
 }
 
 // CheckState is what the file checks found of the game, its updates and its DLC, the worst
@@ -682,8 +684,29 @@ var tableColumns = []TableColumn{
 	{Key: "release", Label: "Release date", Sort: "release_date"},
 }
 
+// missingTableColumns are the columns of the table of Missing ones and of the Wishlist (#263)
+// after the name: what the titles database tells of a game one does not have, and on the Wishlist
+// when it was added.
+func missingTableColumns(wishlist bool) []TableColumn {
+	columns := []TableColumn{
+		{Key: "id", Label: "Title ID", Sort: "id", Shown: true},
+		{Key: "kind", Label: "Type", Shown: true},
+		{Key: "version", Label: "Version", Shown: true},
+		{Key: "region", Label: "Region", Sort: "region", Shown: true},
+		{Key: "size", Label: "Size", Shown: true},
+		{Key: "status", Label: "Status", Shown: true},
+		{Key: "publisher", Label: "Publisher"},
+		{Key: "release", Label: "Release date", Sort: "release_date", Shown: true},
+	}
+	if wishlist {
+		columns = append(columns, TableColumn{Key: "added", Label: "Date added", Shown: true})
+	}
+	return columns
+}
+
 var funcMap = template.FuncMap{
-	"tableColumns": func() []TableColumn { return tableColumns },
+	"tableColumns":        func() []TableColumn { return tableColumns },
+	"missingTableColumns": missingTableColumns,
 	// the program has the zstd library in C: several threads on each NSZ
 	"nativeZstd": func() bool { return switchfs.NativeZstd },
 	// mul multiplies, e.g. megabytes into bytes for formatSize

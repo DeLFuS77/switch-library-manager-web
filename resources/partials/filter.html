@@ -77,7 +77,7 @@
 				<div class="btn-group view-toggle" role="group" aria-label="{{t "View"}}">
 					<button type="button" class="btn btn-outline-secondary" data-view="cards" title="{{t "Large covers"}}" aria-pressed="true"><span class="bi bi-grid" aria-hidden="true"></span><span class="visually-hidden">{{t "Large covers"}}</span></button>
 					<button type="button" class="btn btn-outline-secondary" data-view="compact" title="{{t "Small covers"}}" aria-pressed="false"><span class="bi bi-grid-3x3-gap" aria-hidden="true"></span><span class="visually-hidden">{{t "Small covers"}}</span></button>
-					{{- if eq .Page "index"}}
+					{{- if or (eq .Page "index") (eq .Page "missing")}}
 					<button type="button" class="btn btn-outline-secondary" data-view="table" title="{{t "Table"}}" aria-pressed="false"><span class="bi bi-table" aria-hidden="true"></span><span class="visually-hidden">{{t "Table"}}</span></button>
 					{{- end}}
 				</div>
