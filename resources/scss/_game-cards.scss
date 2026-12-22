@@ -683,7 +683,7 @@
 	}
 
 	// a column taken away in the menu Columns
-	@each $column in id, version, region, format, size, status, dlc, check, publisher, release {
+	@each $column in id, kind, version, region, format, size, status, dlc, check, publisher, release, added {
 		&.hide-#{$column} [data-col="#{$column}"] {
 			display: none;
 		}
@@ -746,6 +746,30 @@
 	background: var(--slm-surface-muted);
 	color: var(--bs-body-color);
 	font-weight: 600;
+}
+
+// the heart of a game of Missing ones or of the Wishlist, where the Library has the button below
+.game-table-wish {
+	display: inline-grid;
+	flex: 0 0 auto;
+	place-items: center;
+	width: 2.6rem;
+	height: 1.8rem;
+	padding: 0;
+	border: 1px solid var(--slm-border);
+	border-radius: var(--bs-border-radius);
+	background: transparent;
+	color: var(--bs-secondary-color);
+
+	&:hover,
+	&:focus-visible {
+		color: var(--slm-wish-text);
+		background: var(--slm-surface-muted);
+	}
+
+	&.is-wished {
+		color: var(--slm-wish-text);
+	}
 }
 
 // the button that opens the titles of a game (the game, its updates and DLC) under its row

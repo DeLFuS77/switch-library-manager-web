@@ -21,6 +21,10 @@ func (web *Web) HandleMissing() {
 
 	web.HandleFiltered("/missing.html", func(filter *TitleItemFilter, lang string) any {
 		items, p, facets := web.getMissingGamesWithFacets(filter, lang)
+		// only the table shows the version, the size and when a game was wished (#263)
+		if filter.TableView() {
+			web.withMissingTableDetails(items, time.Now())
+		}
 		// the wishlist is a view of its own, beside Missing ones
 		view := "missing"
 		if filter.Status == userdata.STATUS_WANTED {
