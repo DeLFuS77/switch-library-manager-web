@@ -220,7 +220,7 @@
 								<td data-col="version">{{with .Shop}}{{if .LatestUpdate}}v{{.LatestUpdate}}{{end}}{{end}}</td>
 								<td data-col="region">{{if .Region}}<span class="card-region"><span class="fi fi-{{.Region | toLower}}" title="{{.Region}}"><span class="visually-hidden">{{.Region}}</span></span></span>{{end}}</td>
 								<td data-col="size" class="text-end">{{with .Shop}}{{if .Size}}{{formatSize .Size}}{{end}}{{end}}</td>
-								<td data-col="status">{{with .Shop}}{{if .Upcoming}}<span class="chip chip-info"><span class="bi bi-calendar-event" aria-hidden="true"></span>{{t "Upcoming"}}</span>{{end}}{{end}}</td>
+								<td data-col="status">{{if and .Shop .Shop.Upcoming}}<span class="chip chip-info"><span class="bi bi-calendar-event" aria-hidden="true"></span>{{t "Comes out on %v" (.ReleaseDate | formatTime)}}</span>{{end}}</td>
 								<td data-col="publisher">{{.Publisher}}</td>
 								<td data-col="release">{{if not .ReleaseDate.IsZero}}{{.ReleaseDate | formatTime}}{{end}}</td>
 								{{- if $wishlist}}
