@@ -136,7 +136,7 @@ func TestMissingAndWishlistShowTheGamesAsATable(t *testing.T) {
 		`data-table-column="kind"`, `data-href="/title/0100000000020000.html"`,
 		`class="game-table-wish editor-only is-wished" data-wish="0100000000020000" data-wished="true"`,
 		`data-wish="0100000000030000" data-wished="false"`,
-		`v131072`, `3.0 GB`, `Upcoming`, `aria-sort="descending"`, `sort_by=release_date&amp;sort_order=asc`,
+		`v131072`, `3.0 GB`, `Comes out on`, `aria-sort="descending"`, `sort_by=release_date&amp;sort_order=asc`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("the table of Missing ones misses %q", want)
