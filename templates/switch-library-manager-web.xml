@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.56
+  <Changes>### 2.0.57
+- Missing ones and the Wishlist as a table too; Compress stays centered on wide screens
+### 2.0.56
 - SLM_WAKE_MAC: the MAC address for NXDock to wake a computer that sleeps, also in Docker
 ### 2.0.55
 - Copying to a FAT32 card splits files of 4 GB or more; NXDock can wake the computer of the library with Wake-on-LAN
