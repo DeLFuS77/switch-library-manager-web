@@ -6,6 +6,7 @@ import (
 	"os"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
@@ -94,5 +95,61 @@ func TestTablePartsOfAGame(t *testing.T) {
 	}
 	if parts[2].Check != CHECK_UNCHECKED || parts[2].Format != "NSZ" {
 		t.Errorf("a file not checked: %+v", parts[2])
+	}
+}
+
+// Missing ones and the Wishlist have the table too (#263), with the columns of games one does not
+// have, the heart at the start of each row and the columns chosen kept apart from the Library's.
+func TestMissingAndWishlistShowTheGamesAsATable(t *testing.T) {
+	web := ownedLibrary(t)
+	switchDB, _ := web.state.get()
+	runner2 := switchDB.TitlesMap["0100000000020"]
+	runner2.Attributes.Size = 3 << 30
+	runner2.Updates = map[int]string{65536: "2022-03-01", 131072: "2022-06-01"}
+	switchDB.TitlesMap["0100000000030"].Attributes.ReleaseDate = dateNumber(time.Now().AddDate(0, 1, 0))
+	web.wishes().Set("0100000000020000", true)
+	web.HandleMissing()
+	get := func(path string, table bool) string {
+		request := httptest.NewRequest(http.MethodGet, path, nil)
+		if table {
+			request.AddCookie(&http.Cookie{Name: viewCookie, Value: "table"})
+		}
+		recorder := httptest.NewRecorder()
+		web.router.ServeHTTP(recorder, request)
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("%s: %d", path, recorder.Code)
+		}
+		return recorder.Body.String()
+	}
+
+	if body := get("/missing.html", false); !strings.Contains(body, `data-view="table"`) ||
+		!strings.Contains(body, `class="game-grid" data-view-elsewhere="table"`) || strings.Contains(body, `data-game-table`) {
+		t.Error("the covers come without the table, and the button of the table")
+	}
+
+	body := get("/missing.html?sort_by=release_date&sort_order=desc", true)
+	if strings.Contains(body, `class="game-grid"`) || strings.Contains(body, `data-col="check"`) || strings.Contains(body, `data-col="added"`) {
+		t.Error("the table comes alone, without the columns of files nor the date wished")
+	}
+	for _, want := range []string{
+		`data-game-table data-columns-key="slm-table-columns-missing" hidden data-view-elsewhere="cards"`,
+		`data-table-column="kind"`, `data-href="/title/0100000000020000.html"`,
+		`class="game-table-wish editor-only is-wished" data-wish="0100000000020000" data-wished="true"`,
+		`data-wish="0100000000030000" data-wished="false"`,
+		`v131072`, `3.0 GB`, `Comes out on`, `aria-sort="descending"`, `sort_by=release_date&amp;sort_order=asc`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the table of Missing ones misses %q", want)
+		}
+	}
+
+	body = get("/missing.html?status=wanted", true)
+	for _, want := range []string{`data-columns-key="slm-table-columns-wishlist"`, `data-table-column="added"`, `<td data-col="added">`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("the table of the Wishlist misses %q", want)
+		}
+	}
+	if strings.Contains(body, "Quiet Puzzle") {
+		t.Error("the Wishlist lists only the games wished")
 	}
 }

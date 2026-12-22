@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.57
+
+### New
+
+- Missing ones and the Wishlist can be seen as a table too, with the ID, type, version, region, size, release date and, on the Wishlist, the date each game was added. Thanks to @iManu900809 for the idea (#263)
+
+### Fixes
+
+- Compress keeps to the centered width of the other pages on wide screens when some files cannot be compressed. Thanks to @iManu900809 for reporting it (#264)
+
 ## 2.0.56
 
 ### New

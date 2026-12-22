@@ -1,4 +1,50 @@
 {
+  "2.0.57": {
+    "en": [
+      "Missing ones and the Wishlist can be seen as a table too, with the same button and columns as the Library.",
+      "Compress keeps to the centered width of the other pages on wide screens."
+    ],
+    "es": [
+      "Faltan y la Lista de deseos también se pueden ver como tabla, con el mismo botón y columnas que la Biblioteca.",
+      "Comprimir ya no se estira en pantallas anchas: queda centrado como las demás páginas."
+    ],
+    "de": [
+      "Fehlende und die Wunschliste lassen sich jetzt auch als Tabelle anzeigen, mit derselben Schaltfläche und denselben Spalten wie die Bibliothek.",
+      "Komprimieren bleibt auf breiten Bildschirmen zentriert wie die anderen Seiten."
+    ],
+    "fr": [
+      "Les manquants et la liste de souhaits peuvent aussi s'afficher en tableau, avec le même bouton et les mêmes colonnes que la bibliothèque.",
+      "Compresser reste centré comme les autres pages sur les écrans larges."
+    ],
+    "it": [
+      "Mancanti e la lista dei desideri si possono vedere anche come tabella, con lo stesso pulsante e le stesse colonne della libreria.",
+      "Comprimi resta centrato come le altre pagine sugli schermi larghi."
+    ],
+    "pt": [
+      "Em falta e a lista de desejos também podem ser vistos como tabela, com o mesmo botão e as mesmas colunas da biblioteca.",
+      "Comprimir fica centrado como as outras páginas em ecrãs largos."
+    ],
+    "nl": [
+      "Ontbrekende en de verlanglijst zijn nu ook als tabel te zien, met dezelfde knop en kolommen als de bibliotheek.",
+      "Comprimeren blijft op brede schermen gecentreerd, zoals de andere pagina's."
+    ],
+    "ru": [
+      "Недостающие и список желаемого теперь тоже можно показать таблицей — с той же кнопкой и столбцами, что и в библиотеке.",
+      "Страница сжатия на широких экранах теперь по центру, как и остальные."
+    ],
+    "ja": [
+      "不足分とウィッシュリストもライブラリと同じボタンと列で表として表示できます。",
+      "ワイド画面でも圧縮ページがほかのページと同じく中央にそろいます。"
+    ],
+    "ko": [
+      "누락 항목과 위시리스트도 라이브러리와 같은 버튼과 열로 표 보기로 볼 수 있습니다.",
+      "넓은 화면에서도 압축 페이지가 다른 페이지처럼 가운데에 맞춰집니다."
+    ],
+    "zh": [
+      "缺少的游戏和愿望单现在也能以表格查看，按钮和列与游戏库相同。",
+      "在宽屏上，压缩页面会像其他页面一样居中显示。"
+    ]
+  },
   "2.0.56": {
     "en": [
       "In Docker, SLM_WAKE_MAC gives NXDock the MAC address of the computer, so NXDock 1.0.6 can wake it with Wake-on-LAN."
