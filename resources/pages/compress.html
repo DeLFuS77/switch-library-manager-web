@@ -33,7 +33,7 @@
 					<li class="d-flex flex-wrap gap-2"><span class="text-body">{{.Name}}</span><span>{{formatSize .Size}}</span>{{with .Label}}<span class="badge text-bg-secondary">{{t .}}</span>{{end}}</li>
 					{{- end}}
 				</ul>
-			</div>
+			</details>
 			{{- end}}
 			{{- if .Damaged}}
 			<p class="small text-body-secondary d-flex align-items-start gap-2 mb-4"><span class="bi bi-exclamation-triangle flex-shrink-0 mt-1 text-warning" aria-hidden="true"></span><span>{{t "%v damaged files are not listed: they cannot be compressed until they are replaced with a sound copy." .Damaged}} <a href="/issues.html?kind=damaged">{{t "Issues"}}</a></span></p>

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Compress keeps to the centered width of the other pages on wide screens when some files cannot be compressed. Thanks to @iManu900809 for reporting it (#264)
+
 ## 2.0.56
 
 ### New
