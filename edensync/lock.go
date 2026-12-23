@@ -137,12 +137,7 @@ func writeLock(folder Folder, lock Lock) error {
 	}
 	if err == nil {
 		// Windows refuses to replace a file the other program reads at that very moment
-		for try := 0; try < 5; try++ {
-			if err = os.Rename(temporary.Name(), lockPath(folder)); err == nil {
-				break
-			}
-			time.Sleep(20 * time.Millisecond)
-		}
+		err = rename(temporary.Name(), lockPath(folder))
 	}
 	if err != nil {
 		os.Remove(temporary.Name())

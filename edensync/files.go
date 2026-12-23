@@ -290,24 +290,24 @@ func ReplaceFromZip(dir string, reader io.ReaderAt, size int64) error {
 		}
 	}
 	if !isDir(dir) {
-		if err := os.Rename(fresh, dir); err != nil {
+		if err := rename(fresh, dir); err != nil {
 			return err
 		}
 		done = true
 		return nil
 	}
 	old := dir + oldSuffix + randomSuffix()
-	if err := os.Rename(dir, old); err != nil {
+	if err := rename(dir, old); err != nil {
 		return err
 	}
-	if err := os.Rename(fresh, dir); err != nil {
-		if back := os.Rename(old, dir); back != nil {
+	if err := rename(fresh, dir); err != nil {
+		if back := rename(old, dir); back != nil {
 			return fmt.Errorf("%w; the save of before is in %s", err, old)
 		}
 		return err
 	}
 	done = true
-	return os.RemoveAll(old)
+	return removeAll(old)
 }
 
 // writeSaveFile writes a file of a ZIP in a folder, by its name, which never leaves the folder.
@@ -378,7 +378,7 @@ func Recover(dir string) error {
 	if !isDir(dir) {
 		// the newest one left aside is the save of before
 		sort.Slice(olds, func(i, j int) bool { return modTime(olds[i]).After(modTime(olds[j])) })
-		if err := os.Rename(olds[0], dir); err != nil {
+		if err := rename(olds[0], dir); err != nil {
 			return err
 		}
 		olds = olds[1:]

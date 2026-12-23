@@ -77,7 +77,7 @@ func (s *State) Save(path string) error {
 		err = closeErr
 	}
 	if err == nil {
-		err = os.Rename(temporary.Name(), path)
+		err = rename(temporary.Name(), path)
 	}
 	if err != nil {
 		os.Remove(temporary.Name())
