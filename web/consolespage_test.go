@@ -45,7 +45,7 @@ func TestConsolesPage(t *testing.T) {
 	}
 	// Alice has no console: no link, and nothing of bob's
 	other := admin.do("GET", "/consoles.html", nil).Body.String()
-	if strings.Contains(other, `href="/consoles.html"`) || !strings.Contains(other, "No console yet") || strings.Contains(other, "emuMMC") {
+	if strings.Contains(other, `href="/consoles.html"`) || !strings.Contains(other, "Pair your first console") || strings.Contains(other, "emuMMC") {
 		t.Error("another user sees none of them")
 	}
 

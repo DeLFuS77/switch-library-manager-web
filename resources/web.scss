@@ -61,9 +61,13 @@ $border-color-dark: #2a313c;
 $input-btn-focus-width: .2rem;
 $input-btn-focus-color-opacity: .35;
 
-$pagination-active-bg: $primary;
-$pagination-active-border-color: $primary;
+// the page open is what is chosen: the blue of work, white or dark on it by theme
+$pagination-active-color: var(--slm-on-work);
+$pagination-active-bg: rgb(var(--slm-work-rgb));
+$pagination-active-border-color: rgb(var(--slm-work-rgb));
 $pagination-border-radius: $border-radius;
+$nav-pills-link-active-color: var(--slm-on-work);
+$nav-pills-link-active-bg: rgb(var(--slm-work-rgb));
 
 $tooltip-color: #fff;
 $tooltip-bg: $slm-ink;

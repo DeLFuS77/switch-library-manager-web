@@ -260,6 +260,15 @@ document.addEventListener('DOMContentLoaded', () => {
 		});
 	});
 
+	// the explanation of a notice opens below its line
+	document.querySelectorAll('[data-notice-toggle]').forEach(button => {
+		button.addEventListener('click', () => {
+			const open = button.getAttribute('aria-expanded') !== 'true';
+			button.setAttribute('aria-expanded', String(open));
+			button.closest('.notice').classList.toggle('is-open', open);
+		});
+	});
+
 	// notices that stay closed once closed (for a week, so they are not forgotten for good)
 	document.querySelectorAll('[data-remember-close]').forEach(notice => {
 		const key = notice.dataset.rememberClose;

@@ -109,8 +109,8 @@
 		}
 
 		&.active {
-			color: var(--bs-primary);
-			background: var(--slm-accent-soft);
+			color: rgb(var(--slm-work-rgb));
+			background: rgba(var(--slm-work-rgb), .12);
 			font-weight: 600;
 		}
 	}

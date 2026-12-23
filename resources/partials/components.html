@@ -12,6 +12,22 @@
 			</div>
 {{- end}}
 
+{{- /* a notice on top of every page: one line with what happens and what to do; its explanation opens below */}}
+{{- define "notice"}}
+			<div class="alert alert-{{.Tone}} notice{{if .Closes}} alert-dismissible fade show{{end}}" role="{{if eq .Tone "danger"}}alert{{else}}status{{end}}"{{with .Remember}} data-remember-close="{{.}}"{{end}}>
+				<button type="button" class="notice-toggle" data-notice-toggle aria-expanded="false" aria-controls="{{.Id}}">
+					<span class="bi {{.Icon}} notice-icon" aria-hidden="true"></span><strong>{{.Title}}</strong><span class="bi bi-chevron-down notice-chevron" aria-hidden="true"></span>
+				</button>
+				{{- with .Href}}
+				<a class="alert-link notice-action" href="{{.}}"><span class="d-none d-sm-inline">{{$.Action}}</span><span class="d-sm-none">{{$.Short}}</span></a>
+				{{- end}}
+				{{- if .Closes}}
+				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{t "Close"}}"></button>
+				{{- end}}
+				<div class="notice-more" id="{{.Id}}"><div>{{.Text}}{{with .Folder}}<span class="notice-folder">{{t "Folder"}}: {{.}}</span>{{end}}</div></div>
+			</div>
+{{- end}}
+
 {{- define "emptyState"}}
 			<div class="surface empty-state">
 				<div class="empty-icon{{if eq .Tone "success"}} is-success{{end}}"><span class="bi {{.Icon}}" aria-hidden="true"></span></div>
