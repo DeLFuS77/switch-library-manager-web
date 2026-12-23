@@ -1,4 +1,72 @@
 {
+  "2.0.58": {
+    "en": [
+      "An inbox for the new games: they wait in a folder of their own, and Organize › Inbox shows what each one is before it goes to the library.",
+      "Organize can write the names of files and folders in another language.",
+      "The Library can be sorted by how many can play on the same console.",
+      "A game asked for from NXDock, with its parental controls on, shows a notice here to install it or not."
+    ],
+    "es": [
+      "Una entrada para los juegos nuevos: esperan en su propia carpeta, y Organizar › Entrada enseña qué es cada uno antes de pasarlo a la biblioteca.",
+      "Organizar puede escribir los nombres de archivos y carpetas en otro idioma.",
+      "La Biblioteca se puede ordenar por cuántos pueden jugar en la misma consola.",
+      "Un juego pedido desde NXDock, con su control parental puesto, enseña aquí un aviso para instalarlo o no."
+    ],
+    "de": [
+      "Ein Eingang für neue Spiele: Sie warten in einem eigenen Ordner, und Organisieren › Eingang zeigt, was jedes ist, bevor es in die Bibliothek kommt.",
+      "Organisieren kann Datei- und Ordnernamen in einer anderen Sprache schreiben.",
+      "Die Bibliothek lässt sich danach sortieren, wie viele an derselben Konsole spielen können.",
+      "Ein in NXDock mit aktiven Altersbeschränkungen gewünschtes Spiel zeigt hier einen Hinweis, um es zu installieren oder nicht."
+    ],
+    "fr": [
+      "Une arrivée pour les nouveaux jeux : ils attendent dans leur propre dossier, et Organiser › Arrivée montre ce qu'est chacun avant de le mettre dans la bibliothèque.",
+      "Organiser peut écrire les noms des fichiers et des dossiers dans une autre langue.",
+      "La bibliothèque peut être triée selon le nombre de joueurs sur la même console.",
+      "Un jeu demandé depuis NXDock, avec son contrôle parental activé, affiche ici un avis pour l'installer ou non."
+    ],
+    "it": [
+      "Una cartella di arrivo per i giochi nuovi: aspettano in una cartella propria, e Organizza › In arrivo mostra che cos'è ognuno prima di passarlo alla libreria.",
+      "Organizza può scrivere i nomi di file e cartelle in un'altra lingua.",
+      "La libreria si può ordinare per quanti possono giocare sulla stessa console.",
+      "Un gioco chiesto da NXDock, con il filtro famiglia attivo, mostra qui un avviso per installarlo o no."
+    ],
+    "pt": [
+      "Uma entrada para os jogos novos: esperam na sua própria pasta, e Organizar › Entrada mostra o que é cada um antes de passar para a biblioteca.",
+      "Organizar pode escrever os nomes de ficheiros e pastas noutro idioma.",
+      "A biblioteca pode ser ordenada por quantos podem jogar na mesma consola.",
+      "Um jogo pedido no NXDock, com o controlo parental ligado, mostra aqui um aviso para o instalar ou não."
+    ],
+    "nl": [
+      "Een inbox voor nieuwe spellen: ze wachten in een eigen map, en Ordenen › Inbox laat zien wat elk spel is voordat het naar de bibliotheek gaat.",
+      "Ordenen kan de namen van bestanden en mappen in een andere taal schrijven.",
+      "De bibliotheek kan worden gesorteerd op hoeveel spelers op dezelfde console kunnen spelen.",
+      "Een spel dat vanuit NXDock is gevraagd, met het ouderlijk toezicht aan, toont hier een melding om het wel of niet te installeren."
+    ],
+    "ru": [
+      "Входящие для новых игр: они ждут в отдельной папке, а Упорядочить › Входящие показывает, что это за игра, прежде чем отправить её в библиотеку.",
+      "Упорядочить может писать имена файлов и папок на другом языке.",
+      "Библиотеку можно сортировать по числу игроков на одной консоли.",
+      "Игра, которую попросили в NXDock с включённым родительским контролем, показывает здесь уведомление: установить или нет."
+    ],
+    "ja": [
+      "新しいゲーム用の受信フォルダー：専用のフォルダーで待機し、整理 › 受信フォルダーで内容を確認してからライブラリに移せます。",
+      "整理でファイル名とフォルダー名を別の言語で書けます。",
+      "ライブラリを同じ本体で遊べる人数で並べ替えられます。",
+      "みまもり設定がオンの NXDock からお願いされたゲームは、インストールするかどうかの通知がここに表示されます。"
+    ],
+    "ko": [
+      "새 게임을 위한 받은 폴더: 별도의 폴더에서 기다리며, 파일 정리 › 받은 폴더에서 어떤 게임인지 확인한 뒤 라이브러리로 옮깁니다.",
+      "파일 정리에서 파일과 폴더 이름을 다른 언어로 쓸 수 있습니다.",
+      "라이브러리를 같은 콘솔에서 플레이할 수 있는 인원수로 정렬할 수 있습니다.",
+      "자녀 보호가 켜진 NXDock에서 요청한 게임은 설치할지 묻는 알림이 여기에 표시됩니다."
+    ],
+    "zh": [
+      "新游戏的收件夹：新游戏先放在单独的文件夹里，在 整理 › 收件夹 中查看每个是什么，再移入游戏库。",
+      "整理可以用其他语言书写文件和文件夹的名称。",
+      "游戏库可以按同一台主机可玩的人数排序。",
+      "在开启家长控制的 NXDock 中请求的游戏，会在这里显示通知，可选择安装或不安装。"
+    ]
+  },
   "2.0.57": {
     "en": [
       "Missing ones and the Wishlist can be seen as a table too, with the same button and columns as the Library.",
