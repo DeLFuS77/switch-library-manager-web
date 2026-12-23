@@ -1560,13 +1560,22 @@
 	border-radius: $border-radius;
 }
 
-.net-ask .net-pair-text {
-	// beside the cover on a phone too, with the buttons below
-	flex-basis: 7rem;
-}
-
+// on a phone: the cover beside the text, and the two buttons in a row below
 @media (max-width: 575.98px) {
-	.net-ask .btn {
+	.net-ask {
+		display: grid;
+		grid-template-columns: auto 1fr 1fr;
+	}
+
+	.net-ask .net-pair-text {
+		grid-column: 2 / -1;
+	}
+
+	.net-ask .net-ask-buttons {
+		grid-column: 1 / -1;
+	}
+
+	.net-ask .net-ask-buttons .btn {
 		flex: 1 1 0;
 	}
 }

@@ -58,7 +58,10 @@ function initNetAsks() {
 		accept.type = 'button';
 		accept.className = 'btn btn-sm net-pair-accept';
 		accept.textContent = t('Install');
-		box.append(decline, accept);
+		const buttons = document.createElement('div');
+		buttons.className = 'net-ask-buttons d-flex gap-3';
+		buttons.append(decline, accept);
+		box.appendChild(buttons);
 
 		const decide = action => {
 			decline.disabled = accept.disabled = true;
