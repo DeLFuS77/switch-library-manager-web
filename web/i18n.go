@@ -21,6 +21,17 @@ func i18nFuncs(lang string) template.FuncMap {
 			}
 			return i18n.Translate(lang, text)
 		},
+		// tn is a count with its noun, in one or in many: tn "1 file" "%v files" .Files; what else
+		// the text says goes after the count
+		"tn": func(one string, many string, count int, args ...any) string {
+			if count == 1 {
+				if len(args) > 0 {
+					return i18n.Translatef(lang, one, args...)
+				}
+				return i18n.Translate(lang, one)
+			}
+			return i18n.Translatef(lang, many, append([]any{i18n.FormatNumber(lang, count)}, args...)...)
+		},
 		// tCode translates a text whose arguments are shown as code, like a word to look for in
 		// a log: tCode "Look for %v in the log." "SETUP CODE"
 		"tCode": func(text string, args ...any) template.HTML {

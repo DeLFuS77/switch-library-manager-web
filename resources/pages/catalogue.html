@@ -50,7 +50,7 @@
 							{{- with $f.Score}}<span class="catalogue-part">{{t "Score of %v or more" .}}</span>{{end}}
 							{{- if $f.Extra}}<span class="catalogue-part">{{if eq $f.Extra "recent"}}{{t "Added in the last 30 days"}}{{else if eq $f.Extra "no_cover"}}{{t "Without a cover"}}{{else if eq $f.Extra "favorites"}}{{t "Favorites only"}}{{else if eq $f.Extra "cheats"}}{{t "With cheats for my version"}}{{else if eq $f.Extra "cheats_other"}}{{t "With cheats for another version"}}{{else if eq $f.Extra "firmware"}}{{t "Need a newer firmware"}}{{else}}{{t "Not recognized"}}{{end}}</span>{{end}}
 							{{- range $f.Choices "play"}}<span class="catalogue-part">{{if eq . "none"}}{{t "Without a state"}}{{else}}{{t (playStateName .)}}{{end}}</span>{{end}}
-							{{- ""}}<span class="catalogue-count">{{t "%v games" (num (len .Games))}} · {{formatTime .Date}}</span>
+							{{- ""}}<span class="catalogue-count">{{tn "1 game" "%v games" (len .Games)}} · {{formatTime .Date}}</span>
 						</p>
 					</header>
 					{{- if .Games}}

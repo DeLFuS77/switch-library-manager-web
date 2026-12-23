@@ -48,6 +48,9 @@ func (web *Web) activities() *activity.Log {
 var recordedActions = map[string]func(r *http.Request) (string, string){
 	"/settings.html": func(r *http.Request) (string, string) { return activity.ACTION_SETTINGS, "" },
 	"/organize/run":  func(r *http.Request) (string, string) { return activity.ACTION_ORGANIZE, r.FormValue("action") },
+	"/organize/inbox/move": func(r *http.Request) (string, string) {
+		return activity.ACTION_ORGANIZE, ORGANIZE_ACTION_INBOX
+	},
 	"/organize/undo/run": func(r *http.Request) (string, string) {
 		// how many went back, which the handler adds to the form (see handleOrganizeUndo)
 		return activity.ACTION_UNDO_ORGANIZE, r.FormValue(undoActivityFiles) + " files"
@@ -153,6 +156,7 @@ var (
 	activityValues = map[string]string{
 		ORGANIZE_ACTION_NEW:             "Organize new files",
 		ORGANIZE_ACTION_ORGANIZE:        "Organize all files",
+		ORGANIZE_ACTION_INBOX:           "Move from the inbox",
 		ORGANIZE_ACTION_CLEANUP:         "Delete old updates",
 		SPACE_OLD_UPDATES:               "Old updates",
 		SPACE_DUPLICATES:                "Duplicates",

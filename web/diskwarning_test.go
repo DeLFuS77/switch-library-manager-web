@@ -68,7 +68,7 @@ func TestLowDiskBanner(t *testing.T) {
 	if err := set["es"].ExecuteTemplate(&out, "layout", data); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(out.String(), "Queda poco espacio en /mnt/games: 3") || !strings.Contains(out.String(), "(3%)") {
+	if !strings.Contains(out.String(), "Quedan 3,0 GB en games") || !strings.Contains(out.String(), "Carpeta: /mnt/games") {
 		t.Errorf("no warning in the header")
 	}
 	out.Reset()

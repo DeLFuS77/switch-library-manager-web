@@ -3,7 +3,7 @@
 <div class="modal fade wizard" id="setupWizard" tabindex="-1" aria-labelledby="wizardTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" data-wizard data-auto="{{.Auto}}" data-auth="{{.AuthEnabled}}">
 	<div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-md-down">
 		<div class="modal-content">
-			<form id="wizardForm" class="wizard-shell" novalidate autocomplete="off">
+			<form id="wizardForm" class="wizard-shell" data-hover-help novalidate autocomplete="off">
 				<aside class="wizard-art" aria-hidden="true">
 					<div class="wizard-art-orbit"></div>
 					<div class="wizard-art-blob"><span class="bi bi-stars" data-wizard-icon></span></div>
@@ -138,6 +138,18 @@
 							<g class="wz-pop"><rect x="96" y="92" width="48" height="40" rx="8" fill="#fff"/><path d="M106 92 v-12 a14 14 0 0 1 28 0 v12" stroke="#fff" stroke-width="8" fill="none"/><circle cx="120" cy="110" r="6" fill="#1f9d55"/><path d="M120 112 v10" stroke="#1f9d55" stroke-width="5" stroke-linecap="round"/></g>
 						</svg>
 
+						<!-- network: the library sends a game to the console -->
+						<svg class="wizard-scene" data-scene="network" viewBox="0 0 240 200" hidden>
+							<ellipse cx="120" cy="180" rx="84" ry="7" fill="#000" opacity=".18"/>
+							<rect x="34" y="58" width="58" height="108" rx="10" fill="#1d2330"/>
+							<g fill="url(#wzScreen)"><rect x="43" y="70" width="40" height="22" rx="5"/><rect x="43" y="99" width="40" height="22" rx="5"/><rect x="43" y="128" width="40" height="22" rx="5"/></g>
+							<g fill="#fff"><circle cx="75" cy="81" r="3"/><circle cx="75" cy="110" r="3"/><circle cx="75" cy="139" r="3"/></g>
+							<g><rect x="142" y="92" width="14" height="58" rx="7" fill="#ff4b5c"/><rect x="200" y="92" width="14" height="58" rx="7" fill="#18c5e8"/><rect x="153" y="92" width="50" height="58" rx="5" fill="#1d2330"/><rect x="158" y="98" width="40" height="46" rx="3" fill="url(#wzGreen)"/></g>
+							<path d="M96 76 C118 40 152 40 174 74" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-dasharray="2 11"/>
+							<g class="wz-float"><rect x="116" y="26" width="30" height="40" rx="5" fill="url(#wzWarm)"/></g>
+							<g class="wz-pop"><circle cx="178" cy="121" r="13" fill="#fff"/><path d="M178 113 v13 M172 121 l6 6 6 -6" stroke="#1f9d55" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/></g>
+						</svg>
+
 						<!-- summary: a checklist -->
 						<svg class="wizard-scene" data-scene="summary" viewBox="0 0 240 200" hidden>
 							<ellipse cx="120" cy="182" rx="66" ry="7" fill="#000" opacity=".18"/>
@@ -210,24 +222,23 @@
 {{.}}
 {{- end -}}
 							</textarea>
-							<div class="form-text" id="wizard_scan_folders_help">{{t "One folder per Line"}}</div>
+							<div class="form-text help-keep" id="wizard_scan_folders_help">{{t "One folder per Line"}}</div>
 							<div class="d-flex flex-wrap gap-2 mt-2">
 								<button type="button" class="btn btn-sm btn-outline-primary rounded-pill" data-wizard-browse aria-expanded="false" aria-controls="wizardBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
 								<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-wizard-check-folders><span class="bi bi-search me-1" aria-hidden="true"></span>{{t "Check the folders"}}</button>
 							</div>
-							<div class="wizard-browser" id="wizardBrowser" data-wizard-browser hidden>
-								<div class="wizard-browser-bar">
-									<button type="button" class="btn btn-sm btn-outline-secondary" data-wizard-browser-up aria-label="{{t "Parent folder"}}" title="{{t "Parent folder"}}"><span class="bi bi-arrow-up" aria-hidden="true"></span></button>
-									<select class="form-select form-select-sm" data-wizard-browser-places aria-label="{{t "Places"}}"></select>
-								</div>
-								<p class="wizard-browser-path font-monospace" data-wizard-browser-path aria-live="polite"></p>
-								<ul class="wizard-browser-list list-unstyled" data-wizard-browser-list aria-label="{{t "Folders"}}"></ul>
-								<div class="d-flex flex-wrap gap-2 justify-content-end">
-									<button type="button" class="btn btn-sm btn-link text-body-secondary" data-wizard-browser-cancel>{{t "Cancel"}}</button>
-									<button type="button" class="btn btn-sm btn-primary rounded-pill" data-wizard-browser-use><span class="bi bi-check-lg me-1" aria-hidden="true"></span>{{t "Use this folder"}}</button>
-								</div>
-							</div>
+							{{- template "folderBrowser" "wizardBrowser"}}
 							<ul class="wizard-checks list-unstyled" data-wizard-folder-results aria-live="polite"></ul>
+							<div class="mt-3">
+								<label for="wizard_inbox_folder" class="form-label fw-semibold">{{t "Inbox"}} <span class="fw-normal text-body-secondary">{{t "(if you like)"}}</span></label>
+								<div class="form-text" id="wizard_inbox_folder_help">{{t "A folder for the new games: they wait there, checked and with what they miss, until you move them to the library in Organize, Inbox."}}</div>
+								<div class="input-group">
+									<input type="text" class="form-control font-monospace" id="wizard_inbox_folder" name="inbox_folder" value="{{$s.InboxFolder}}" spellcheck="false" autocomplete="off" data-wizard-field="inbox_folder" aria-describedby="wizard_inbox_folder_help">
+									<button type="button" class="btn btn-outline-primary" data-wizard-browse-inbox aria-expanded="false" aria-controls="wizardInboxBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
+								</div>
+								{{- template "folderBrowser" "wizardInboxBrowser"}}
+								<p class="wizard-check-line" data-wizard-inbox-result aria-live="polite"></p>
+							</div>
 							<div class="mt-3" role="group" aria-labelledby="wizardSkipFoldersTitle" aria-describedby="wizardSkipFoldersHelp">
 								<div class="form-label fw-semibold mb-1" id="wizardSkipFoldersTitle">{{t "Folders to skip"}}</div>
 								<div class="row g-2">
@@ -357,6 +368,13 @@
 								</div>
 								{{- end}}
 							</div>
+							<div class="wizard-toggles mt-3">
+								<div class="form-check form-switch">
+									<input class="form-check-input" type="checkbox" role="switch" id="wizard_covers_in_language" name="covers_in_language" value="true" aria-describedby="wizard_covers_help"{{if $s.CoversInLanguage}} checked{{end}}>
+									<label class="form-check-label" for="wizard_covers_in_language">{{t "Covers and banners in your language"}}</label>
+									<div class="form-text" id="wizard_covers_help">{{t "A game shows the cover and banner of the store of your language, when they are not the ones of the US store."}}</div>
+								</div>
+							</div>
 							<div class="wizard-regions mt-3">
 								<div class="form-check form-switch">
 									<input class="form-check-input" type="checkbox" role="switch" id="wizard_count_regions_once" name="count_regions_once" value="true" aria-describedby="wizard_regions_help"{{if $s.CountRegionsOnce}} checked{{end}}>
@@ -481,7 +499,7 @@
 								<div class="form-check form-switch">
 									<input class="form-check-input" type="checkbox" role="switch" id="wizard_rename_files" name="rename_files" value="true" aria-describedby="wizard_rename_files_help"{{if $o.RenameFiles}} checked{{end}}>
 									<label class="form-check-label" for="wizard_rename_files">{{t "Rename files"}}</label>
-									<div class="form-text" id="wizard_rename_files_help"><code>{{$o.FileNameTemplate}}</code></div>
+									<div class="form-text help-keep" id="wizard_rename_files_help"><code>{{$o.FileNameTemplate}}</code></div>
 								</div>
 								<div class="form-check form-switch" data-wizard-keep-names>
 									<input class="form-check-input" type="checkbox" role="switch" id="wizard_keep_names_with_id" name="keep_names_with_id" value="true" aria-describedby="wizard_keep_names_with_id_help"{{if $o.KeepNamesWithId}} checked{{end}}>
@@ -497,6 +515,16 @@
 									<label class="form-check-label" for="wizard_move_extra_files">{{t "Take the NFO, SFV and proof files with their game"}}</label>
 									<div class="form-text" id="wizard_move_extra_files_help">{{t "A file named as its game (game.nfo next to game.nsp) takes its new name. A folder that holds only the game also gives it its other notes, checksums and images, and its Proof folder."}}</div>
 								</div>
+							</div>
+							<div class="col-md-7 px-0 mt-3">
+								<label for="wizard_name_language" class="form-label fw-semibold">{{t "Language of the names"}}</label>
+								<select class="form-select" id="wizard_name_language" name="name_language" aria-describedby="wizard_name_language_help">
+									<option value="">{{t "The usual one (mostly English)"}}</option>
+									{{- range .NameLanguages}}
+									<option value="{{.}}"{{if eq $o.NameLanguage .}} selected{{end}}>{{languageName .}}</option>
+									{{- end}}
+								</select>
+								<div class="form-text" id="wizard_name_language_help">{{t "For files and folders. A game with no name in that language keeps the usual one, and a name you gave to a game is always used."}}</div>
 							</div>
 							<div class="col-md-7 px-0 mt-3">
 								<div class="form-check form-switch mb-3">
@@ -572,6 +600,13 @@
 								<div class="wizard-tree-root"><span class="bi bi-hdd"></span>{{.FolderExample}}</div>
 								<div class="wizard-tree-rows" data-wizard-tree-rows></div>
 								<div class="wizard-tree-caption" data-wizard-tree-caption></div>
+							</div>
+							<div class="wizard-toggles mt-3">
+								<div class="form-check form-switch">
+									<input class="form-check-input" type="checkbox" role="switch" id="wizard_set_aside_failed" name="set_aside_failed" value="true" aria-describedby="wizard_set_aside_help"{{if $s.OrganizeOptions.SetAsideFailed}} checked{{end}}>
+									<label class="form-check-label" for="wizard_set_aside_failed">{{t "Set aside the files that fail a check"}}</label>
+									<div class="form-text" id="wizard_set_aside_help">{{t "Before organizing, the files a check found damaged go to the quarantine, where they wait until you put them back or delete them: they are never deleted on their own. A file not checked yet stays."}}</div>
+								</div>
 							</div>
 							<div data-wizard-quarantine-on>
 								<div class="col-md-7 px-0 mt-3">
@@ -690,7 +725,7 @@
 								<div class="col-md-6">
 									<label for="wizard_admin_password" class="form-label fw-semibold">{{t "Password"}}</label>
 									<input type="password" class="form-control" id="wizard_admin_password" name="wizard_admin_password" autocomplete="new-password" minlength="10" maxlength="72" data-wizard-field="password" aria-describedby="wizard_admin_password_help">
-									<div class="form-text" id="wizard_admin_password_help">{{t "At least 10 characters, not a common one and not the user name."}}</div>
+									<div class="form-text help-keep" id="wizard_admin_password_help">{{t "At least 10 characters, not a common one and not the user name."}}</div>
 									<div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="wizard_admin_show" data-wizard-show-password><label class="form-check-label small" for="wizard_admin_show">{{t "Show the password"}}</label></div>
 								</div>
 							</div>
@@ -698,7 +733,36 @@
 							{{- end}}
 						</section>
 
-						<!-- 13. summary -->
+						<!-- 13. the consoles, over the network -->
+						<section class="wizard-step" data-step="network" data-icon="bi-router" data-caption="{{t "Install over the network"}}" hidden>
+							{{- $n := $s.NetInstall}}
+							<h2 class="wizard-title">{{t "Install on your console from here"}}</h2>
+							<p class="wizard-lead">{{t "NXDock, DBI and other installers see your library over the network, with no SD card in between."}}</p>
+							<div class="wizard-toggles">
+								<div class="form-check form-switch">
+									<input class="form-check-input" type="checkbox" role="switch" id="wizard_net_install_enabled" name="net_install_enabled" value="true"{{if $n.Enabled}} checked{{end}}>
+									<label class="form-check-label" for="wizard_net_install_enabled">{{t "Turn on installing over the network"}}</label>
+									<div class="form-text">{{t "Then add each console in Settings, Install over the network: it gets its own key."}}</div>
+								</div>
+							</div>
+							{{- if not .NetInstallReady}}
+							<div class="net-install-note mt-2" data-wizard-net-user hidden><span class="bi bi-person-lock me-1" aria-hidden="true"></span>{{t "It needs a user with a password: go back to Security to create the administrator, or do it later in Users."}}</div>
+							{{- end}}
+							<div class="wizard-toggles mt-2" data-wizard-net-options>
+								<div class="form-check form-switch">
+									<input class="form-check-input" type="checkbox" role="switch" id="wizard_net_install_allow_uploads" name="net_install_allow_uploads" value="true" aria-describedby="wizard_net_uploads_help"{{if $n.UploadsAllowed}} checked{{end}}>
+									<label class="form-check-label" for="wizard_net_install_allow_uploads">{{t "The consoles may upload the games they dump"}}</label>
+									<div class="form-text" id="wizard_net_uploads_help">{{t "NXDock sends the game dumped on the console to the folder of the dumps, and the library scans it."}}</div>
+								</div>
+								<div class="form-check form-switch">
+									<input class="form-check-input" type="checkbox" role="switch" id="wizard_net_install_all_updates" name="net_install_all_updates" value="true"{{if $n.AllUpdates}} checked{{end}}>
+									<label class="form-check-label" for="wizard_net_install_all_updates">{{t "Every update of each game, not only the newest"}}</label>
+								</div>
+							</div>
+							<p class="form-text help-keep mt-3"><span class="bi bi-shield-lock me-1" aria-hidden="true"></span>{{t "Only for your own consoles: do not share the keys nor the address."}}</p>
+						</section>
+
+						<!-- 14. summary -->
 						<section class="wizard-step" data-step="summary" data-icon="bi-flag" data-caption="{{t "Ready"}}" hidden>
 							<h2 class="wizard-title">{{t "All set?"}}</h2>
 							<p class="wizard-lead">{{t "This is what you chose. Saving starts reading your library."}}</p>
@@ -732,18 +796,14 @@
 						<input type="checkbox" name="nacp_publisher_first" value="true"{{if $s.NacpPublisherFirst}} checked{{end}}>
 						<input type="checkbox" name="nacp_languages_first" value="true"{{if $s.NacpLanguagesFirst}} checked{{end}}>
 						<input type="checkbox" name="nacp_names_first" value="true"{{if $s.NacpNamesFirst}} checked{{end}}>
-						<input type="checkbox" name="covers_in_language" value="true"{{if $s.CoversInLanguage}} checked{{end}}>
 						<input type="checkbox" name="merge_region_languages" value="true"{{if $s.MergeRegionLanguages}} checked{{end}}>
 						<input type="checkbox" name="vault_enabled" value="true"{{if $s.Vault.Enabled}} checked{{end}}>
 						<input type="text" name="vault_user" value="{{$s.Vault.User}}">
 						<input type="password" name="vault_password" value="" autocomplete="off">
 						<input type="text" name="vault_keep" value="{{$s.Vault.Keep}}">
 						<input type="checkbox" name="vault_notify" value="true"{{if $s.Vault.Notify}} checked{{end}}>
-						<input type="checkbox" name="net_install_enabled" value="true"{{if $s.NetInstall.Enabled}} checked{{end}}>
-						<input type="checkbox" name="net_install_all_updates" value="true"{{if $s.NetInstall.AllUpdates}} checked{{end}}>
 						<input type="checkbox" name="net_install_remote" value="true"{{if $s.NetInstall.Remote}} checked{{end}}>
 						<input type="text" name="net_install_message" value="{{$s.NetInstall.Message}}">
-						<input type="checkbox" name="net_install_allow_uploads" value="true"{{if $s.NetInstall.UploadsAllowed}} checked{{end}}>
 						<input type="text" name="net_install_upload_folder" value="{{$s.NetInstall.UploadFolder}}">
 						<input type="text" name="compress_threads" value="{{$s.CompressThreads}}">
 						<input type="checkbox" name="nsz_blocks" value="true"{{if $s.NszBlocks}} checked{{end}}>
@@ -772,6 +832,6 @@
 			</form>
 		</div>
 	</div>
-	<script type="application/json" data-wizard-texts>{"step":{{t "Step %v of %v"}},"checking":{{t "Checking…"}},"saving":{{t "Saving…"}},"yes":{{t "Yes"}},"no":{{t "No"}},"none":{{t "None"}},"folders":{{t "Folders to scan"}},"keys":{{t "Your keys (prod.keys)"}},"firmware":{{t "Firmware of your console"}},"switch2":{{t "I have a Switch 2"}},"background":{{t "Do heavy work"}},"compress":{{t "Compress automatically"}},"automation":{{t "Automations"}},"notifications":{{t "Notifications"}},"admin":{{t "Administrator"}},"igdb":{{t "Times to beat and scores (IGDB)"}},"theme":{{t "Theme"}},"language":{{t "Language"}},"default":{{t "Default"}},"stepsOn":{{t "%v steps on"}},"stepsOnOne":{{t "%v step on"}},"off":{{t "Off"}},"set":{{t "Set"}},"noFolder":{{t "Please provide at least one Folder to scan"}},"adminFailed":{{t "The administrator could not be created. Check the user name and the password."}},"unreachable":{{t "The server could not be reached."}},"found":{{t "Keys found"}},"notFound":{{t "Keys not found"}},"change":{{t "Change"}},"noFolders":{{t "No folders here"}},"more":{{t "Only the first %v folders are shown."}},"switch2On":{{t "On because there are %v .nup files (games of the Switch 2) in your folders."}},"switch2OnOne":{{t "On because there is 1 .nup file (a game of the Switch 2) in your folders."}},"regions":{{t "Preferred regions, in order"}},"sync":{{t "Automatic synchronization"}},"order":{{t "Order"}},"rename":{{t "Rename files"}},"verify":{{t "Check the files"}},"newOnly":{{t "Only the new files"}},"sending":{{t "Sending…"}},"new":{{t "new"}},"untouched":{{t "untouched"}},"treeBefore":{{t "Before: the files as they came."}},"treeNone":{{t "Nothing changes its place."}},"treeNoneRenamed":{{t "Every file stays where it is, with the name of the template."}},"treeFolder":{{t "Each game in a folder with its name."}},"treeKeep":{{t "A game that has a folder keeps it; the others get one of their own."}},"treeSub":{{t "Inside each game, a subfolder for each kind."}},"treeEmpty":{{t "The empty folder is deleted."}},"treeExtras":{{t "The NFO goes with its game."}},"treeExtrasLeft":{{t "The NFO stays where it was."}},"treeArrives":{{t "A new update of a game arrives."}},"treeNewOnly":{{t "The update goes to the folder of its game; nothing else is touched."}},"treeAll":{{t "Everything is ordered, also what was loose."}},"quarantine":{{t "Quarantine"}},"old":{{t "old"}},"treeCleanup":{{t "An update is replaced by a newer one."}},"treeAtOnce":{{t "The old update is deleted at once: it cannot be put back."}},"treeKept":{{t "The old update waits in the hidden folder for %v: Settings, Quarantine can put it back."}},"treeKeptNever":{{t "The old update waits in the hidden folder until you empty it: Settings, Quarantine can put it back."}}}</script>
+	<script type="application/json" data-wizard-texts>{"step":{{t "Step %v of %v"}},"checking":{{t "Checking…"}},"saving":{{t "Saving…"}},"yes":{{t "Yes"}},"no":{{t "No"}},"none":{{t "None"}},"folders":{{t "Folders to scan"}},"inbox":{{t "Inbox"}},"netInstall":{{t "Install over the network"}},"on":{{t "On"}},"keys":{{t "Your keys (prod.keys)"}},"firmware":{{t "Firmware of your console"}},"switch2":{{t "I have a Switch 2"}},"background":{{t "Do heavy work"}},"compress":{{t "Compress automatically"}},"automation":{{t "Automations"}},"notifications":{{t "Notifications"}},"admin":{{t "Administrator"}},"igdb":{{t "Times to beat and scores (IGDB)"}},"theme":{{t "Theme"}},"language":{{t "Language"}},"default":{{t "Default"}},"stepsOn":{{t "%v steps on"}},"stepsOnOne":{{t "%v step on"}},"off":{{t "Off"}},"set":{{t "Set"}},"noFolder":{{t "Please provide at least one Folder to scan"}},"adminFailed":{{t "The administrator could not be created. Check the user name and the password."}},"unreachable":{{t "The server could not be reached."}},"found":{{t "Keys found"}},"notFound":{{t "Keys not found"}},"change":{{t "Change"}},"switch2On":{{t "On because there are %v .nup files (games of the Switch 2) in your folders."}},"switch2OnOne":{{t "On because there is 1 .nup file (a game of the Switch 2) in your folders."}},"regions":{{t "Preferred regions, in order"}},"sync":{{t "Automatic synchronization"}},"order":{{t "Order"}},"rename":{{t "Rename files"}},"verify":{{t "Check the files"}},"newOnly":{{t "Only the new files"}},"sending":{{t "Sending…"}},"new":{{t "new"}},"untouched":{{t "untouched"}},"treeBefore":{{t "Before: the files as they came."}},"treeNone":{{t "Nothing changes its place."}},"treeNoneRenamed":{{t "Every file stays where it is, with the name of the template."}},"treeFolder":{{t "Each game in a folder with its name."}},"treeKeep":{{t "A game that has a folder keeps it; the others get one of their own."}},"treeSub":{{t "Inside each game, a subfolder for each kind."}},"treeEmpty":{{t "The empty folder is deleted."}},"treeExtras":{{t "The NFO goes with its game."}},"treeExtrasLeft":{{t "The NFO stays where it was."}},"treeArrives":{{t "A new update of a game arrives."}},"treeNewOnly":{{t "The update goes to the folder of its game; nothing else is touched."}},"treeAll":{{t "Everything is ordered, also what was loose."}},"quarantine":{{t "Quarantine"}},"old":{{t "old"}},"treeCleanup":{{t "An update is replaced by a newer one."}},"treeAtOnce":{{t "The old update is deleted at once: it cannot be put back."}},"treeKept":{{t "The old update waits in the hidden folder for %v: Settings, Quarantine can put it back."}},"treeKeptNever":{{t "The old update waits in the hidden folder until you empty it: Settings, Quarantine can put it back."}}}</script>
 </div>
 {{- end}}

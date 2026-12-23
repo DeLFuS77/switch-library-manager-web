@@ -1429,6 +1429,13 @@ func (web *Web) HandleVerify() {
 		case "space":
 			// only the files the Space page needs checked before deleting
 			paths = web.spaceVerifyPaths()
+		case "inbox":
+			_, localDB := web.state.get()
+			paths = append([]string{}, process.InboxFiles(localDB, inboxFolder(settings.ReadSettings(web.dataFolder)))...)
+			if len(paths) == 0 {
+				writeJSON(w, http.StatusOK, map[string]any{"nothing": true})
+				return
+			}
 		}
 		recheck := verifyRecheckChanged
 		if r.FormValue("all") == "true" {

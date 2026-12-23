@@ -7,7 +7,7 @@
 					<p class="year-kicker"><span class="bi bi-stars" aria-hidden="true"></span>{{t "Your year on Switch"}}</p>
 					<h1 class="year-title" data-year-title>{{t "Your %v on Switch" $y.Year}}</h1>
 					{{- if not $y.Empty}}
-					<p class="year-lead">{{t "%v games, %v updates and %v DLC came to your library." $y.GamesAdded $y.UpdatesAdded $y.DlcAdded}}</p>
+					<p class="year-lead">{{tn "1 game" "%v games" $y.GamesAdded}} &middot; {{tn "1 update" "%v updates" $y.UpdatesAdded}} &middot; {{t "%v DLC" $y.DlcAdded}}</p>
 					{{- end}}
 					{{- if gt (len $y.Years) 1}}
 					<nav class="year-switch" aria-label="{{t "Year"}}">
@@ -63,10 +63,10 @@
 						<h2 class="section-title"><span class="bi bi-trophy" aria-hidden="true"></span>{{t "Highlights"}}</h2>
 						<ul class="year-facts list-unstyled mb-0">
 							{{- if $y.TopGenre}}
-							<li><span class="year-fact-icon"><span class="bi bi-tags" aria-hidden="true"></span></span><span><span class="year-fact-label">{{t "Favorite genre"}}</span><a class="year-fact-value" href="/index.html?genre={{$y.TopGenre}}" data-year-genre>{{t $y.TopGenre}}</a><span class="year-fact-sub">{{t "%v games" $y.TopGenreGames}}</span></span></li>
+							<li><span class="year-fact-icon"><span class="bi bi-tags" aria-hidden="true"></span></span><span><span class="year-fact-label">{{t "Favorite genre"}}</span><a class="year-fact-value" href="/index.html?genre={{$y.TopGenre}}" data-year-genre>{{t $y.TopGenre}}</a><span class="year-fact-sub">{{tn "1 game" "%v games" $y.TopGenreGames}}</span></span></li>
 							{{- end}}
 							{{- if $y.TopPublisher}}
-							<li><span class="year-fact-icon"><span class="bi bi-building" aria-hidden="true"></span></span><span><span class="year-fact-label">{{t "Favorite publisher"}}</span><span class="year-fact-value" data-year-publisher>{{$y.TopPublisher}}</span><span class="year-fact-sub">{{t "%v games" $y.TopPublisherGames}}</span></span></li>
+							<li><span class="year-fact-icon"><span class="bi bi-building" aria-hidden="true"></span></span><span><span class="year-fact-label">{{t "Favorite publisher"}}</span><span class="year-fact-value" data-year-publisher>{{$y.TopPublisher}}</span><span class="year-fact-sub">{{tn "1 game" "%v games" $y.TopPublisherGames}}</span></span></li>
 							{{- end}}
 							{{- with $y.Biggest}}
 							<li><span class="year-fact-icon"><span class="bi bi-hdd" aria-hidden="true"></span></span><span><span class="year-fact-label">{{t "The biggest"}}</span><a class="year-fact-value" href="/title/{{.Id}}.html" data-year-biggest>{{.Name}}</a><span class="year-fact-sub">{{formatSize .Size}}</span></span></li>

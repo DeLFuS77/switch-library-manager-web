@@ -101,6 +101,13 @@
 								<label class="form-check-label" for="deleteOriginals">{{t "Delete each original after its compressed file is verified"}}</label>
 							</div>
 							<div class="form-text" id="deleteHelp">{{t "When it is off, both files stay and the library lists them as duplicates."}}</div>
+							<div class="saving-preview" data-saving-preview>
+								<div class="saving-line"><span>{{t "Now"}}</span><span data-saving-now>{{formatSize .TotalSize}}</span></div>
+								<div class="saving-track is-now" aria-hidden="true"><span></span></div>
+								<div class="saving-line is-after"><span>{{t "After compressing"}}</span><span data-saving-after></span></div>
+								<div class="saving-track" aria-hidden="true"><span data-saving-bar></span></div>
+								<p class="saving-result" data-saving-result aria-live="polite"></p>
+							</div>
 						</section>
 					</div>
 				</div>
@@ -131,13 +138,13 @@
 						{{- range $g := .Groups}}
 						<li class="file-group" data-file-group>
 							{{- if gt (len $g.Rows) 1}}
-							<div class="file-group-head"><span class="file-group-name">{{$g.Name}}</span><span class="file-group-total">{{t "%v files" (len $g.Rows)}} &middot; {{formatSize $g.Size}}</span></div>
+							<div class="file-group-head"><span class="file-group-name">{{$g.Name}}</span><span class="file-group-total">{{tn "1 file" "%v files" (len $g.Rows)}} &middot; {{formatSize $g.Size}}</span></div>
 							{{- end}}
 							<ul class="list-unstyled mb-0">
 						{{- range $g.Rows}}
 						{{- $i := .Index}}{{$c := .CompressCandidate}}
 						<li class="file-row kind-{{$c.KindKey}}" data-file-row data-kind="{{$c.KindKey}}">
-							<input class="form-check-input" type="checkbox" name="path" value="{{$c.Path}}" data-size="{{$c.Size}}" id="file{{$i}}" checked>
+							<input class="form-check-input" type="checkbox" name="path" value="{{$c.Path}}" data-size="{{$c.Size}}"{{if $c.HasEstimate}} data-saves="{{$c.EstimateBytes}}"{{end}} id="file{{$i}}" checked>
 							<label class="file-row-main" for="file{{$i}}">
 								<span class="file-row-name{{if gt (len $g.Rows) 1}} visually-hidden{{end}}">{{$c.Name}}</span>
 								<span class="file-row-meta">
@@ -159,7 +166,7 @@
 						{{- end}}
 						{{- if .RestCount}}
 						<li class="file-row kind-rest">
-							<input class="form-check-input" type="checkbox" name="rest" value="compress" data-size="{{.RestSize}}" data-count="{{.RestCount}}" id="compressRest" checked>
+							<input class="form-check-input" type="checkbox" name="rest" value="compress" data-size="{{.RestSize}}"{{if .RestEstimated}} data-saves="{{.RestEstimated}}"{{end}} data-count="{{.RestCount}}" id="compressRest" checked>
 							<label class="file-row-main" for="compressRest">
 								<span class="file-row-name">{{t "And %v more files" .RestCount}}</span>
 								<span class="file-row-meta">{{t "Smaller files, not listed one by one."}}</span>
@@ -398,12 +405,12 @@
 							<label class="item-main" for="{{$.Prefix}}{{$i}}">
 								<span class="item-name d-block">{{$c.Name}}</span>
 								{{- if eq $.Prefix "emupack"}}
-								<span class="item-meta"><span class="emu-pills"><span class="emu-pill kind-game">{{t "game"}}</span>{{if $c.Latest}}<span class="emu-pill kind-update">{{t "update v%v" $c.Latest}}</span>{{end}}{{if $c.Dlcs}}<span class="emu-pill kind-dlc">{{t "%v DLC" $c.Dlcs}}</span>{{end}}</span> &middot; <span class="text-nowrap">{{if eq $c.Files 1}}{{t "1 file"}}{{else}}{{t "%v files" $c.Files}}{{end}}</span></span>
+								<span class="item-meta"><span class="emu-pills"><span class="emu-pill kind-game">{{t "game"}}</span>{{if $c.Latest}}<span class="emu-pill kind-update">{{t "update v%v" $c.Latest}}</span>{{end}}{{if $c.Dlcs}}<span class="emu-pill kind-dlc">{{t "%v DLC" $c.Dlcs}}</span>{{end}}</span> &middot; <span class="text-nowrap">{{if eq $c.Files 1}}{{t "1 file"}}{{else}}{{tn "1 file" "%v files" $c.Files}}{{end}}</span></span>
 								{{- if gt $c.Titles 64}}
 								<span class="item-meta d-block text-warning-emphasis"><span class="bi bi-exclamation-triangle" aria-hidden="true"></span> {{t "%v titles: nx2-flow opens up to 64" $c.Titles}}</span>
 								{{- end}}
 								{{- else}}
-								<span class="item-meta">{{if $c.Games}}<span class="text-nowrap">{{t "%v games" $c.Games}}</span> &middot; {{end}}{{if $c.Titles}}<span class="text-nowrap">{{t "%v titles" $c.Titles}}</span> &middot; {{else if $c.Contents}}<span class="text-nowrap" title="{{t "%v files" $c.Files}}">{{$c.Contents}}</span> &middot; {{else if $c.Files}}<span class="text-nowrap">{{t "%v files" $c.Files}}</span> &middot; {{end}}<span class="font-monospace text-break" title="{{$c.Path}}">{{fileBase $c.Path}}</span></span>
+								<span class="item-meta">{{if $c.Games}}<span class="text-nowrap">{{tn "1 game" "%v games" $c.Games}}</span> &middot; {{end}}{{if $c.Titles}}<span class="text-nowrap">{{t "%v titles" $c.Titles}}</span> &middot; {{else if $c.Contents}}<span class="text-nowrap" title="{{tn "1 file" "%v files" $c.Files}}">{{$c.Contents}}</span> &middot; {{else if $c.Files}}<span class="text-nowrap">{{tn "1 file" "%v files" $c.Files}}</span> &middot; {{end}}<span class="font-monospace text-break" title="{{$c.Path}}">{{fileBase $c.Path}}</span></span>
 								{{- end}}
 								{{- if $c.NeedsGame}}
 								<span class="item-meta d-block text-warning-emphasis"><span class="bi bi-exclamation-triangle" aria-hidden="true"></span> {{t "A DLC needs the game at v%v; the newest update is v%v" $c.NeedsGame $c.Latest}}</span>

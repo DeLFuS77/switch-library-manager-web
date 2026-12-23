@@ -35,6 +35,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	initKeysUpload();
 	initPageTabs();
 	initOrganize();
+	initInbox();
 	initUndoOrganize();
 	initIgnoreButtons();
 	initLibraryBulk();
@@ -256,6 +257,15 @@ document.addEventListener('DOMContentLoaded', () => {
 				apply(input);
 			}
 			chosen = input.value;
+		});
+	});
+
+	// the explanation of a notice opens below its line
+	document.querySelectorAll('[data-notice-toggle]').forEach(button => {
+		button.addEventListener('click', () => {
+			const open = button.getAttribute('aria-expanded') !== 'true';
+			button.setAttribute('aria-expanded', String(open));
+			button.closest('.notice').classList.toggle('is-open', open);
 		});
 	});
 

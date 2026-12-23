@@ -24,9 +24,10 @@ type titleLanguages struct {
 }
 
 // titleLanguages are the languages whose title names are loaded: the one chosen in the
-// settings, those asked for by browsers and those downloaded before.
+// settings, the one Organize writes the names in, those asked for by browsers and those downloaded before.
 func (web *Web) titleLanguages() []string {
-	chosen := settings.ReadSettings(web.dataFolder).Language
+	appSettings := settings.ReadSettings(web.dataFolder)
+	chosen, ofNames := appSettings.Language, appSettings.OrganizeOptions.NameLanguage
 	web.languages.mutex.Lock()
 	defer web.languages.mutex.Unlock()
 	result := []string{}
@@ -35,7 +36,7 @@ func (web *Web) titleLanguages() []string {
 			continue
 		}
 		_, err := os.Stat(filepath.Join(web.dataFolder, "titles."+lang+".json"))
-		if lang == chosen || web.languages.seen[lang] || err == nil {
+		if lang == chosen || lang == ofNames || web.languages.seen[lang] || err == nil {
 			result = append(result, lang)
 		}
 	}

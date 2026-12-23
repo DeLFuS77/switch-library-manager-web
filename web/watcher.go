@@ -23,13 +23,17 @@ const (
 	WATCH_FINGERPRINT_FILENAME = "folders.fingerprint"
 )
 
-// scanFolders returns the configured library folders.
+// scanFolders returns the configured library folders, with the inbox as the last one: of a game
+// that is in both, the library keeps its own file.
 func scanFolders(s *settings.AppSettings) []string {
 	folders := []string{}
 	for _, folder := range append([]string{s.Folder}, s.ScanFolders...) {
 		if folder != "" {
 			folders = append(folders, folder)
 		}
+	}
+	if inbox := inboxFolder(s); inbox != "" {
+		folders = append(folders, inbox)
 	}
 	return folders
 }

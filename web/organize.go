@@ -26,15 +26,20 @@ const (
 	// the new files only, into the folders of their games: the ones of the automation, or the
 	// loose files in the library folders
 	ORGANIZE_ACTION_NEW = "new"
+	// the files chosen in the inbox, into the library (see inbox.go)
+	ORGANIZE_ACTION_INBOX = "inbox"
 )
 
 type OrganizePageData struct {
 	GlobalPageData
-	Settings *settings.AppSettings
+	// the languages the names can be written in, by code
+	NameLanguages []string
+	Settings      *settings.AppSettings
 	// the runs of Organize that can be undone, the newest first
 	UndoRuns []UndoRunRow
 	// the files the scan could not read, by kind: Organize leaves them out (see unreadableCounts)
 	Unreadable []IssueKindCount
+	Inbox      InboxPage
 }
 
 // unreadableKinds are the kinds of issue of the files the scan could not read, which Organize
@@ -61,6 +66,7 @@ type OrganizeForm struct {
 	CreateFolderPerGame        bool   `in:"form=create_folder_per_game"`
 	FolderNameTemplate         string `in:"form=folder_name_template"`
 	RenameFiles                bool   `in:"form=rename_files"`
+	NameLanguage               string `in:"form=name_language"`
 	FileNameTemplate           string `in:"form=file_name_template"`
 	BaseFileNameTemplate       string `in:"form=base_file_name_template"`
 	UpdateFileNameTemplate     string `in:"form=update_file_name_template"`
@@ -131,6 +137,7 @@ func (f *OrganizeForm) toOptions(current settings.OrganizeOptions) settings.Orga
 	current.FolderNameTemplate = strings.TrimSpace(f.FolderNameTemplate)
 	current.RenameFiles = f.RenameFiles
 	current.FileNameTemplate = strings.TrimSpace(f.FileNameTemplate)
+	current.NameLanguage = nameLanguage(f.NameLanguage)
 	current.BaseFileNameTemplate = strings.TrimSpace(f.BaseFileNameTemplate)
 	current.UpdateFileNameTemplate = strings.TrimSpace(f.UpdateFileNameTemplate)
 	current.DlcFileNameTemplate = strings.TrimSpace(f.DlcFileNameTemplate)
@@ -162,6 +169,14 @@ func (f *OrganizeForm) toOptions(current settings.OrganizeOptions) settings.Orga
 		}
 	}
 	return current
+}
+
+// nameLanguage is a language the names of the files can be written in, "" for the usual one.
+func nameLanguage(value string) string {
+	if value == i18n.DEFAULT_LANGUAGE {
+		return ""
+	}
+	return i18n.SupportedLanguage(value)
 }
 
 type ApiOperation struct {
@@ -239,6 +254,9 @@ func newOrganizeResponse(operations []process.Operation, dryRun bool, libraryFol
 	return response
 }
 
+// errNamesNotLoaded is returned while the names of the games in the language chosen are missing.
+var errNamesNotLoaded = errorString("The names of the games in the language chosen are not downloaded yet. Try again in a moment; if it goes on, synchronize.")
+
 // organize plans (dryRun) or performs an organize action on the current library.
 func (web *Web) organize(action string, dryRun bool) ([]process.Operation, error) {
 	return web.organizeFiles(action, nil, dryRun)
@@ -288,6 +306,13 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 	options := settingsObj.OrganizeOptions
 	options.ExcludeFolders = settingsObj.ExcludeFolders
 	options.Groups = groups
+	// the files of the inbox stay in it until they are chosen there
+	options.Inbox = inboxFolder(settingsObj)
+	// without the names of the language chosen every file would be renamed back to the usual one
+	if language := options.NameLanguage; language != "" && action != ORGANIZE_ACTION_CLEANUP && switchDB != nil && switchDB.Localized[language] == nil {
+		web.noteLanguage(language)
+		return nil, errNamesNotLoaded
+	}
 	// the files the last check found modified, for {MODIFIED} (#255)
 	if options.UsesModified() {
 		for path := range web.verifications().unsigned() {
@@ -323,6 +348,12 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 		aside := setAside(paths)
 		operations, err := process.OrganizeNewFiles(settingsObj.Folder, roots, paths, localDB, switchDB, options, dryRun, progress)
 		return append(aside, operations...), err
+	case ORGANIZE_ACTION_INBOX:
+		if options.Inbox == "" {
+			return nil, errors.New("there is no inbox folder")
+		}
+		options.TakeInbox = true
+		return process.OrganizeNewFiles(settingsObj.Folder, scanFolders(settingsObj), paths, localDB, switchDB, options, dryRun, progress)
 	case ORGANIZE_ACTION_CLEANUP:
 		// of two copies the compressed one stays, when it was checked and is sound
 		return process.CleanupLibrary(web.discard, settingsObj.Folder, scanFolders(settingsObj), web.preferCompressed(localDB), options, dryRun, progress, web.cleanupRefusal), nil
@@ -534,14 +565,17 @@ func (web *Web) HandleOrganize() {
 	fsPatterns := []string{
 		"resources/layout.html",
 		"resources/pages/organize.html",
+		"resources/partials/folderbrowser.html",
 	}
 
 	web.HandleValidated("/organize.html", OrganizeForm{}, func(r *http.Request) any {
 		return OrganizePageData{
 			GlobalPageData: web.globalPageData("organize"),
+			NameLanguages:  i18n.SupportedLanguages[1:],
 			Settings:       settings.ReadSettings(web.dataFolder),
 			UndoRuns:       web.undoRows(),
 			Unreadable:     web.unreadableCounts(),
+			Inbox:          web.inboxPage(web.requestLanguage(r)),
 		}
 	}, func(value any, lang string) ErrorResponse {
 		form := value.(*OrganizeForm)
@@ -580,6 +614,10 @@ func (web *Web) HandleOrganize() {
 		}); err != nil {
 			return notSaved(lang, err)
 		}
+		// the names of a language chosen now are downloaded, so the preview has them
+		if language := settings.ReadSettings(web.dataFolder).OrganizeOptions.NameLanguage; language != "" {
+			web.noteLanguage(language)
+		}
 		// the tune-up counts the changes of Organize with the new options
 		web.invalidateDerived()
 		// the scan decides which copy of a duplicate is kept
@@ -600,6 +638,7 @@ func (web *Web) HandleOrganize() {
 
 	web.handleOrganizeActions()
 	web.handleOrganizeUndo()
+	web.handleInbox()
 }
 
 func (web *Web) handleOrganizeActions() {

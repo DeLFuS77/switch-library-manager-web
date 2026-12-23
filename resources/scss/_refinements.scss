@@ -525,6 +525,7 @@ $page-sections: (
 	upcoming: discover calendar-event,
 	sagas: discover stack,
 	saga: discover stack,
+	jukebox: discover music-note-beamed,
 	statistics: discover bar-chart,
 	maintenance: tools list-check,
 	organize: tools folder-symlink,
@@ -535,9 +536,11 @@ $page-sections: (
 	issues: tools exclamation-triangle,
 	orphans: tools exclamation-triangle,
 	tasks: tools list-task,
+	consoles: tools nintendo-switch,
 	settings: app gear,
 	users: app people,
 	account: app person-gear,
+	activity: app journal-text,
 	diagnostics: app heart-pulse,
 	disclaimer: app shield-exclamation,
 	update: app stars,
@@ -623,6 +626,30 @@ $page-sections: (
 }
 
 @each $page, $info in $page-sections {
+	// the icons of the titles inside the page go with it; those of the library, whose group is
+	// red as the errors are, stay in the blue of work
+	@if nth($info, 1) == app {
+		body[data-page="#{$page}"] {
+			--slm-section-icon: var(--bs-secondary-color);
+		}
+	} @else if nth($info, 1) == discover {
+		body[data-page="#{$page}"] {
+			--slm-section-icon: #0a7d96;
+		}
+
+		[data-bs-theme="dark"] body[data-page="#{$page}"] {
+			--slm-section-icon: #22bfe3;
+		}
+	} @else if nth($info, 1) == tools {
+		body[data-page="#{$page}"] {
+			--slm-section-icon: #{$slm-violet-deep};
+		}
+
+		[data-bs-theme="dark"] body[data-page="#{$page}"] {
+			--slm-section-icon: #{$slm-violet-light};
+		}
+	}
+
 	body[data-page="#{$page}"] .page-header {
 		--section-color: #{map-get($section-colors, nth($info, 1))};
 

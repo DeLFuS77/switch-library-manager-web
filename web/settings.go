@@ -175,6 +175,9 @@ type SettingsForm struct {
 	MoveExtraFiles       bool   `in:"form=move_extra_files"`
 	DeleteDuplicateFiles bool   `in:"form=delete_duplicate_files"`
 	KeepDuplicate        string `in:"form=keep_duplicate"`
+	NameLanguage         string `in:"form=name_language"`
+	SetAsideFailed       bool   `in:"form=set_aside_failed"`
+	InboxFolder          string `in:"form=inbox_folder"`
 }
 
 // skipList is a list of the folders to skip of the form: its field, its kind and its lines.
@@ -262,6 +265,17 @@ func (web *Web) settingsErrors(form *SettingsForm, lang string) ErrorResponse {
 	errs := []FieldError{}
 	errs = append(errs, keysErrors(form, lang)...)
 	errs = append(errs, foldersErrors(form, lang)...)
+	// a folder that became the inbox, or one around it, is no folder of the library
+	inbox, inboxField := inboxFolder(settings.ReadSettings(web.dataFolder)), "scan_folders"
+	if form.OrganizeLayout != "" {
+		// the wizard asks for the inbox too
+		inbox, inboxField = strings.TrimSpace(form.InboxFolder), "inbox_folder"
+	}
+	if inbox != "" {
+		if message := inboxError(inbox, SplitAndTrimSpaceArray(form.ScanFolders, "\n"), lang); message != "" {
+			errs = append(errs, FieldError{Field: inboxField, Message: message})
+		}
+	}
 	errs = append(errs, titleIdsErrors(form, lang)...)
 	errs = append(errs, choicesErrors(form, lang)...)
 	errs = append(errs, web.vaultErrors(form, lang)...)
@@ -605,7 +619,9 @@ func (form *SettingsForm) apply(appSettings *settings.AppSettings) {
 	if form.OrganizeLayout != "" {
 		appSettings.OrganizeOptions = wizardOrganize(appSettings.OrganizeOptions, form.OrganizeLayout, wizardOrder{
 			keepFolders: form.KeepGameFolders, rename: form.RenameFiles, keepNames: form.KeepNamesWithId, deleteEmpty: form.DeleteEmptyFolders,
-			moveExtras: form.MoveExtraFiles, deleteDuplicates: form.DeleteDuplicateFiles, keepDuplicate: form.KeepDuplicate})
+			moveExtras: form.MoveExtraFiles, deleteDuplicates: form.DeleteDuplicateFiles, keepDuplicate: form.KeepDuplicate,
+			nameLanguage: form.NameLanguage, setAsideFailed: form.SetAsideFailed})
+		appSettings.InboxFolder = strings.TrimSpace(form.InboxFolder)
 	}
 	appSettings.Folder = scanFolders[0]
 	if len(scanFolders) > 1 {

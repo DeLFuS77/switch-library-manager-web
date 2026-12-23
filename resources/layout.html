@@ -194,31 +194,17 @@
 	<main class="flex-grow-1 pb-5" id="main" tabindex="-1">
 		<div class="container-xxl">
 			{{- if not .IsKeysFileAvailable}}
-			<div class="alert alert-danger alert-dismissible fade show d-flex align-items-start gap-2 mt-3 mb-0" role="alert">
-				<span class="bi bi-key-fill flex-shrink-0 mt-1" aria-hidden="true"></span>
-				<div><strong>{{t "Your keys were not found."}}</strong> {{t "Games are recognized by their file names only, and compression is off. Add your own prod.keys, dumped from your console."}} <a class="alert-link" href="/settings.html#library">{{t "Set the keys path"}}</a></div>
-				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{t "Close"}}"></button>
-			</div>
+			{{- template "notice" (dict "Id" "noticeKeys" "Tone" "danger" "Icon" "bi-key-fill" "Title" (t "Your keys were not found.") "Text" (t "Games are recognized by their file names only, and compression is off. Add your own prod.keys, dumped from your console.") "Folder" "" "Href" "/settings.html#library" "Action" (t "Set the keys path") "Short" (t "Settings") "Closes" true "Remember" "")}}
 			{{- end}}
 			{{- if and (not .Auth.Enabled) (ne .Page "users") (not .Demo)}}
-			<div class="alert alert-warning alert-dismissible fade show d-flex align-items-start gap-2 mt-3 mb-0" role="status" data-remember-close="slm-no-login-notice">
-				<span class="bi bi-shield-exclamation flex-shrink-0 mt-1" aria-hidden="true"></span>
-				<div><strong>{{t "Login is off."}}</strong> {{t "Anyone on your network can change or delete your library. Create an administrator to protect the app, above all if it can be reached from the internet."}} <a class="alert-link" href="/users.html">{{t "Create an administrator"}}</a></div>
-				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{t "Close"}}"></button>
-			</div>
+			{{- template "notice" (dict "Id" "noticeLogin" "Tone" "warning" "Icon" "bi-shield-exclamation" "Title" (t "No login") "Text" (t "Anyone on your network can change or delete your library. Create an administrator to protect the app, above all if it can be reached from the internet.") "Folder" "" "Href" "/users.html" "Action" (t "Create an administrator") "Short" (t "Protect it") "Closes" true "Remember" "slm-no-login-notice")}}
 			{{- end}}
 			{{- /* to the administrators, who can free space: it tells the paths of the folders */}}
-			{{- if .Auth.IsAdmin}}{{range .LowDisks}}
-			<div class="alert alert-danger d-flex align-items-start gap-2 mt-3 mb-0" role="alert">
-				<span class="bi bi-device-hdd flex-shrink-0 mt-1" aria-hidden="true"></span>
-				<div><strong>{{t "Little free space left on %v: %v (%v%%)." .Folder (formatSize .Free) .Percent}}</strong> {{t "Compressions wait until there is room. Free duplicates and old versions, or move files to another disk."}} <a class="alert-link" href="/space.html">{{t "Free space"}}</a></div>
-			</div>
+			{{- if .Auth.IsAdmin}}{{range $i, $disk := .LowDisks}}
+			{{- template "notice" (dict "Id" (print "noticeDisk" $i) "Tone" "danger" "Icon" "bi-device-hdd" "Title" (t "%v left on %v" (formatSize $disk.Free) (fileBase $disk.Folder)) "Text" (t "Compressions wait until there is room. Free duplicates and old versions, or move files to another disk.") "Folder" $disk.Folder "Href" "/space.html" "Action" (t "Free space") "Short" (t "Free up") "Closes" false "Remember" "")}}
 			{{- end}}{{end}}
 			{{- if .Auth.WeakEnvPassword}}
-			<div class="alert alert-warning d-flex align-items-start gap-2 mt-3 mb-0" role="status">
-				<span class="bi bi-shield-exclamation flex-shrink-0 mt-1" aria-hidden="true"></span>
-				<div><strong>{{t "The password of SLM_AUTH_PASSWORD is weak."}}</strong> {{t "It still works, but change it to one of at least 10 characters that is not common, in the settings of the container, and restart it."}}</div>
-			</div>
+			{{- template "notice" (dict "Id" "noticePassword" "Tone" "warning" "Icon" "bi-shield-exclamation" "Title" (t "The password of SLM_AUTH_PASSWORD is weak.") "Text" (t "It still works, but change it to one of at least 10 characters that is not common, in the settings of the container, and restart it.") "Folder" "" "Href" "" "Action" "" "Short" "" "Closes" false "Remember" "")}}
 			{{- end}}
 			{{- with .Update}}{{if $.Auth.IsAdmin}}
 			<div class="alert alert-info alert-dismissible fade show d-flex align-items-start gap-2 mt-3 mb-0 app-update" role="status" data-update-version="{{.Version}}" hidden>

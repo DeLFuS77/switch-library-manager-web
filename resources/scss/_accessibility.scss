@@ -14,15 +14,6 @@
 	.btn-outline-primary {
 		--bs-btn-color: #ff7a88;
 	}
-
-	// the section chosen in Settings
-	.settings-nav .nav-link.active {
-		color: #ff8592;
-	}
-}
-
-[data-bs-theme="light"] .settings-nav .nav-link.active {
-	color: #b01c2c;
 }
 
 // the count of the chosen filter: on a darker blue, not on a lighter one

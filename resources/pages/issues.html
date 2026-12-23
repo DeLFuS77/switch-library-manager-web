@@ -1,7 +1,7 @@
 {{define "title"}}{{t "Issues"}}{{end}}
 {{define "main"}}
 			<div class="d-flex flex-wrap align-items-end justify-content-between gap-2">
-				{{- template "pageHeader" (dict "Title" (t "Issues") "Count" .Total "Subtitle" (t "Files that could not be added to the library, damaged files, duplicates and old versions. The Space page can clean up old updates and duplicates."))}}
+				{{- template "pageHeader" (dict "Title" (t "Issues") "Count" .Total "Subtitle" (t "Files that could not be added to the library, damaged files, duplicates and old versions.") "Help" (t "The Space page can clean up old updates and duplicates."))}}
 				{{- /* one check at the level chosen, which the browser remembers (see initVerifyLevel); the
 				    level and the check of every file wait in the menu of the arrow, so the issues come first */}}
 				<div class="btn-group verify-split mb-3 admin-only page-actions">
@@ -41,22 +41,22 @@
 				</div>
 			</div>
 			{{- if .Summaries}}
-			<section class="issue-summary mb-4" aria-label="{{t "Summary"}}">
+			<section class="issue-summary mb-4" data-hover-help aria-label="{{t "Summary"}}">
 				{{- range .Summaries}}
 				<article class="issue-kind tone-{{.Tone}}{{if eq $.Kind .Kind}} is-active{{end}}">
 					<header class="issue-kind-head">
 						<span class="issue-kind-icon" aria-hidden="true"><span class="bi {{.Icon}}"></span></span>
 						<div class="min-w-0 flex-grow-1">
-							<h2 class="issue-kind-title">{{.Title}}</h2>
+							<h2 class="issue-kind-title help-name">{{.Title}}</h2>
+							<p class="form-text">{{.Text}}</p>
 							<div class="issue-kind-meta">
-								{{- if .GamesCount}}{{t "of %v games" (num .GamesCount)}}{{end}}
+								{{- if .GamesCount}}{{tn "of 1 game" "of %v games" .GamesCount}}{{end}}
 								{{- if .Size}}{{formatSize .Size}}{{end}}
 							</div>
 						</div>
 						<span class="issue-kind-count">{{num .Count}}</span>
 					</header>
 					<div class="issue-kind-body">
-							<p class="small text-body-secondary mb-3">{{.Text}}</p>
 							{{- with .Games}}
 							<ul class="list-unstyled orphan-preview mb-2">
 								{{- range .}}
@@ -64,7 +64,7 @@
 									<a class="text-truncate" href="/title/{{.Id}}.html" title="{{.Name}}">{{if .Name}}{{.Name}}{{else}}{{t "Unknown game"}}{{end}}</a>
 									<button type="button" class="btn btn-link btn-sm p-0 orphan-wish editor-only{{if .Wished}} is-wished{{end}}" data-wish="{{.Id}}" data-wished="{{.Wished}}" aria-pressed="{{.Wished}}" title="{{if .Wished}}{{t "Remove from the wishlist"}}{{else}}{{t "Add to the wishlist"}}{{end}}"><span class="bi {{if .Wished}}bi-heart-fill{{else}}bi-heart{{end}}" aria-hidden="true"></span><span class="visually-hidden">{{t "Wishlist"}}</span></button>
 									<button type="button" class="btn btn-link btn-sm p-0 font-monospace orphan-id" data-copy="{{.Id}}" title="{{t "Copy ID"}}">{{.Id}} <span class="bi bi-clipboard" aria-hidden="true"></span></button>
-									<span class="small text-body-secondary text-nowrap">{{if .OrphanUpdates}}{{t "%v updates" .OrphanUpdates}}{{end}}{{if and .OrphanUpdates .OrphanDlc}} &middot; {{end}}{{if .OrphanDlc}}{{t "%v DLC" .OrphanDlc}}{{end}}</span>
+									<span class="small text-body-secondary text-nowrap">{{if .OrphanUpdates}}{{tn "1 update" "%v updates" .OrphanUpdates}}{{end}}{{if and .OrphanUpdates .OrphanDlc}} &middot; {{end}}{{if .OrphanDlc}}{{t "%v DLC" .OrphanDlc}}{{end}}</span>
 								</li>
 								{{- end}}
 							</ul>
@@ -84,7 +84,7 @@
 			{{- if .Orphans}}
 			<a class="alert alert-secondary d-flex align-items-center gap-2 text-decoration-none" href="/orphans.html">
 				<span class="bi bi-collection flex-shrink-0" aria-hidden="true"></span>
-				<div class="flex-grow-1">{{t "%v games have updates or DLC here but not the game itself. See them grouped by game." (num .Orphans)}}</div>
+				<div class="flex-grow-1">{{tn "1 game has updates or DLC here but not the game itself. See what it has." "%v games have updates or DLC here but not the game itself. See them grouped by game." .Orphans}}</div>
 				<span class="bi bi-chevron-right" aria-hidden="true"></span>
 			</a>
 			{{- end}}

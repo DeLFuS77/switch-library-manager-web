@@ -50,8 +50,8 @@ body:has(#alert_sync) .upload-panel {
 	}
 
 	&:has(input:checked) {
-		border-color: $slm-red;
-		background: rgba($slm-red, .08);
+		border-color: rgb(var(--slm-work-rgb));
+		background: rgba(var(--slm-work-rgb), .1);
 	}
 }
 

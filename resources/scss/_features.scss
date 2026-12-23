@@ -457,10 +457,12 @@
 :root,
 [data-bs-theme="light"] {
 	--slm-work-rgb: 10, 111, 176;
+	--slm-on-work: #fff;
 }
 
 [data-bs-theme="dark"] {
 	--slm-work-rgb: 61, 183, 234;
+	--slm-on-work: #04121a;
 }
 
 .progress-bar.is-work {

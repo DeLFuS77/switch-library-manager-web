@@ -268,7 +268,9 @@ function finishSync() {
 	// nor while games are being uploaded from the page: the reload would stop them; nor while
 	// the setup wizard is open: the scan its saving starts closed its last screen at once
 	const uploading = gameUploadsBusy() || document.querySelector('.wizard.show');
-	if (uploading || document.querySelector('form[method="post"]:not([action="/logout"])') || hasUnsavedChanges()) {
+	// the inbox lists what the scan found: with nothing written on the page it is drawn again
+	const inbox = document.querySelector('[data-inbox]:not([hidden])');
+	if (uploading || (!inbox && document.querySelector('form[method="post"]:not([action="/logout"])')) || hasUnsavedChanges()) {
 		// do not reload pages with forms or changes, it could discard unsaved changes: the
 		// notice offers the reload instead
 		const toast = showToast('alert-success', 'bi-check-circle-fill', t('Done!'), t('The library has been updated.'));

@@ -218,6 +218,218 @@ function renderOperations(result) {
 	});
 }
 
+// organizeProgress shows in its box the task that moves the files while it runs: the file or game
+// it is on and how many are done
+function organizeProgress(box) {
+	const bar = box.querySelector('[data-organize-bar]');
+	const message = box.querySelector('[data-organize-message]');
+	const count = box.querySelector('[data-organize-count]');
+	let polling = null;
+	const follow = () => fetch('/api/tasks', { cache: 'no-store', headers: { Accept: 'application/json' } })
+		.then(response => (response.ok ? response.json() : []))
+		.then(tasks => {
+			const task = tasks.find(candidate => candidate.status === 'running' && (candidate.kind === 'organize' || candidate.kind === 'cleanup'));
+			if (!task || task.total <= 0 || task.current < 0) {
+				return;
+			}
+			// known how far it is: the bar of the total instead of the blue of work
+			bar.classList.remove('is-work');
+			const percent = Math.min(100, Math.round(task.current * 100 / task.total));
+			bar.classList.remove('w-100');
+			bar.style.width = `${percent}%`;
+			bar.style.setProperty('--pct', percent);
+			message.textContent = taskText(task);
+			count.textContent = `${task.current} / ${task.total} \u00b7 ${percent}%`;
+		})
+		.catch(() => {});
+	return {
+		start() {
+			// not known yet how much is left: the blue of work
+			bar.classList.add('progress-bar-striped', 'progress-bar-animated', 'w-100', 'is-work');
+			bar.style.width = '';
+			message.textContent = '';
+			count.textContent = '';
+			box.hidden = false;
+			box.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+			// asked again once answered, so an answer that comes late cannot move the bar back
+			const token = {};
+			polling = token;
+			const ask = () => follow().then(() => {
+				if (polling === token) {
+					token.timer = setTimeout(ask, 700);
+				}
+			});
+			token.timer = setTimeout(ask, 700);
+		},
+		stop() {
+			if (polling) {
+				clearTimeout(polling.timer);
+			}
+			polling = null;
+			box.hidden = true;
+		}
+	};
+}
+
+// tellMoved says how many files left the inbox, and why others stay
+const INBOX_MOVED_KEY = 'slm-inbox-moved';
+function tellMoved({ moved, failed }) {
+	const text = moved ? (moved === 1 ? t('1 file moved to the library.') : t('%v files moved to the library.', moved)) : '';
+	if (failed?.length) {
+		notificationResults(showToast('alert-warning', 'bi-exclamation-triangle-fill', t('Some files stay in the inbox'), text), failed);
+	} else {
+		showToast('alert-success', 'bi-check-circle-fill', t('Done!'), text);
+	}
+}
+
+// The inbox: its folder, and the files of it chosen to go to the library (#266)
+function initInbox() {
+	const panel = document.querySelector('[data-inbox]');
+	if (!panel) {
+		return;
+	}
+	const last = JSON.parse(sessionStorage.getItem(INBOX_MOVED_KEY) || 'null');
+	sessionStorage.removeItem(INBOX_MOVED_KEY);
+	if (last && Date.now() - last.at < 10000) {
+		tellMoved(last);
+	}
+	const field = panel.querySelector('#inbox_folder');
+	const folderForm = panel.querySelector('[data-inbox-folder-form]');
+	folderBrowser(panel.querySelector('#inboxBrowser'), panel.querySelector('[data-inbox-browse]'), () => field.value.trim(), path => {
+		field.value = path;
+	});
+	const change = panel.querySelector('[data-inbox-change]');
+	change?.addEventListener('click', () => {
+		folderForm.hidden = !folderForm.hidden;
+		change.setAttribute('aria-expanded', String(!folderForm.hidden));
+		if (!folderForm.hidden) {
+			field.focus();
+		}
+	});
+	const saveFolder = (folder, button) => {
+		setButtonBusy(button, true);
+		postForm('/organize/inbox/folder', { folder }).then(() => {
+			// drawn again with it: the scan it starts shows on the page
+			field.defaultValue = field.value;
+			history.replaceState(history.state, '', '#inbox');
+			window.location.reload();
+		}).catch(error => {
+			setButtonBusy(button, false);
+			showFailure(t('Could not save the folder'), error.message);
+		});
+	};
+	const save = panel.querySelector('[data-inbox-save]');
+	const saveWritten = () => {
+		if (field.value.trim()) {
+			saveFolder(field.value.trim(), save);
+		} else {
+			field.focus();
+		}
+	};
+	save.addEventListener('click', saveWritten);
+	field.addEventListener('keydown', e => {
+		if (e.key === 'Enter') {
+			e.preventDefault();
+			saveWritten();
+		}
+	});
+	const off = panel.querySelector('[data-inbox-off]');
+	off?.addEventListener('click', async () => {
+		if (await confirmDialog({
+			title: t('Stop using the inbox?'),
+			body: t('Its files stay in the folder: only the library stops looking at them.'),
+			confirmLabel: off.textContent.trim()
+		})) {
+			saveFolder('', off);
+		}
+	});
+	const scan = panel.querySelector('[data-inbox-scan]');
+	scan?.addEventListener('click', () => {
+		setButtonBusy(scan, true);
+		postForm('/organize/inbox/scan', {}).then(() => {
+			showSyncAlert();
+			watchSync();
+		}).catch(error => showFailure(t('Synchronization could not be started.'), error.message))
+			.finally(() => setButtonBusy(scan, false));
+	});
+
+	const list = panel.querySelector('[data-inbox-list]');
+	if (!list) {
+		return;
+	}
+	const all = list.querySelector('[data-inbox-all]');
+	const files = [...list.querySelectorAll('[data-inbox-file]:not(:disabled)')];
+	const move = list.querySelector('[data-inbox-move]');
+	const text = list.querySelector('[data-inbox-move-text]');
+	const nothing = text.textContent;
+	const rows = list.querySelectorAll('[data-inbox-row]');
+	slideRowsIn(rows);
+	document.getElementById('tabInbox').addEventListener('click', () => slideRowsIn(rows));
+	const chosen = () => files.filter(file => file.checked);
+	const update = () => {
+		const count = chosen().length;
+		all.checked = count > 0 && count === files.length;
+		all.indeterminate = count > 0 && count < files.length;
+		move.disabled = count === 0;
+		text.textContent = count === 0 ? nothing : (count === 1 ? t('Move 1 file to the library') : t('Move %v files to the library', count));
+		// what is ticked is not a change to lose: the list is drawn again after each scan
+		[all, ...files].forEach(box => {
+			box.defaultChecked = box.checked;
+		});
+	};
+	all.addEventListener('change', () => {
+		files.forEach(file => {
+			file.checked = all.checked;
+		});
+		update();
+	});
+	files.forEach(file => file.addEventListener('change', () => {
+		update();
+		text.classList.remove('is-bumping');
+		void text.offsetWidth;
+		text.classList.add('is-bumping');
+	}));
+	update();
+
+	const progress = organizeProgress(panel.querySelector('[data-organize-progress]'));
+	move.addEventListener('click', async () => {
+		const picked = chosen();
+		if (!await confirmDialog({
+			title: text.textContent,
+			body: t('They get the names and folders shown. No file is written over, and you can undo it from Actions.'),
+			confirmLabel: t('Move')
+		})) {
+			return;
+		}
+		const params = new URLSearchParams();
+		picked.forEach(file => params.append('path', file.value));
+		setButtonBusy(move, true);
+		list.inert = true;
+		progress.start();
+		postForm('/organize/inbox/move', params).then(json => {
+			// the ones that left go to the right, to the library
+			if (!json.failed?.length) {
+				picked.forEach((file, i) => {
+					const row = file.closest('[data-inbox-row]');
+					row.style.setProperty('--row-i', Math.min(i, 8));
+					row.classList.add('is-leaving');
+				});
+			}
+			tellMoved(json);
+			// a quick scan draws the page again before it can be read: told once more then
+			sessionStorage.setItem(INBOX_MOVED_KEY, JSON.stringify({ ...json, at: Date.now() }));
+			showSyncAlert();
+			watchSync();
+		}).catch(error => {
+			showFailure(t('Could not move the files'), error.message);
+			list.inert = false;
+		}).finally(() => {
+			progress.stop();
+			setButtonBusy(move, false);
+		});
+	});
+}
+
 function initOrganize() {
 	// the modified files are set aside only with the damaged ones (#248)
 	const asideFailed = document.getElementById('set_aside_failed');
@@ -326,55 +538,14 @@ function initOrganize() {
 	};
 	actionButtons.forEach(button => button.addEventListener('click', () => preview(button)));
 
-	// while the changes are applied, the progress of the task: the file or game it is on and
-	// how many are done
-	const progress = document.getElementById('organizeProgress');
-	const bar = progress.querySelector('[data-organize-bar]');
-	const message = progress.querySelector('[data-organize-message]');
-	const count = progress.querySelector('[data-organize-count]');
-	let polling = null;
-	const follow = () => fetch('/api/tasks', { cache: 'no-store', headers: { Accept: 'application/json' } })
-		.then(response => (response.ok ? response.json() : []))
-		.then(tasks => {
-			const task = tasks.find(candidate => candidate.status === 'running' && (candidate.kind === 'organize' || candidate.kind === 'cleanup'));
-			if (!task || task.total <= 0 || task.current < 0) {
-				return;
-			}
-			// known how far it is: the bar of the total instead of the blue of work
-			bar.classList.remove('is-work');
-			const percent = Math.min(100, Math.round(task.current * 100 / task.total));
-			bar.classList.remove('w-100');
-			bar.style.width = `${percent}%`;
-			bar.style.setProperty('--pct', percent);
-			message.textContent = taskText(task);
-			count.textContent = `${task.current} / ${task.total} \u00b7 ${percent}%`;
-		})
-		.catch(() => {});
+	// while the changes are applied, the progress of the task
+	const progress = organizeProgress(document.querySelector('#panelActions [data-organize-progress]'));
 	const startProgress = () => {
-		// not known yet how much is left: the blue of work
-		bar.classList.add('progress-bar-striped', 'progress-bar-animated', 'w-100', 'is-work');
-		bar.style.width = '';
-		message.textContent = '';
-		count.textContent = '';
-		progress.hidden = false;
 		result.classList.add('d-none');
-		progress.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
-		// asked again once answered, so an answer that comes late cannot move the bar back
-		const token = {};
-		polling = token;
-		const ask = () => follow().then(() => {
-			if (polling === token) {
-				token.timer = setTimeout(ask, 700);
-			}
-		});
-		token.timer = setTimeout(ask, 700);
+		progress.start();
 	};
 	const stopProgress = () => {
-		if (polling) {
-			clearTimeout(polling.timer);
-		}
-		polling = null;
-		progress.hidden = true;
+		progress.stop();
 		result.classList.remove('d-none');
 	};
 
