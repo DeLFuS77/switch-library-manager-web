@@ -1,10 +1,13 @@
 {{- /* Components shared by every page; parsed with the layout. */ -}}
 
 {{- define "pageHeader"}}
-			<div class="page-header">
+			<div class="page-header"{{if .Help}} data-hover-help{{end}}>
 				<h1>{{.Title}}{{if ge .Count 0}} <span class="badge page-count">{{num .Count}}</span>{{end}}</h1>
 				{{- if .Subtitle}}
-				<p class="page-subtitle">{{.Subtitle}}</p>
+				<p class="page-subtitle{{if .Help}} help-name{{end}}">{{.Subtitle}}</p>
+				{{- end}}
+				{{- if .Help}}
+				<p class="form-text">{{.Help}}{{with .More}} {{.}}{{end}}</p>
 				{{- end}}
 			</div>
 {{- end}}

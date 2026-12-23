@@ -798,7 +798,7 @@
 							{{- with .Quarantine}}
 							{{- if .Items}}
 							<div class="quarantine-summary mb-2">
-								<span><strong>{{t "%v files" (len .Items)}}</strong> · {{formatSize .Size}}{{if $q.LimitGB}} {{t "of %v GB" $q.LimitGB}}{{end}}</span>
+								<span><strong>{{tn "1 file" "%v files" (len .Items)}}</strong> · {{formatSize .Size}}{{if $q.LimitGB}} {{t "of %v GB" $q.LimitGB}}{{end}}</span>
 								{{- if not .NextExpiry.IsZero}}
 								<span class="text-body-secondary small">{{t "The oldest is deleted for good on %v" (formatDateTime .NextExpiry)}}</span>
 								{{- end}}

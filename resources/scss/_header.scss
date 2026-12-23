@@ -409,8 +409,8 @@ label.verify-choice:has(.verify-radio:checked) {
 	}
 
 	&:has(.dlc-select:checked) {
-		border-color: var(--bs-primary);
-		box-shadow: 0 0 0 1px var(--bs-primary);
+		border-color: rgb(var(--slm-work-rgb));
+		box-shadow: 0 0 0 1px rgb(var(--slm-work-rgb));
 	}
 }
 

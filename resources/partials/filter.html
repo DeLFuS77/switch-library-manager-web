@@ -386,7 +386,7 @@
 							{{- end}}
 						</div>
 						<div class="panel-foot">
-							<strong>{{t "%v games" (num .Count)}}</strong>
+							<strong>{{tn "1 game" "%v games" .Count}}</strong>
 							{{- if $f.SecondaryCount}}
 							<a class="btn btn-sm btn-link text-decoration-none px-1" href="{{filterUrl $f "collection" "" "kind" "" "region" "" "format" "" "emulators" "" "check" "" "extra" "" "genre" "" "publisher" "" "players" "" "languages" "" "play" "" "score" "" "folder" "" "on_console" ""}}">{{t "Clear filters"}}</a>
 							{{- end}}

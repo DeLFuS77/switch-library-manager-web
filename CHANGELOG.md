@@ -15,6 +15,9 @@
 - On Windows, a save of Eden or Citron goes in at once even when another program, such as an antivirus, is reading it at that moment; before, it waited for the next pass
 - An update of the program waits for the titles of a new language to finish downloading
 - On phones, a notice with a long path no longer goes past the edge of the screen
+- What is chosen in Compress, in an upload, in the setup wizard and among the DLC is marked in blue, as in the rest of the app
+- Consoles, Jukebox and Activity have the icon of their page in the title
+- One file, one game or one update is no longer written in the plural, and the longer explanations of Issues, Tasks, Users and the SD card planner are behind an ⓘ
 
 ## 2.0.57
 
