@@ -79,6 +79,9 @@ const (
 	ACTION_NET_VERIFY  = "Asked a console to check all its games"
 	ACTION_NET_REPAIR  = "Asked a console to repair its damaged games"
 	ACTION_NET_PREPARE = "Asked a console to get ready as another one"
+	// a game asked for from a console with its parental controls on, and declined (see web/netasks.go)
+	ACTION_NET_ASK    = "A game was asked for from a console"
+	ACTION_NET_ASK_NO = "Declined a game asked for from a console"
 	// the mods of a game kept in the library (see web/netmods.go)
 	ACTION_MOD_UPLOAD = "Uploaded a mod"
 	ACTION_MOD_DELETE = "Deleted a mod"
@@ -89,7 +92,7 @@ var Actions = []string{ACTION_SETTINGS, ACTION_ORGANIZE, ACTION_SPACE, ACTION_CO
 	ACTION_PORTAL_OIDC, ACTION_OIDC_UNLINK, ACTION_NET_INSTALL, ACTION_NET_PUSH, ACTION_NET_PUSH_YES, ACTION_NET_PUSH_NO, ACTION_UNDO_ORGANIZE,
 	ACTION_NET_REPORT, ACTION_NET_REMOVE, ACTION_NET_REMOVE_YES, ACTION_NET_REMOVE_NO, ACTION_NET_REMOVE_FAIL,
 	ACTION_SAVES_CONFLICT, ACTION_SAVES_CHOICE, ACTION_NX2FLOW, ACTION_NET_VERIFY, ACTION_NET_REPAIR, ACTION_NET_PREPARE,
-	ACTION_MOD_UPLOAD, ACTION_MOD_DELETE}
+	ACTION_NET_ASK, ACTION_NET_ASK_NO, ACTION_MOD_UPLOAD, ACTION_MOD_DELETE}
 
 // Entry is an action of a user.
 type Entry struct {

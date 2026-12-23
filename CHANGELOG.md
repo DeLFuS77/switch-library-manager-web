@@ -10,6 +10,7 @@
 - Buttons for capitals and small letters when the name of a game is edited. Thanks to @gosseux for the idea (#266)
 - The setup wizard asks about installing over the network, the inbox, the language of the names, covers in your language and setting aside the files that fail a check, with its long explanations behind an ⓘ
 - Compress shows what the files chosen take now and after, with a bar that shrinks with the level
+- A game asked for from NXDock with its parental controls on shows a notice on every page: with Install it goes to the console by itself, with its update and its DLC
 - The notices on top of every page take one line, and their explanation opens below
 - Consoles shows the three steps to pair the first one
 - The page, the tab and the section of Settings chosen are blue, and the icons of the sections wear the color of their menu: red is for errors
