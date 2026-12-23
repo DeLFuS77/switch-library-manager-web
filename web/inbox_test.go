@@ -91,7 +91,7 @@ func TestInboxPageTellsWhereEachFileGoes(t *testing.T) {
 	if game.NewFolder != "Second Game" || game.Folder != "Download" || game.Game != "Second Game" || game.Check != INBOX_UNCHECKED {
 		t.Fatalf("the new game: %+v", game)
 	}
-	if copied.Ready || len(copied.Notes) != 1 || !strings.Contains(copied.Notes[0].Text, filepath.Join("My own name", "one.nsp")) {
+	if copied.Ready || len(copied.Notes) != 1 || !strings.Contains(copied.Notes[0].Help, filepath.Join("My own name", "one.nsp")) {
 		t.Fatalf("the copy: %+v", copied)
 	}
 	// a file a check found damaged is shown, and stays
@@ -135,6 +135,32 @@ func TestMoveFromTheInbox(t *testing.T) {
 	runs := web.organizeRuns().list()
 	if len(runs) != 1 || runs[0].Action != ORGANIZE_ACTION_INBOX {
 		t.Fatalf("it can be undone: %+v", runs)
+	}
+}
+
+// With its name taken in the library, a file stays as it is: not renamed inside the inbox, and
+// said why.
+func TestInboxFileWithItsNameTaken(t *testing.T) {
+	web, library, inbox := inboxWeb(t)
+	taken := filepath.Join(library, "Second Game", "Second Game [0100000000020000][v0].nsp")
+	os.MkdirAll(filepath.Dir(taken), 0o755)
+	if err := os.WriteFile(taken, []byte("another file with this name"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(inbox, "Download", "two.nsp")
+	for _, file := range web.inboxPage("en").Files {
+		if file.Path == path && (file.Ready || file.NewName != "" || len(file.Notes) == 0) {
+			t.Fatalf("it cannot be moved: %+v", file)
+		}
+	}
+	var result struct {
+		Moved  int
+		Failed []string
+	}
+	response := postForm(web, "/organize/inbox/move", url.Values{"path": {path}})
+	json.Unmarshal(response.Body.Bytes(), &result)
+	if result.Moved != 0 || len(result.Failed) != 1 || !exists(path) {
+		t.Fatalf("it stays: %d %s", response.Code, response.Body.String())
 	}
 }
 

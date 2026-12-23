@@ -65,6 +65,8 @@ type Operation struct {
 // fileOperations performs file system changes, or only records them in dry run mode.
 // It refuses changes that could lose data, like overwriting an existing file.
 type fileOperations struct {
+	// the inbox: a file of it goes to the library or stays as it is, never renamed in it
+	inbox          string
 	dryRun         bool
 	operations     []Operation
 	plannedDirs    map[string]bool
@@ -390,6 +392,11 @@ func (f *fileOperations) renameInPlace(from string, to string, renamed string, k
 	if !f.applies(GROUP_REVIEW) {
 		// a change with a reason needs a look, a group left out of this run
 		f.movedFrom[from] = from
+		return
+	}
+	if f.inbox != "" && InsideFolder(from, f.inbox) {
+		f.movedFrom[from] = from
+		f.skip(from, kept)
 		return
 	}
 	inPlace := filepath.Join(filepath.Dir(from), filepath.Base(to))
@@ -1000,6 +1007,7 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 		roots = append(append([]string{}, roots...), options.Inbox)
 	}
 	o := &libraryOrganizer{baseFolder: baseFolder, roots: roots, localDB: localDB, titlesDB: titlesDB, options: options, ops: newFileOperations(dryRun)}
+	o.ops.inbox = options.Inbox
 	// a file moved into a folder the scan leaves out would leave the library
 	o.ops.excluded = excludedFolders(append([]string{baseFolder}, roots...), options.ExcludeFolders)
 	if only != nil {

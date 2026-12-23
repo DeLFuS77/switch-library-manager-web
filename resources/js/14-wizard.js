@@ -236,6 +236,7 @@ function openWizard(auto) {
 			const element = holder.querySelector('#setupWizard');
 			document.body.appendChild(element);
 			setupWizard(element);
+			initHoverHelp();
 			Modal.getOrCreateInstance(element).show();
 			wizardWelcome(element);
 		})

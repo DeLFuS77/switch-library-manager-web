@@ -8,7 +8,7 @@
 - Organize can write the names of files and folders in another language. Thanks to @gosseux for the idea (#266)
 - The Library can be sorted by how many can play on the same console. Thanks to @gosseux for the idea (#266)
 - Buttons for capitals and small letters when the name of a game is edited. Thanks to @gosseux for the idea (#266)
-- The setup wizard asks about installing over the network, the inbox, the language of the names, covers in your language and setting aside the files that fail a check
+- The setup wizard asks about installing over the network, the inbox, the language of the names, covers in your language and setting aside the files that fail a check, with its long explanations behind an ⓘ
 
 ### Fixes
 

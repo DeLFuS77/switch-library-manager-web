@@ -362,6 +362,9 @@ function initInbox() {
 	const move = list.querySelector('[data-inbox-move]');
 	const text = list.querySelector('[data-inbox-move-text]');
 	const nothing = text.textContent;
+	const rows = list.querySelectorAll('[data-inbox-row]');
+	slideRowsIn(rows);
+	document.getElementById('tabInbox').addEventListener('click', () => slideRowsIn(rows));
 	const chosen = () => files.filter(file => file.checked);
 	const update = () => {
 		const count = chosen().length;
@@ -380,7 +383,12 @@ function initInbox() {
 		});
 		update();
 	});
-	files.forEach(file => file.addEventListener('change', update));
+	files.forEach(file => file.addEventListener('change', () => {
+		update();
+		text.classList.remove('is-bumping');
+		void text.offsetWidth;
+		text.classList.add('is-bumping');
+	}));
 	update();
 
 	const progress = organizeProgress(panel.querySelector('[data-organize-progress]'));
@@ -399,6 +407,14 @@ function initInbox() {
 		list.inert = true;
 		progress.start();
 		postForm('/organize/inbox/move', params).then(json => {
+			// the ones that left go to the right, to the library
+			if (!json.failed?.length) {
+				picked.forEach((file, i) => {
+					const row = file.closest('[data-inbox-row]');
+					row.style.setProperty('--row-i', Math.min(i, 8));
+					row.classList.add('is-leaving');
+				});
+			}
 			tellMoved(json);
 			// a quick scan draws the page again before it can be read: told once more then
 			sessionStorage.setItem(INBOX_MOVED_KEY, JSON.stringify({ ...json, at: Date.now() }));

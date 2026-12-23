@@ -3,6 +3,8 @@
 			{{- $o := .Settings.OrganizeOptions}}
 			{{- template "pageHeader" (dict "Title" (t "Organize") "Count" -1 "Subtitle" (t "Every action shows a preview first, nothing changes until you confirm it."))}}
 			{{- with maintenanceStep .Page}}<a class="maintenance-hint" href="/maintenance.html"><span class="bi bi-list-check" aria-hidden="true"></span>{{t "Step %v of 5 of the tune-up" .}} <span class="text-body-secondary">&middot; {{t "See the steps in order"}}</span></a>{{end}}
+			{{- /* the inbox has its own way to the library, and tells what it cannot read */}}
+			<div class="organize-context">
 			<div class="surface d-flex align-items-center gap-3 mb-4 py-3">
 				<span class="stat-icon flex-shrink-0"><span class="bi bi-folder2-open" aria-hidden="true"></span></span>
 				<div class="min-w-0">
@@ -44,6 +46,7 @@
 				</div>
 			</div>
 			{{- end}}
+			</div>
 			<div class="page-tabs" role="tablist" aria-label="{{t "Organize"}}" data-page-tabs>
 				<button type="button" class="page-tab active" role="tab" id="tabActions" data-tab="actions" aria-controls="panelActions" aria-selected="true"><span class="bi bi-play-circle" aria-hidden="true"></span>{{t "Actions"}}</button>
 				<button type="button" class="page-tab" role="tab" id="tabInbox" data-tab="inbox" aria-controls="panelInbox" aria-selected="false" tabindex="-1"><span class="bi bi-inbox" aria-hidden="true"></span>{{t "Inbox"}}{{with len .Inbox.Files}} <span class="badge rounded-pill text-bg-secondary">{{num .}}</span>{{end}}</button>
@@ -338,32 +341,41 @@
 {{define "inbox"}}
 				{{- $inbox := .Inbox}}
 				<section class="surface inbox-head mb-3" aria-labelledby="inboxTitle">
-					<div class="d-flex flex-wrap align-items-center gap-3">
-						<span class="stat-icon flex-shrink-0"><span class="bi bi-inbox" aria-hidden="true"></span></span>
-						<div class="inbox-head-text">
-							<h2 class="h6 fw-semibold mb-1" id="inboxTitle">{{if $inbox.Folder}}{{t "New games wait here"}}{{else}}{{t "A folder for the new games"}}{{end}}</h2>
-							{{- if $inbox.Folder}}
-							<code class="text-break">{{$inbox.Folder}}</code>
-							{{- else}}
-							<p class="text-body-secondary mb-0">{{t "Leave the new games in a folder of their own. Here you see what each one is, the name it will have and what it misses, and they go to the library only when you say so."}}</p>
-							{{- end}}
+					{{- if $inbox.Folder}}
+					<div class="inbox-top">
+						<div class="inbox-way">
+							<div class="inbox-stop">
+								<span class="inbox-stop-icon is-inbox"><span class="bi bi-inbox-fill" aria-hidden="true"></span></span>
+								<div class="min-w-0"><h2 class="inbox-stop-name" id="inboxTitle">{{t "Inbox"}}</h2><code class="inbox-stop-path" title="{{$inbox.Folder}}">{{$inbox.Short}}</code></div>
+							</div>
+							<span class="inbox-flow{{if $inbox.Ready}} is-ready{{end}}" aria-hidden="true"><i></i><i></i><i></i><span class="bi bi-chevron-right"></span></span>
+							<div class="inbox-stop">
+								<span class="inbox-stop-icon"><span class="bi bi-collection-fill" aria-hidden="true"></span></span>
+								<div class="min-w-0"><div class="inbox-stop-name">{{t "Library"}}</div><code class="inbox-stop-path" title="{{.Library}}">{{$inbox.ShortLibrary}}</code></div>
+							</div>
 						</div>
-						{{- if $inbox.Folder}}
-						<div class="d-flex flex-wrap gap-2 ms-sm-auto">
+						<div class="inbox-top-buttons">
 							{{- if not $inbox.Missing}}
 							<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-inbox-scan><span class="bi bi-arrow-repeat me-1" aria-hidden="true"></span>{{t "Look for new files"}}</button>
 							{{- end}}
-							<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-inbox-change aria-expanded="false" aria-controls="inboxFolderForm"><span class="bi bi-pencil me-1" aria-hidden="true"></span>{{t "Change the folder"}}</button>
+							<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-inbox-change aria-expanded="false" aria-controls="inboxFolderForm" aria-label="{{t "Change the folder"}}" title="{{t "Change the folder"}}"><span class="bi bi-gear" aria-hidden="true"></span></button>
 						</div>
-						{{- end}}
 					</div>
-					<div class="inbox-folder-form" id="inboxFolderForm" data-inbox-folder-form{{if $inbox.Folder}} hidden{{end}}>
+					{{- else}}
+					<h2 class="inbox-welcome" id="inboxTitle">{{t "A folder for the new games"}}</h2>
+					<ol class="inbox-steps list-unstyled">
+						<li><span class="inbox-stop-icon is-inbox"><span class="bi bi-box-arrow-in-down" aria-hidden="true"></span></span>{{t "Copy them to it"}}</li>
+						<li><span class="inbox-stop-icon is-look"><span class="bi bi-search" aria-hidden="true"></span></span>{{t "See what each one is and what it misses"}}</li>
+						<li><span class="inbox-stop-icon"><span class="bi bi-collection-fill" aria-hidden="true"></span></span>{{t "Move the ones you want to the library"}}</li>
+					</ol>
+					{{- end}}
+					<div class="inbox-folder-form" id="inboxFolderForm" data-hover-help data-inbox-folder-form{{if $inbox.Folder}} hidden{{end}}>
 						<label for="inbox_folder" class="form-label fw-semibold">{{t "Folder of the inbox"}}</label>
+						<div class="form-text" id="inbox_folder_help">{{t "On the server. It can be on another disk, or inside a folder of the library. Organize and the automations leave its files alone."}}</div>
 						<div class="input-group">
 							<input type="text" class="form-control font-monospace" id="inbox_folder" value="{{$inbox.Folder}}" spellcheck="false" autocomplete="off" aria-describedby="inbox_folder_help">
 							<button type="button" class="btn btn-outline-primary" data-inbox-browse aria-expanded="false" aria-controls="inboxBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
 						</div>
-						<div class="form-text" id="inbox_folder_help">{{t "On the server. It can be on another disk, or inside a folder of the library. Organize and the automations leave its files alone."}}</div>
 						{{- template "folderBrowser" "inboxBrowser"}}
 						<div class="d-flex flex-wrap gap-2 mt-3">
 							<button type="button" class="btn btn-primary rounded-pill px-3" data-inbox-save><span class="bi bi-check-lg me-1" aria-hidden="true"></span>{{t "Save"}}</button>
@@ -396,34 +408,42 @@
 					</div>
 					<ul class="inbox-list list-unstyled mb-0">
 						{{- range $i, $file := $inbox.Files}}
-						<li class="inbox-row{{if not .Ready}} is-stopped{{end}}">
-							<input class="form-check-input inbox-tick" type="checkbox" id="inbox{{$i}}" value="{{.Path}}" data-inbox-file data-size="{{.Size}}"{{if .Ready}} checked{{else}} disabled{{end}} aria-label="{{.Name}}">
-							<label class="inbox-cover" for="inbox{{$i}}" aria-hidden="true"><img src="{{if .Cover}}{{.Cover}}{{else}}/resources/static/noimage.png{{end}}" alt="" loading="lazy" decoding="async"></label>
+						{{- if and (eq $i $inbox.Ready) $inbox.Ready}}
+						<li class="inbox-divider">{{t "They stay here"}}</li>
+						{{- end}}
+						<li class="inbox-row{{if not .Ready}} is-stopped{{end}}" data-inbox-row>
+							{{- if .Ready}}
+							<input class="form-check-input inbox-tick" type="checkbox" id="inbox{{$i}}" value="{{.Path}}" data-inbox-file checked aria-label="{{.Name}}">
+							{{- else}}
+							<span class="inbox-tick inbox-lock bi bi-pause-circle" aria-hidden="true"></span>
+							{{- end}}
+							<label class="inbox-cover"{{if .Ready}} for="inbox{{$i}}"{{end}} aria-hidden="true"><img src="{{if .Cover}}{{.Cover}}{{else}}/resources/static/noimage.png{{end}}" alt="" loading="lazy" decoding="async"></label>
 							<div class="inbox-body">
 								<div class="inbox-game">
 									{{- if .GameId}}<a class="fw-semibold" href="/title/{{.GameId}}.html">{{.Game}}</a>{{else}}<span class="fw-semibold">{{.Game}}</span>{{end}}
 									<span class="small text-body-secondary">{{range .Kinds}}{{.}} &middot; {{end}}{{formatSize .Size}}</span>
-								</div>
-								<div class="inbox-names">
-									<div class="inbox-name">{{if .Folder}}<span class="text-body-secondary">{{.Folder}} / </span>{{end}}{{.Name}}</div>
-									{{- if .NewName}}
-									<div class="inbox-target"><span class="bi bi-arrow-return-right" aria-hidden="true"></span><div><div class="inbox-name fw-medium">{{if eq .NewName .Name}}{{t "Same name"}}{{else}}{{.NewName}}{{end}}</div><div class="op-folder"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{.NewFolder}}</div></div></div>
-									{{- end}}
-								</div>
-								<div class="inbox-chips">
 									{{- if eq .Check "damaged"}}
-									<span class="chip chip-danger"><span class="bi bi-heartbreak" aria-hidden="true"></span>{{t "Damaged: it is not moved"}}</span>
+									<span class="chip chip-danger"><span class="bi bi-heartbreak" aria-hidden="true"></span>{{t "Damaged"}}</span>
 									{{- else if eq .Check "modified"}}
 									<span class="chip chip-warning"><span class="bi bi-pencil-square" aria-hidden="true"></span>{{t "Modified"}}</span>
 									{{- else if eq .Check "checked"}}
-									<span class="chip chip-success"><span class="bi bi-shield-check" aria-hidden="true"></span>{{t "Checked"}}</span>
+									<span class="inbox-shield is-checked bi bi-shield-fill-check" role="img" aria-label="{{t "Checked"}}" title="{{t "Checked"}}"></span>
 									{{- else if .Kinds}}
-									<span class="chip chip-muted"><span class="bi bi-shield" aria-hidden="true"></span>{{t "Not checked yet"}}</span>
-									{{- end}}
-									{{- range .Notes}}
-									<span class="inbox-note"><span class="bi bi-exclamation-triangle" aria-hidden="true"></span>{{.Text}}</span>
+									<span class="inbox-shield bi bi-shield" role="img" aria-label="{{t "Not checked yet"}}" title="{{t "Not checked yet"}}"></span>
 									{{- end}}
 								</div>
+								{{- $renamed := and .NewName (ne .NewName .Name)}}
+								<div class="inbox-name{{if $renamed}} is-old{{end}}">{{if .Folder}}{{.Folder}} / {{end}}{{.Name}}</div>
+								{{- if .NewName}}
+								<div class="inbox-target"><span class="bi bi-arrow-return-right" aria-hidden="true"></span><div class="inbox-name"><span class="inbox-folder"><span class="bi bi-folder2-open" aria-hidden="true"></span> {{.NewFolder}}</span>{{if $renamed}} <span class="text-body-secondary">/</span> <span class="fw-medium">{{.NewName}}</span>{{end}}</div></div>
+								{{- end}}
+								{{- if .Notes}}
+								<div class="inbox-chips" data-hover-help>
+									{{- range .Notes}}
+									<span class="inbox-note"><span class="bi bi-exclamation-triangle" aria-hidden="true"></span><span class="help-name">{{.Text}}</span>{{with .Help}}<span class="form-text">{{.}}</span>{{end}}</span>
+									{{- end}}
+								</div>
+								{{- end}}
 							</div>
 						</li>
 						{{- end}}
@@ -433,7 +453,6 @@
 				<div class="surface inbox-empty text-center">
 					<span class="bi bi-inbox" aria-hidden="true"></span>
 					<p class="fw-semibold mb-1">{{t "Nothing is waiting"}}</p>
-					<p class="text-body-secondary mb-0">{{t "Copy the new games to this folder and look for new files: they show here."}}</p>
 				</div>
 				{{- end}}
 				{{- end}}

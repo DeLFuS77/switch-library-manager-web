@@ -3,7 +3,7 @@
 <div class="modal fade wizard" id="setupWizard" tabindex="-1" aria-labelledby="wizardTitle" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false" data-wizard data-auto="{{.Auto}}" data-auth="{{.AuthEnabled}}">
 	<div class="modal-dialog modal-xl modal-dialog-centered modal-fullscreen-md-down">
 		<div class="modal-content">
-			<form id="wizardForm" class="wizard-shell" novalidate autocomplete="off">
+			<form id="wizardForm" class="wizard-shell" data-hover-help novalidate autocomplete="off">
 				<aside class="wizard-art" aria-hidden="true">
 					<div class="wizard-art-orbit"></div>
 					<div class="wizard-art-blob"><span class="bi bi-stars" data-wizard-icon></span></div>
@@ -222,7 +222,7 @@
 {{.}}
 {{- end -}}
 							</textarea>
-							<div class="form-text" id="wizard_scan_folders_help">{{t "One folder per Line"}}</div>
+							<div class="form-text help-keep" id="wizard_scan_folders_help">{{t "One folder per Line"}}</div>
 							<div class="d-flex flex-wrap gap-2 mt-2">
 								<button type="button" class="btn btn-sm btn-outline-primary rounded-pill" data-wizard-browse aria-expanded="false" aria-controls="wizardBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
 								<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-wizard-check-folders><span class="bi bi-search me-1" aria-hidden="true"></span>{{t "Check the folders"}}</button>
@@ -231,11 +231,11 @@
 							<ul class="wizard-checks list-unstyled" data-wizard-folder-results aria-live="polite"></ul>
 							<div class="mt-3">
 								<label for="wizard_inbox_folder" class="form-label fw-semibold">{{t "Inbox"}} <span class="fw-normal text-body-secondary">{{t "(if you like)"}}</span></label>
+								<div class="form-text" id="wizard_inbox_folder_help">{{t "A folder for the new games: they wait there, checked and with what they miss, until you move them to the library in Organize, Inbox."}}</div>
 								<div class="input-group">
 									<input type="text" class="form-control font-monospace" id="wizard_inbox_folder" name="inbox_folder" value="{{$s.InboxFolder}}" spellcheck="false" autocomplete="off" data-wizard-field="inbox_folder" aria-describedby="wizard_inbox_folder_help">
 									<button type="button" class="btn btn-outline-primary" data-wizard-browse-inbox aria-expanded="false" aria-controls="wizardInboxBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
 								</div>
-								<div class="form-text" id="wizard_inbox_folder_help">{{t "A folder for the new games: they wait there, checked and with what they miss, until you move them to the library in Organize, Inbox."}}</div>
 								{{- template "folderBrowser" "wizardInboxBrowser"}}
 								<p class="wizard-check-line" data-wizard-inbox-result aria-live="polite"></p>
 							</div>
@@ -499,7 +499,7 @@
 								<div class="form-check form-switch">
 									<input class="form-check-input" type="checkbox" role="switch" id="wizard_rename_files" name="rename_files" value="true" aria-describedby="wizard_rename_files_help"{{if $o.RenameFiles}} checked{{end}}>
 									<label class="form-check-label" for="wizard_rename_files">{{t "Rename files"}}</label>
-									<div class="form-text" id="wizard_rename_files_help"><code>{{$o.FileNameTemplate}}</code></div>
+									<div class="form-text help-keep" id="wizard_rename_files_help"><code>{{$o.FileNameTemplate}}</code></div>
 								</div>
 								<div class="form-check form-switch" data-wizard-keep-names>
 									<input class="form-check-input" type="checkbox" role="switch" id="wizard_keep_names_with_id" name="keep_names_with_id" value="true" aria-describedby="wizard_keep_names_with_id_help"{{if $o.KeepNamesWithId}} checked{{end}}>
@@ -725,7 +725,7 @@
 								<div class="col-md-6">
 									<label for="wizard_admin_password" class="form-label fw-semibold">{{t "Password"}}</label>
 									<input type="password" class="form-control" id="wizard_admin_password" name="wizard_admin_password" autocomplete="new-password" minlength="10" maxlength="72" data-wizard-field="password" aria-describedby="wizard_admin_password_help">
-									<div class="form-text" id="wizard_admin_password_help">{{t "At least 10 characters, not a common one and not the user name."}}</div>
+									<div class="form-text help-keep" id="wizard_admin_password_help">{{t "At least 10 characters, not a common one and not the user name."}}</div>
 									<div class="form-check mt-1"><input class="form-check-input" type="checkbox" id="wizard_admin_show" data-wizard-show-password><label class="form-check-label small" for="wizard_admin_show">{{t "Show the password"}}</label></div>
 								</div>
 							</div>
@@ -737,11 +737,12 @@
 						<section class="wizard-step" data-step="network" data-icon="bi-router" data-caption="{{t "Install over the network"}}" hidden>
 							{{- $n := $s.NetInstall}}
 							<h2 class="wizard-title">{{t "Install on your console from here"}}</h2>
-							<p class="wizard-lead">{{t "Install your games on your consoles from this library, without copying them to the SD card: NXDock, DBI and the installers that read an index of Tinfoil see it over the network. Off until you turn it on."}}</p>
+							<p class="wizard-lead">{{t "NXDock, DBI and other installers see your library over the network, with no SD card in between."}}</p>
 							<div class="wizard-toggles">
 								<div class="form-check form-switch">
 									<input class="form-check-input" type="checkbox" role="switch" id="wizard_net_install_enabled" name="net_install_enabled" value="true"{{if $n.Enabled}} checked{{end}}>
 									<label class="form-check-label" for="wizard_net_install_enabled">{{t "Turn on installing over the network"}}</label>
+									<div class="form-text">{{t "Then add each console in Settings, Install over the network: it gets its own key."}}</div>
 								</div>
 							</div>
 							{{- if not .NetInstallReady}}
@@ -758,7 +759,7 @@
 									<label class="form-check-label" for="wizard_net_install_all_updates">{{t "Every update of each game, not only the newest"}}</label>
 								</div>
 							</div>
-							<p class="form-text mt-3"><span class="bi bi-info-circle me-1" aria-hidden="true"></span>{{t "Then add each console in Settings, Install over the network: it gets its own key."}} {{t "Only for your own consoles: do not share the keys nor the address."}}</p>
+							<p class="form-text help-keep mt-3"><span class="bi bi-shield-lock me-1" aria-hidden="true"></span>{{t "Only for your own consoles: do not share the keys nor the address."}}</p>
 						</section>
 
 						<!-- 14. summary -->

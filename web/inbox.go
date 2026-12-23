@@ -31,8 +31,9 @@ const (
 
 // InboxNote is something to know of a file before it is moved, translated.
 type InboxNote struct {
-	Text    string
-	Warning bool
+	Text string
+	// the rest of it, shown on the ⓘ of the text
+	Help string
 }
 
 // InboxFile is a file waiting in the inbox.
@@ -59,6 +60,8 @@ type InboxFile struct {
 // InboxPage is what the tab Inbox shows.
 type InboxPage struct {
 	Folder string
+	// the end of the paths of the inbox and the library, as long ones do not fit
+	Short, ShortLibrary string
 	// the folder is not there now: its disk is unplugged, or it was deleted
 	Missing bool
 	Files   []InboxFile
@@ -67,6 +70,15 @@ type InboxPage struct {
 	Unchecked int
 	// why the files cannot be planned, translated
 	Problem string
+}
+
+// shortPath is a path as it fits in a line: the last two folders of a long one.
+func shortPath(path string) string {
+	if len([]rune(path)) <= 36 {
+		return path
+	}
+	parent := filepath.Dir(path)
+	return "\u2026" + string(filepath.Separator) + filepath.Join(filepath.Base(parent), filepath.Base(path))
 }
 
 // inboxFolder is the inbox when it can be read; "" with none, or while its disk is away: the
@@ -177,7 +189,7 @@ func inboxCheck(path string, store *verifyStore) string {
 // inboxPage lists the files of the inbox, with where each would go and what to know of it.
 func (web *Web) inboxPage(lang string) InboxPage {
 	appSettings := settings.ReadSettings(web.dataFolder)
-	page := InboxPage{Folder: appSettings.InboxFolder}
+	page := InboxPage{Folder: appSettings.InboxFolder, Short: shortPath(appSettings.InboxFolder), ShortLibrary: shortPath(appSettings.Folder)}
 	inbox := inboxFolder(appSettings)
 	if inbox == "" {
 		page.Missing = page.Folder != ""
@@ -230,14 +242,14 @@ func (web *Web) inboxPage(lang string) InboxPage {
 			local := localDB.TitlesMap[keys[0]]
 			// not when the reason it stays says so already
 			if _, moves := targets[path]; !local.BaseExist && (moves || stays[path] == "") {
-				file.Notes = append(file.Notes, InboxNote{Text: i18n.Translate(lang, "The base game is not in the library"), Warning: true})
+				file.Notes = append(file.Notes, InboxNote{Text: i18n.Translate(lang, "The base game is not in the library")})
 			}
 			if kinds[path]["Game"] {
 				if item.UpdateAvailable {
-					file.Notes = append(file.Notes, InboxNote{Text: i18n.Translate(lang, "A newer update is missing"), Warning: true})
+					file.Notes = append(file.Notes, InboxNote{Text: i18n.Translate(lang, "A newer update is missing")})
 				}
 				if item.MissingDlcCount > 0 {
-					file.Notes = append(file.Notes, InboxNote{Text: i18n.Translatef(lang, "%v DLC missing", item.MissingDlcCount), Warning: true})
+					file.Notes = append(file.Notes, InboxNote{Text: i18n.Translatef(lang, "%v DLC missing", item.MissingDlcCount)})
 				}
 			}
 		} else {
@@ -245,7 +257,14 @@ func (web *Web) inboxPage(lang string) InboxPage {
 		}
 		to, moves := targets[path]
 		if reason := stays[path]; reason != "" {
-			file.Notes = append(file.Notes, InboxNote{Text: i18n.Translate(lang, reason), Warning: true})
+			note := InboxNote{Text: i18n.Translate(lang, reason)}
+			if len(keys) == 1 && !localDB.TitlesMap[keys[0]].BaseExist {
+				note = InboxNote{Text: i18n.Translate(lang, "The base game is not in the library"), Help: note.Text}
+			}
+			if reason == process.REASON_DUPLICATE_AT_DESTINATION || reason == process.REASON_NAME_TAKEN_AT_DESTINATION {
+				note = InboxNote{Text: i18n.Translate(lang, "Its name is taken in the library"), Help: note.Text}
+			}
+			file.Notes = append(file.Notes, note)
 		}
 		if moves {
 			file.NewName, file.NewFolder = filepath.Base(to), displayPath(appSettings.Folder, filepath.Dir(to))
@@ -267,15 +286,15 @@ func (web *Web) inboxPage(lang string) InboxPage {
 		if prefix := issueGamePrefix(prefixes, path); prefix != "" {
 			look(&file, prefix)
 		}
-		note := InboxNote{Text: i18n.TranslateIssue(lang, why.ReasonText), Warning: true}
+		note := InboxNote{Text: i18n.Translate(lang, "It cannot be read"), Help: i18n.TranslateIssue(lang, why.ReasonText)}
 		switch why.ReasonCode {
 		case db.REASON_DUPLICATE, db.REASON_OTHER_FORMAT:
-			note.Text = i18n.Translate(lang, "The library has it already")
+			note = InboxNote{Text: i18n.Translate(lang, "The library has it already")}
 			if kept := keptBy(why.ReasonText); kept != "" {
-				note.Text = i18n.Translatef(lang, "The library has it already: %v", displayPath(appSettings.Folder, kept))
+				note.Help = displayPath(appSettings.Folder, kept)
 			}
 		case db.REASON_OLD_UPDATE:
-			note.Text = i18n.Translate(lang, "The library has a newer one")
+			note = InboxNote{Text: i18n.Translate(lang, "The library has a newer one")}
 		}
 		file.Notes = append(file.Notes, note)
 		page.Files = append(page.Files, file)
