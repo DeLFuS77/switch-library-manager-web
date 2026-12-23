@@ -76,6 +76,10 @@ function initNetPair() {
 						showFailure(error.strongMessage || (action === 'accept' ? t('Could not accept the connection') : t('Could not refuse the connection')), error.message || response.statusText);
 					} else if (action === 'accept') {
 						showToast('alert-success', 'bi-check-circle-fill', '', computer ? t('The computer %v is connected.', json.name || pairing.console) : t('The console %v is connected.', json.name || pairing.console));
+						// Consoles without any: its card takes the place of the steps
+						if (!computer && document.querySelector('[data-consoles-empty]')) {
+							setTimeout(() => location.reload(), 1200);
+						}
 					}
 				})
 				.catch(() => {

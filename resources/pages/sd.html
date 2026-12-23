@@ -2,7 +2,7 @@
 {{define "main"}}
 			{{- $p := .Plan}}
 			{{- $o := $p.Options}}
-			{{- template "pageHeader" (dict "Title" (t "SD card planner") "Count" -1 "Subtitle" (t "Choose the size of your card and what you like: the app proposes the games that fit. Change the list as you want, then download it or copy the games to the card."))}}
+			{{- template "pageHeader" (dict "Title" (t "SD card planner") "Count" -1 "Subtitle" (t "Choose the size of your card and what you like: the app proposes the games that fit.") "Help" (t "Change the list as you want, then download it or copy the games to the card."))}}
 			<form class="surface mb-4 sd-options" method="get" action="/sd.html">
 				<input type="hidden" name="planned" value="1">
 				<div class="row g-3">

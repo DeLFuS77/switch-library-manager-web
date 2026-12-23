@@ -109,8 +109,9 @@
 		}
 
 		&.active {
-			color: var(--bs-primary);
-			background: var(--slm-accent-soft);
+			// a little darker on the light theme, lighter on the dark one: the text over its own tint
+			color: color-mix(in srgb, rgb(var(--slm-work-rgb)) 80%, var(--bs-emphasis-color));
+			background: rgba(var(--slm-work-rgb), .12);
 			font-weight: 600;
 		}
 	}

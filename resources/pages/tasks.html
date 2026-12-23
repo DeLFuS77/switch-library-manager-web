@@ -1,7 +1,6 @@
 {{define "title"}}{{t "Tasks"}}{{end}}
 {{define "main"}}
-			{{- template "pageHeader" (dict "Title" (t "Tasks") "Count" -1 "Subtitle" (t "Synchronizations, scans, compressions, checks and cleanups with their progress and result. Failed tasks stay here until you dismiss them."))}}
-			<div class="page-note"><span class="bi bi-hdd-network" aria-hidden="true"></span><div>{{t "Tasks run on the server: you can close this page, the browser or this device and they go on. They only stop when the app itself stops (its Docker container or its program); a stopped file check goes on where it was the next time."}}</div></div>
+			{{- template "pageHeader" (dict "Title" (t "Tasks") "Count" -1 "Subtitle" (t "Synchronizations, scans, compressions, checks and cleanups with their progress and result.") "Help" (t "Failed tasks stay here until you dismiss them.") "More" (t "Tasks run on the server: you can close this page, the browser or this device and they go on. They only stop when the app itself stops (its Docker container or its program); a stopped file check goes on where it was the next time."))}}
 			<div class="d-flex justify-content-end mb-2">
 				<div class="btn-group btn-group-sm view-toggle" role="group" aria-label="{{t "View of the tasks"}}">
 					<button type="button" class="btn btn-outline-secondary" data-task-view="bars" title="{{t "Bars"}}" aria-pressed="true"><span class="bi bi-list-task me-1" aria-hidden="true"></span>{{t "Bars"}}</button>
@@ -132,7 +131,7 @@
 								<span class="stat-icon task-icon"><span class="bi {{template "taskIcon" .Kind}}" aria-hidden="true"></span></span>
 								<span class="min-w-0">
 									<span class="d-block fw-semibold">{{template "taskKind" .Kind}}</span>
-									<span class="d-block small text-body-secondary">{{if not .Files}}{{t "the whole library"}}{{else if or (eq .Kind "pack") (eq .Kind "emupack")}}{{t "%v games" .Files}}{{else}}{{t "%v files" .Files}}{{end}}{{with .CheckLevel}} &middot; {{template "verifyLevel" .}}{{end}} &middot; {{t "added %v" (formatDateTime .Added)}}</span>
+									<span class="d-block small text-body-secondary">{{if not .Files}}{{t "the whole library"}}{{else if or (eq .Kind "pack") (eq .Kind "emupack")}}{{tn "1 game" "%v games" .Files}}{{else}}{{t "%v files" .Files}}{{end}}{{with .CheckLevel}} &middot; {{template "verifyLevel" .}}{{end}} &middot; {{t "added %v" (formatDateTime .Added)}}</span>
 								</span>
 							</label>
 							<span class="queue-order">
@@ -171,16 +170,16 @@
 								</div>
 								<div class="small text-body-secondary">
 									{{template "taskTrigger" .Trigger}} &middot; {{formatDateTime .Started}} &middot; {{t "took %v" .Duration}}
-									{{- if eq .Kind "compress"}}{{if .Files}} &middot; {{t "%v files compressed, %v saved" .Files (formatSize .Saved)}}{{with .SavedPercent}} ({{.}}){{end}}{{end}}
-									{{- else if eq .Kind "decompress"}}{{if .Files}} &middot; {{t "%v files decompressed" .Files}}{{end}}
+									{{- if eq .Kind "compress"}}{{if .Files}} &middot; {{tn "1 file compressed, %v saved" "%v files compressed, %v saved" .Files (formatSize .Saved)}}{{with .SavedPercent}} ({{.}}){{end}}{{end}}
+									{{- else if eq .Kind "decompress"}}{{if .Files}} &middot; {{tn "1 file decompressed" "%v files decompressed" .Files}}{{end}}
 									{{- else if eq .Kind "recompress"}}{{if .Files}} &middot; {{t "%v files recompressed" .Files}}{{end}}
-									{{- else if and (eq .Kind "cleanup") .Saved}} &middot; {{t "%v files deleted, %v freed" .Files (formatSize .Saved)}}
+									{{- else if and (eq .Kind "cleanup") .Saved}} &middot; {{tn "1 file deleted, %v freed" "%v files deleted, %v freed" .Files (formatSize .Saved)}}
 									{{- else if eq .Kind "verify"}} &middot; {{if eq .Level "signature"}}{{t "%v files checked, %v modified" .Files .Modified}}{{else if .Modified}}{{t "%v files checked, %v modified, %v corrupted" .Files .Modified .Damaged}}{{else}}{{t "%v files checked, %v corrupted" .Files .Damaged}}{{end}}
 									{{- else if eq .Kind "covers"}} &middot; {{t "%v covers downloaded" .Files}}
-									{{- else if eq .Kind "copy"}} &middot; {{t "%v files copied" .Files}}
+									{{- else if eq .Kind "copy"}} &middot; {{tn "1 file copied" "%v files copied" .Files}}
 									{{- else if eq .Kind "upload"}} &middot; {{.Subject}}{{if .Files}} ({{formatSize .Saved}}){{end}}
 									{{- else if eq .Kind "nx2flow"}} &middot; {{.Subject}}
-									{{- else if eq .Kind "convert"}}{{if .Files}} &middot; {{t "%v files converted" .Files}}{{end}}
+									{{- else if eq .Kind "convert"}}{{if .Files}} &middot; {{tn "1 file converted" "%v files converted" .Files}}{{end}}
 									{{- else if eq .Kind "pack"}}{{if .Files}} &middot; {{t "%v games combined, %v of delta fragments left out" .Files (formatSize .Saved)}}{{end}}
 									{{- else if eq .Kind "split"}}{{if .Files}} &middot; {{t "%v files split" .Files}}{{end}}
 									{{- else if eq .Kind "emupack"}}{{if .Files}} &middot; {{t "Games made into one file: %v" .Files}}{{end}}
@@ -191,7 +190,7 @@
 									{{- else if eq .Kind "screenshots"}} &middot; {{t "%v screenshots downloaded" .Files}}
 									{{- else if eq .Kind "netinstall"}} &middot; {{template "netCounts" .}} &middot; {{formatSize .SentBytes}}{{with .SentAverage}} &middot; {{t "%v on average" (formatSpeed .)}}{{end}}
 									{{- else if eq .Kind "timetobeat"}} &middot; {{t "%v of %v games with times" .Games .Files}}
-									{{- else if or .Games .Files}} &middot; {{if or (eq .Kind "organize") (eq .Kind "cleanup")}}{{t "%v files changed" .Files}}{{else}}{{t "%v games, %v files" .Games .Files}}{{end}}{{end}}
+									{{- else if or .Games .Files}} &middot; {{if or (eq .Kind "organize") (eq .Kind "cleanup")}}{{tn "1 file changed" "%v files changed" .Files}}{{else}}{{t "%v games, %v files" .Games .Files}}{{end}}{{end}}
 								</div>
 								{{- template "verifyBreakdown" .Breakdown}}
 								{{- template "taskTiles" .}}
@@ -306,7 +305,7 @@
 <div class="task-done-panel">
 	<div class="task-done-head">
 		<span class="bi bi-check2-circle" aria-hidden="true"></span>
-		<span class="fw-semibold">{{t "%v files compressed, %v saved" .Files (formatSize .Saved)}}{{with .SavedPercent}} ({{.}}){{end}}</span>
+		<span class="fw-semibold">{{tn "1 file compressed, %v saved" "%v files compressed, %v saved" .Files (formatSize .Saved)}}{{with .SavedPercent}} ({{.}}){{end}}</span>
 	</div>
 {{- end}}
 {{- if and (eq .Kind "compress") .Original}}

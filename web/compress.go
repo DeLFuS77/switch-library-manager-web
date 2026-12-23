@@ -155,6 +155,8 @@ type CompressPageData struct {
 	// files not listed one by one, compressed with "the rest"
 	RestCount int
 	RestSize  int64
+	// what they would likely save, 0 when it is not known
+	RestEstimated int64
 	// NSZ files that can be decompressed; the list is loaded when the section is opened
 	CompressedCount int
 	// XCI and XCZ files that can be converted to NSP and NSZ
@@ -1654,6 +1656,7 @@ func (web *Web) HandleCompress() {
 			if i >= shownFiles {
 				data.RestCount++
 				data.RestSize += candidate.Size
+				data.RestEstimated += candidate.EstimateBytes()
 			}
 		}
 		if len(candidates) > shownFiles {

@@ -8,7 +8,7 @@
 // read now stay in sight.
 // One of the files joined into resources/static/web.js by scripts/build-js.mjs, in the order of their names.
 
-const hoverHelp = { owners: new WeakMap(), open: null, control: null, timer: 0, hideTimer: 0, warm: 0 };
+const hoverHelp = { owners: new WeakMap(), open: null, control: null, timer: 0, hideTimer: 0, warm: 0, count: 0 };
 
 // the name a help goes with: the label of its switch (in it, or just before it), else the label
 // or title before it; a help with none (one for several fields) stays in sight
@@ -43,20 +43,10 @@ function helpName(help) {
 	return null;
 }
 
-function initHoverHelp() {
-	const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-	const helps = document.querySelectorAll('[data-hover-help] .form-text:not(.help-keep)');
-	if (!helps.length) {
-		return;
-	}
-	const pop = document.createElement('div');
-	pop.className = 'help-pop';
-	pop.id = 'help-pop';
-	pop.hidden = true;
-	pop.setAttribute('aria-hidden', 'true');
-	pop.innerHTML = '<div class="help-title"><span class="bi bi-info-lg" aria-hidden="true"></span><span></span></div><div class="help-body"></div><span class="help-arrow"></span>';
-	document.body.append(pop);
-	helps.forEach((help, i) => {
+// attachHoverHelp gives a ⓘ to the names these helps go with; the setup wizard comes after the
+// page, and calls initHoverHelp again for its own
+function attachHoverHelp(helps, fine) {
+	helps.forEach(help => {
 		const name = helpName(help);
 		if (!name || name.dataset.help) {
 			return;
@@ -68,7 +58,7 @@ function initHoverHelp() {
 		if (!fine && control.closest('a')) {
 			return;
 		}
-		help.id ||= 'hover-help-' + i;
+		help.id ||= 'hover-help-' + (++hoverHelp.count);
 		help.classList.add('help-text');
 		name.dataset.help = help.id;
 		const described = (control.getAttribute('aria-describedby') || '').split(' ').filter(Boolean);
@@ -94,6 +84,25 @@ function initHoverHelp() {
 			name.tabIndex = 0;
 		}
 	});
+}
+
+function initHoverHelp() {
+	const fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+	const helps = document.querySelectorAll('[data-hover-help] .form-text:not(.help-keep)');
+	if (!helps.length) {
+		return;
+	}
+	attachHoverHelp(helps, fine);
+	if (document.getElementById('help-pop')) {
+		return;
+	}
+	const pop = document.createElement('div');
+	pop.className = 'help-pop';
+	pop.id = 'help-pop';
+	pop.hidden = true;
+	pop.setAttribute('aria-hidden', 'true');
+	pop.innerHTML = '<div class="help-title"><span class="bi bi-info-lg" aria-hidden="true"></span><span></span></div><div class="help-body"></div><span class="help-arrow"></span>';
+	document.body.append(pop);
 	document.addEventListener('pointerover', event => {
 		// a finger opens the card with a touch, below
 		if (event.pointerType === 'touch') {

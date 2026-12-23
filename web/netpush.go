@@ -96,6 +96,8 @@ type netPushItem struct {
 	// all its games, netPushRepair to repair the game of TitleId (see netverify.go), and
 	// netPushPrepare to get ready as the console of the id From, named Name (see netprepare.go)
 	Action string `json:"action,omitempty"`
+	// asked for with the parental controls of the console on and accepted here: it does not ask again
+	Asked bool `json:"asked,omitempty"`
 }
 
 // the actions a console is asked besides installing a file (see netPushItem)
@@ -119,6 +121,8 @@ type netPush struct {
 	// of it to send (see netsend.go)
 	native bool
 	copy   string
+	// asked for with the parental controls of the console on (see netasks.go)
+	asked bool
 }
 
 // netPushQueue holds the files sent to each console, by the id of its key.
@@ -372,6 +376,17 @@ func (web *Web) handleNetPushSend(w http.ResponseWriter, r *http.Request) {
 // the activity. It gives how many were sent and how many of them are compressed first, or the
 // status and the message of what stopped it: then nothing is sent.
 func (web *Web) netPushFiles(r *http.Request, principal *Principal, console KeyRow, ids []string, compressed bool, byId map[string]netFile) (int, int, int, string) {
+	return web.netPushChosen(r, principal, console, ids, compressed, false, byId)
+}
+
+// netPushAsked sends the files of a game asked for from the console, which puts them in its queue
+// without asking. It gives the status and the message of what stopped it.
+func (web *Web) netPushAsked(r *http.Request, principal *Principal, console KeyRow, ids []string, byId map[string]netFile) (int, string) {
+	_, _, status, message := web.netPushChosen(r, principal, console, ids, false, true, byId)
+	return status, message
+}
+
+func (web *Web) netPushChosen(r *http.Request, principal *Principal, console KeyRow, ids []string, compressed bool, asked bool, byId map[string]netFile) (int, int, int, string) {
 	web.netCopySweep(false)
 	now := time.Now()
 	pushes := []*netPush{}
@@ -393,7 +408,7 @@ func (web *Web) netPushFiles(r *http.Request, principal *Principal, console KeyR
 		random := make([]byte, 16)
 		rand.Read(random)
 		push := &netPush{id: hex.EncodeToString(random), keyId: console.ID, keyName: console.Name, owner: principal.Name,
-			fileId: id, game: file.game, made: now}
+			fileId: id, game: file.game, made: now, asked: asked}
 		if !containsString(games, file.game) {
 			games = append(games, file.game)
 		}
@@ -494,7 +509,7 @@ func (web *Web) handleNetPushWait(w http.ResponseWriter, r *http.Request) {
 					continue
 				}
 				push.item = web.netPushItemFor(push, file)
-				push.item.Id, push.item.From = push.id, push.owner
+				push.item.Id, push.item.From, push.item.Asked = push.id, push.owner, push.asked
 				web.netPushes.given(push)
 				items = append(items, push.item)
 			}
@@ -1039,6 +1054,9 @@ func (web *Web) handleNetPush() {
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/prepare", web.handleNetConsolePrepare).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallVerifyResult, web.handleNetVerifyResult).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallOthers, web.handleNetOthers).Methods(http.MethodGet)
+	web.router.HandleFunc(netInstallAsks, web.handleNetAsks).Methods(http.MethodGet, http.MethodPost)
+	web.router.HandleFunc(netAsksApi, web.handleNetAskList).Methods(http.MethodGet)
+	web.router.HandleFunc(netAsksApi+"/{id:[0-9a-f]{16}}/{titleId:[0-9A-Fa-f]{16}}", web.handleNetAskDecide).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallPrefs, web.handleNetPrefsSet).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallPrefs+"/{titleId:[0-9A-Fa-f]{16}}", web.handleNetPrefsGet).Methods(http.MethodGet)
 	web.router.HandleFunc(netInstallGame+"{titleId:[0-9A-Fa-f]{16}}", web.handleNetGame).Methods(http.MethodGet)

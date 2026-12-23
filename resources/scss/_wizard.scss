@@ -289,8 +289,8 @@
 
 	&.is-active,
 	&:has(input:checked) {
-		border-color: $slm-red;
-		background: var(--slm-accent-soft);
+		border-color: rgb(var(--slm-work-rgb));
+		background: rgba(var(--slm-work-rgb), .12);
 	}
 
 	&:has(input:focus-visible) {

@@ -17,7 +17,7 @@
 						</div>
 					</div>
 					<div class="jukebox-source" data-hover-help>
-						<span class="help-name"><span class="bi bi-music-note-beamed me-1" aria-hidden="true"></span>{{t "Jukebox"}}{{range .Parts}} · {{.}}{{end}} · <b>{{t "%v games" (len .Games)}}</b></span>
+						<span class="help-name"><span class="bi bi-music-note-beamed me-1" aria-hidden="true"></span>{{t "Jukebox"}}{{range .Parts}} · {{.}}{{end}} · <b>{{tn "1 game" "%v games" (len .Games)}}</b></span>
 						<div class="form-text">{{t "The music is taken from your own games when it plays and kept in a small cache of 500 MB in the data folder. Nothing is uploaded anywhere."}}</div>
 					</div>
 					<a class="btn btn-sm jukebox-exit rounded-pill" href="{{.BackUrl}}" data-jukebox-exit><span class="bi bi-x-lg me-1" aria-hidden="true"></span>{{t "Exit"}}</a>

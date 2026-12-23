@@ -11,11 +11,23 @@
 			{{- else}}
 			{{- template "pageHeader" (dict "Title" (t "Consoles") "Count" -1 "Subtitle" (t "What NXDock tells of your consoles, and what your library has newer for them."))}}
 			{{- end}}
-			{{- if not .Enabled}}
+			{{- if and (not .Enabled) (or .Consoles (not .Auth.IsAdmin))}}
 			<div class="alert alert-info d-flex align-items-start gap-2" role="status"><span class="bi bi-info-circle flex-shrink-0 mt-1" aria-hidden="true"></span><div>{{t "Install over the network is off: an administrator has to turn it on before the console can install."}}</div></div>
 			{{- end}}
 			{{- if not .Consoles}}
-			{{- template "emptyState" (dict "Icon" "bi-nintendo-switch" "Tone" "" "Title" (t "No console yet") "Text" (t "Pair a console with NXDock: it shows here, with what is installed on it.") "ActionHref" "" "ActionLabel" "" "ActionIcon" "")}}
+			<section class="surface console-first" data-consoles-empty aria-labelledby="consoleFirstTitle">
+				<h2 class="inbox-welcome" id="consoleFirstTitle">{{t "Pair your first console"}}</h2>
+				<ol class="inbox-steps list-unstyled">
+					<li{{if .Enabled}} class="is-done"{{end}}><span class="inbox-stop-icon"><span class="bi {{if .Enabled}}bi-check-lg{{else}}bi-router{{end}}" aria-hidden="true"></span></span>{{if .Enabled}}{{t "Install over the network is on"}}{{else}}{{t "Turn on installing over the network"}}{{end}}</li>
+					<li><span class="inbox-stop-icon is-look"><span class="bi bi-nintendo-switch" aria-hidden="true"></span></span>{{t "Open NXDock on the same network"}}</li>
+					<li><span class="inbox-stop-icon is-inbox"><span class="bi bi-shield-check" aria-hidden="true"></span></span>{{t "Accept the code that shows here"}}</li>
+				</ol>
+				{{- if .Enabled}}
+				<a class="btn btn-outline-primary rounded-pill px-4 mt-4" href="https://github.com/DeLFuS77/NXDock/releases/latest" target="_blank" rel="noopener noreferrer"><span class="bi bi-download me-2" aria-hidden="true"></span>{{t "Download NXDock"}}</a>
+				{{- else if .Auth.IsAdmin}}
+				<a class="btn btn-primary rounded-pill px-4 mt-4" href="/settings.html#netinstall"><span class="bi bi-router me-2" aria-hidden="true"></span>{{t "Turn on installing over the network"}}</a>
+				{{- end}}
+			</section>
 			{{- else}}
 			<div class="console-cards" data-hover-help{{if or .Counting .Checking}} data-consoles-counting{{end}}>
 				{{- range .Consoles}}

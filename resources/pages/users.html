@@ -1,6 +1,6 @@
 {{define "title"}}{{t "Users"}}{{end}}
 {{define "main"}}
-			{{- template "pageHeader" (dict "Title" (t "Users") "Count" -1 "Subtitle" (t "Who can open the app. Administrators can change everything; read-only users can browse and download, but not synchronize, organize or change settings."))}}
+			{{- template "pageHeader" (dict "Title" (t "Users") "Count" -1 "Subtitle" (t "Who can open the app.") "Help" (t "Administrators can change everything; read-only users can browse and download, but not synchronize, organize or change settings."))}}
 			{{- template "flash" .}}
 			<div class="row g-4">
 			{{- template "settingsNav" "users"}}

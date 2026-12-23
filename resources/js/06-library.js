@@ -196,6 +196,36 @@ function initCollections() {
 	});
 }
 
+// nameInCase writes a name in capitals, in small letters, with each word in capitals or only the
+// first one. Roman numerals stay (Final Quest VII), and so do the words with capitals of their own
+// (NieR, HD) unless the whole name is in capitals, which tells nothing of them.
+function nameInCase(name, style, lang) {
+	const upper = text => text.toLocaleUpperCase(lang);
+	const lower = text => text.toLocaleLowerCase(lang);
+	if (style === 'upper') {
+		return upper(name);
+	}
+	if (style === 'lower') {
+		return lower(name);
+	}
+	const shouting = name === upper(name);
+	let first = true;
+	return name.replace(/[\p{L}\p{N}][\p{L}\p{M}\p{N}'\u2019]*/gu, word => {
+		const start = first;
+		first = false;
+		if (/^[IVX]+$/.test(word) && !(start && word.length === 1)) {
+			return word;
+		}
+		const letters = Array.from(word);
+		const own = !shouting && letters.slice(1).some(letter => letter !== lower(letter));
+		if (own) {
+			return word;
+		}
+		const rest = lower(letters.slice(1).join(''));
+		return (style === 'title' || start ? upper(letters[0]) : lower(letters[0])) + rest;
+	});
+}
+
 // the name, cover and description of a game changed by hand, on its page: the page is loaded
 // again with them, and says so once there
 const TITLE_EDIT_KEY = 'slm-title-edit';
@@ -256,6 +286,12 @@ function initTitleEdit() {
 			window.location.reload();
 		})).catch(e => fail(e.message || t('Could not reach the server.')));
 	};
+
+	// the letters of the name; an empty one starts from the original
+	const nameField = form.querySelector('#titleEditName');
+	form.querySelectorAll('[data-name-case]').forEach(button => button.addEventListener('click', () => {
+		nameField.value = nameInCase(nameField.value.trim() || nameField.placeholder, button.dataset.nameCase, document.documentElement.lang || undefined);
+	}));
 
 	// the crop chosen for the cover shown, sent with it; a new image starts without one
 	const editElement = form.closest('.modal');

@@ -24,9 +24,10 @@ type titleLanguages struct {
 }
 
 // titleLanguages are the languages whose title names are loaded: the one chosen in the
-// settings, those asked for by browsers and those downloaded before.
+// settings, the one Organize writes the names in, those asked for by browsers and those downloaded before.
 func (web *Web) titleLanguages() []string {
-	chosen := settings.ReadSettings(web.dataFolder).Language
+	appSettings := settings.ReadSettings(web.dataFolder)
+	chosen, ofNames := appSettings.Language, appSettings.OrganizeOptions.NameLanguage
 	web.languages.mutex.Lock()
 	defer web.languages.mutex.Unlock()
 	result := []string{}
@@ -35,7 +36,7 @@ func (web *Web) titleLanguages() []string {
 			continue
 		}
 		_, err := os.Stat(filepath.Join(web.dataFolder, "titles."+lang+".json"))
-		if lang == chosen || web.languages.seen[lang] || err == nil {
+		if lang == chosen || lang == ofNames || web.languages.seen[lang] || err == nil {
 			result = append(result, lang)
 		}
 	}
@@ -55,10 +56,19 @@ func (web *Web) noteLanguage(lang string) {
 	first := !web.languages.seen[lang]
 	web.languages.seen[lang] = true
 	web.languages.mutex.Unlock()
-	if first {
-		go web.addTitleLanguage(lang)
+	if first && loadNewLanguages {
+		web.backgroundWork.Add(1)
+		web.backgroundStarted.Store(true)
+		go func() {
+			defer web.backgroundWork.Add(-1)
+			web.addTitleLanguage(lang)
+		}()
 	}
 }
+
+// loadNewLanguages is off in the tests: a page asked for in another language would download the
+// titles from the internet.
+var loadNewLanguages = true
 
 // addTitleLanguage adds the title names of a language to the loaded titles database.
 func (web *Web) addTitleLanguage(lang string) {

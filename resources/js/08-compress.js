@@ -6,6 +6,7 @@ const DECIMAL_COMMA_LANGUAGES = ['es', 'pt', 'it', 'de', 'nl', 'fr', 'ru'];
 
 // same as formatSizeIn on the server, in the language of the page
 function formatSize(size) {
+	size = Math.round(size);
 	if (size < 1024) {
 		return `${size} B`;
 	}
@@ -43,6 +44,7 @@ function initCompress() {
 	});
 
 	bindFileForm(document.getElementById('compressForm'), '/compress/start');
+	bindSavingPreview(document.getElementById('compressForm'));
 	bindFileForm(document.getElementById('decompressForm'), '/decompress/start');
 	bindFileForm(document.getElementById('convertForm'), '/convert/start');
 	bindFileForm(document.getElementById('splitForm'), '/split/start');
@@ -51,6 +53,51 @@ function initCompress() {
 	bindFileForm(document.getElementById('emupackForm'), '/emupack/start');
 	bindFileForm(document.getElementById('recompressForm'), '/recompress/start');
 	bindFileForm(document.getElementById('spaceForm'), '/space/clean');
+}
+
+// how much bigger or smaller the files come out at each level than at Balanced, about: the
+// estimates come from the files compressed before, most of them at Balanced
+const LEVEL_SIZES = { fast: 1.05, balanced: 1, max: .96 };
+
+// Now and After compressing: the bar shrinks to what the files chosen would take at the level
+// chosen, from what the files compressed before saved. Without enough of them it tells the usual.
+function bindSavingPreview(form) {
+	const box = form && form.querySelector('[data-saving-preview]');
+	if (!box) {
+		return;
+	}
+	const [now, after, bar, result] = ['now', 'after', 'bar', 'result'].map(name => box.querySelector(`[data-saving-${name}]`));
+	const update = () => {
+		let size = 0;
+		let known = 0;
+		let saves = 0;
+		form.querySelectorAll('input[name="path"]:checked, input[name="rest"]:checked').forEach(input => {
+			size += Number(input.dataset.size || 0);
+			if (input.dataset.saves) {
+				known += Number(input.dataset.size || 0);
+				saves += Number(input.dataset.saves);
+			}
+		});
+		now.textContent = formatSize(size);
+		box.classList.toggle('is-unknown', size > 0 && !known);
+		if (!size || !known) {
+			after.textContent = size ? t('10–60% less') : formatSize(0);
+			bar.style.width = size ? '90%' : '0%';
+			result.textContent = size ? t('Once you have compressed a few files, it tells how much yours save.') : '';
+			return;
+		}
+		// the files of a kind never compressed before save as the others chosen
+		const level = form.querySelector('input[name="level"]:checked');
+		const left = Math.min(size, size * (1 - saves / known) * (LEVEL_SIZES[level ? level.value : 'balanced'] || 1));
+		after.textContent = '≈ ' + formatSize(left);
+		bar.style.width = Math.max(2, left * 100 / size) + '%';
+		const deletes = form.querySelector('#deleteOriginals').checked;
+		result.textContent = deletes ? t('About %v freed', formatSize(size - left)) : t('Both files stay: about %v more used', formatSize(left));
+		result.classList.toggle('is-freed', deletes);
+	};
+	// after bindFileForm, which changes the boxes of the group and of "select all" itself
+	form.addEventListener('change', () => setTimeout(update));
+	update();
 }
 
 // a list of files with "select all", a summary of the selection and a start request

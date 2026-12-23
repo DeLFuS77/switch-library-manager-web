@@ -457,10 +457,12 @@
 :root,
 [data-bs-theme="light"] {
 	--slm-work-rgb: 10, 111, 176;
+	--slm-on-work: #fff;
 }
 
 [data-bs-theme="dark"] {
 	--slm-work-rgb: 61, 183, 234;
+	--slm-on-work: #04121a;
 }
 
 .progress-bar.is-work {
@@ -1546,6 +1548,48 @@
 	> .bi {
 		font-size: 1.6rem;
 		color: rgb(var(--slm-work-rgb));
+	}
+}
+
+// a game asked for from a console with its parental controls on (see 23-net-asks.js)
+.net-ask-cover {
+	width: 3rem;
+	height: 3rem;
+	flex-shrink: 0;
+	object-fit: cover;
+	border-radius: $border-radius;
+}
+
+// on a phone: the cover beside the text, and the two buttons in a row below
+@media (max-width: 575.98px) {
+	.net-ask {
+		display: grid;
+		grid-template-columns: auto 1fr 1fr;
+	}
+
+	.net-ask .net-pair-text {
+		grid-column: 2 / -1;
+	}
+
+	.net-ask .net-ask-buttons {
+		grid-column: 1 / -1;
+	}
+
+	.net-ask .net-ask-buttons .btn {
+		flex: 1 1 0;
+	}
+}
+
+@media (prefers-reduced-motion: no-preference) {
+	.net-ask {
+		animation: net-ask-in .35s ease-out;
+	}
+}
+
+@keyframes net-ask-in {
+	from {
+		opacity: 0;
+		transform: translateY(-.5rem);
 	}
 }
 
