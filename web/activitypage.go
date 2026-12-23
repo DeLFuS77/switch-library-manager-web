@@ -50,6 +50,7 @@ var activityIcons = map[string]string{
 	activity.ACTION_NET_REMOVE_FAIL: "bi-exclamation-triangle", activity.ACTION_SAVES_CONFLICT: "bi-exclamation-triangle",
 	activity.ACTION_SAVES_CHOICE: "bi-save", activity.ACTION_NX2FLOW: "bi-send",
 	activity.ACTION_NET_VERIFY: "bi-shield-check", activity.ACTION_NET_REPAIR: "bi-wrench", activity.ACTION_NET_PREPARE: "bi-arrow-left-right",
+	activity.ACTION_NET_ASK: "bi-hand-index-thumb", activity.ACTION_NET_ASK_NO: "bi-x-circle",
 }
 
 // failedSignIn tells the sign-ins that failed or were blocked, shown in orange

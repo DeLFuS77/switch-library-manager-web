@@ -103,7 +103,9 @@ func consoleAllowed(r *http.Request) bool {
 		return r.URL.Path == netInstallPushAnswer || r.URL.Path == netInstallInventory || netSaveUploadPath(r.URL.Path) ||
 			r.URL.Path == netInstallQueue || r.URL.Path == netInstallQueueDone || r.URL.Path == netInstallReport ||
 			// and the choices it makes for a game, and how far the check of all its games is
-			r.URL.Path == netInstallPrefs || r.URL.Path == netInstallVerifyResult
+			r.URL.Path == netInstallPrefs || r.URL.Path == netInstallVerifyResult ||
+			// and a game asked for with its parental controls on
+			r.URL.Path == netInstallAsks
 	}
 	if r.Method == http.MethodPut {
 		return netDumpUploadPath(r.URL.Path)

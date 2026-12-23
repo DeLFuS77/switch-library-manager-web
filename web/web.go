@@ -199,6 +199,8 @@ type Web struct {
 	netInventoryFiles netInventoryFiles
 	// the choices of the consoles for each game (see netprefs.go)
 	netPrefs sync.Mutex
+	// the games asked for from the parental controls of NXDock (see netasks.go)
+	netAsks netAsks
 	// the reports the consoles send (see netreports.go)
 	netReports netReportStore
 	// the index of the saves NXDock uploads, one file per user, and eden.json of each

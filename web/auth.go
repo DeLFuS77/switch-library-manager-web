@@ -515,6 +515,8 @@ func viewerAllowed(r *http.Request) bool {
 			nx2flowAllowed(r.URL.Path) ||
 			// and bring their consoles up to date, or ask them to remove a game
 			netConsoleAskPath(r.URL.Path) ||
+			// and answer what was asked for from their consoles
+			netAskPath(r.URL.Path) ||
 			strings.HasPrefix(r.URL.Path, netQueueRead+"/") ||
 			// the saves they bring from an emulator, kept with the ones of their consoles
 			strings.HasPrefix(r.URL.Path, netSavesApi+"/")
