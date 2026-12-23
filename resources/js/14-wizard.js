@@ -297,6 +297,83 @@ function wizardTree(box, states) {
 	return play;
 }
 
+// folderBrowser opens the folders of the server below button, to choose one: start tells the
+// folder it begins at ("" for the first place) and use takes the one chosen
+function folderBrowser(browser, button, start, use) {
+	const part = name => browser.querySelector(`[data-browser-${name}]`);
+	const path = part('path');
+	const list = part('list');
+	const places = part('places');
+	const up = part('up');
+	let browsing = '';
+	const line = text => {
+		const item = document.createElement('li');
+		item.className = 'text-body-secondary small';
+		item.textContent = text;
+		return item;
+	};
+	const browse = folder => fetch(`/wizard/folders?path=${encodeURIComponent(folder)}`, { cache: 'no-store' })
+		.then(response => (response.ok ? response.json() : Promise.reject(response.status)))
+		.then(result => {
+			browsing = result.path || '';
+			path.textContent = result.error || browsing;
+			path.classList.toggle('text-danger-emphasis', Boolean(result.error));
+			up.disabled = !result.parent;
+			up.dataset.path = result.parent || '';
+			places.replaceChildren(...(result.places || []).map(place => {
+				const option = new Option(place, place);
+				option.selected = browsing === place || browsing.startsWith(place.endsWith('/') || place.endsWith('\\') ? place : `${place}/`);
+				return option;
+			}));
+			const items = (result.folders || []).map(name => {
+				const item = document.createElement('li');
+				const choice = document.createElement('button');
+				choice.type = 'button';
+				choice.className = 'wizard-browser-item';
+				const mark = document.createElement('span');
+				mark.className = 'bi bi-folder-fill';
+				mark.setAttribute('aria-hidden', 'true');
+				choice.append(mark, document.createTextNode(` ${name}`));
+				choice.addEventListener('click', () => browse(`${browsing}${/[\\/]$/.test(browsing) ? '' : (browsing.includes('\\') ? '\\' : '/')}${name}`));
+				item.appendChild(choice);
+				return item;
+			});
+			if (items.length === 0 && !result.error) {
+				items.push(line(browser.dataset.empty));
+			}
+			if (result.more) {
+				items.push(line(browser.dataset.more.replace('%v', (result.folders || []).length)));
+			}
+			list.replaceChildren(...items);
+			list.scrollTop = 0;
+		})
+		.catch(() => {
+			path.textContent = browser.dataset.unreachable;
+		});
+	const close = () => {
+		browser.hidden = true;
+		button.setAttribute('aria-expanded', 'false');
+	};
+	button.addEventListener('click', () => {
+		if (!browser.hidden) {
+			close();
+			return;
+		}
+		browser.hidden = false;
+		button.setAttribute('aria-expanded', 'true');
+		browse(start());
+	});
+	up.addEventListener('click', () => browse(up.dataset.path || ''));
+	places.addEventListener('change', () => browse(places.value));
+	part('cancel').addEventListener('click', close);
+	part('use').addEventListener('click', () => {
+		if (browsing) {
+			close();
+			use(browsing);
+		}
+	});
+}
+
 function setupWizard(element) {
 	const form = element.querySelector('#wizardForm');
 	const steps = [...element.querySelectorAll('.wizard-step')];
@@ -398,6 +475,9 @@ function setupWizard(element) {
 		}
 		if (step.dataset.step === 'automation') {
 			updateNeeds();
+		}
+		if (step.dataset.step === 'network') {
+			updateNet();
 		}
 		showAlert('');
 		if (previous !== step) {
@@ -517,88 +597,53 @@ function setupWizard(element) {
 	element.querySelector('[data-wizard-check-folders]').addEventListener('click', checkFolders);
 	folderField.addEventListener('input', () => showAlert(''));
 
-	// the folders of the server, to choose one instead of writing it
-	const browser = element.querySelector('[data-wizard-browser]');
-	const browseButton = element.querySelector('[data-wizard-browse]');
-	const browserPath = element.querySelector('[data-wizard-browser-path]');
-	const browserList = element.querySelector('[data-wizard-browser-list]');
-	const browserPlaces = element.querySelector('[data-wizard-browser-places]');
-	const browserUp = element.querySelector('[data-wizard-browser-up]');
-	let browsing = '';
-	const browse = path => fetch(`/wizard/folders?path=${encodeURIComponent(path)}`, { cache: 'no-store' })
-		.then(response => (response.ok ? response.json() : Promise.reject(response.status)))
-		.then(result => {
-			browsing = result.path || '';
-			browserPath.textContent = result.error || browsing;
-			browserPath.classList.toggle('text-danger-emphasis', Boolean(result.error));
-			browserUp.disabled = !result.parent;
-			browserUp.dataset.path = result.parent || '';
-			browserPlaces.replaceChildren(...(result.places || []).map(place => {
-				const option = new Option(place, place);
-				option.selected = browsing === place || browsing.startsWith(place.endsWith('/') || place.endsWith('\\') ? place : `${place}/`);
-				return option;
-			}));
-			const items = (result.folders || []).map(name => {
-				const item = document.createElement('li');
-				const button = document.createElement('button');
-				button.type = 'button';
-				button.className = 'wizard-browser-item';
-				const mark = document.createElement('span');
-				mark.className = 'bi bi-folder-fill';
-				mark.setAttribute('aria-hidden', 'true');
-				button.append(mark, document.createTextNode(` ${name}`));
-				button.addEventListener('click', () => browse(`${browsing}${/[\\/]$/.test(browsing) ? '' : (browsing.includes('\\') ? '\\' : '/')}${name}`));
-				item.appendChild(button);
-				return item;
-			});
-			if (items.length === 0 && !result.error) {
-				const empty = document.createElement('li');
-				empty.className = 'text-body-secondary small';
-				empty.textContent = say('noFolders');
-				items.push(empty);
-			}
-			if (result.more) {
-				const more = document.createElement('li');
-				more.className = 'text-body-secondary small';
-				more.textContent = say('more', (result.folders || []).length);
-				items.push(more);
-			}
-			browserList.replaceChildren(...items);
-			browserList.scrollTop = 0;
-		})
-		.catch(() => {
-			browserPath.textContent = say('unreachable');
-		});
-	const closeBrowser = () => {
-		browser.hidden = true;
-		browseButton.setAttribute('aria-expanded', 'false');
-	};
-	browseButton.addEventListener('click', () => {
-		if (!browser.hidden) {
-			closeBrowser();
-			return;
-		}
-		browser.hidden = false;
-		browseButton.setAttribute('aria-expanded', 'true');
-		// it starts at the last folder written, or at the first place of the server
-		const written = folderField.value.split('\n').map(line => line.trim()).filter(Boolean);
-		browse(written[written.length - 1] || '');
-	});
-	browserUp.addEventListener('click', () => browse(browserUp.dataset.path || ''));
-	browserPlaces.addEventListener('change', () => browse(browserPlaces.value));
-	element.querySelector('[data-wizard-browser-cancel]').addEventListener('click', closeBrowser);
-	element.querySelector('[data-wizard-browser-use]').addEventListener('click', () => {
-		if (!browsing) {
-			return;
-		}
-		const written = folderField.value.split('\n').map(line => line.trim()).filter(Boolean);
-		if (!written.includes(browsing)) {
-			written.push(browsing);
+	// the folders of the server, to choose one instead of writing it: the last one written is where
+	// it starts, or the first place of the server
+	const writtenFolders = () => folderField.value.split('\n').map(line => line.trim()).filter(Boolean);
+	folderBrowser(element.querySelector('#wizardBrowser'), element.querySelector('[data-wizard-browse]'), () => writtenFolders().pop() || '', path => {
+		const written = writtenFolders();
+		if (!written.includes(path)) {
+			written.push(path);
 		}
 		folderField.value = written.join('\n');
-		closeBrowser();
 		checkFolders();
 	});
+
+	// the inbox, if the user wants one: checked against the folders of the library
+	const inboxField = form.elements.inbox_folder;
+	const inboxResult = element.querySelector('[data-wizard-inbox-result]');
+	const checkInbox = () => {
+		const inbox = inboxField.value.trim();
+		if (!inbox) {
+			inboxResult.replaceChildren();
+			inboxResult.className = 'wizard-check-line';
+			return Promise.resolve(true);
+		}
+		return check('inbox', [inbox, ...writtenFolders()].join('\n')).then(result => {
+			checkLine(inboxResult, result);
+			return result.ok;
+		}).catch(() => false);
+	};
+	inboxField.addEventListener('change', checkInbox);
+	folderBrowser(element.querySelector('#wizardInboxBrowser'), element.querySelector('[data-wizard-browse-inbox]'), () => inboxField.value.trim() || writtenFolders().pop() || '', path => {
+		inboxField.value = path;
+		checkInbox();
+	});
+
+	// what installing over the network asks only counts while it is on; without a user with a
+	// password, a note tells that it needs one
+	const netMaster = form.elements.net_install_enabled;
+	const netOptions = element.querySelector('[data-wizard-net-options]');
+	const netUser = element.querySelector('[data-wizard-net-user]');
+	const updateNet = () => {
+		netOptions.classList.toggle('is-off', !netMaster.checked);
+		netOptions.toggleAttribute('inert', !netMaster.checked);
+		if (netUser) {
+			netUser.hidden = !netMaster.checked || Boolean(form.elements.wizard_admin_name?.value.trim());
+		}
+	};
+	netMaster.addEventListener('change', updateNet);
+	updateNet();
 
 	// the interval of the checks of the folders only counts while they are watched
 	const watchSwitch = form.elements.watch_folders;
@@ -909,11 +954,13 @@ function setupWizard(element) {
 	const validate = () => {
 		const step = steps[current].dataset.step;
 		if (step === 'folders') {
-			return checkFolders().then(ok => {
+			return Promise.all([checkFolders(), checkInbox()]).then(([ok, inboxOk]) => {
 				if (!ok) {
 					showAlert(folderResults.querySelector('.is-bad')?.textContent.trim() || say('noFolder'));
+				} else if (!inboxOk) {
+					showAlert(inboxResult.textContent.trim() || say('unreachable'));
 				}
-				return ok;
+				return ok && inboxOk;
 			});
 		}
 		if (step === 'security') {
@@ -955,6 +1002,7 @@ function setupWizard(element) {
 		const rows = [
 			['bi-translate', say('language'), choice('language'), 'welcome'],
 			['bi-folder2-open', say('folders'), folders.join(', ') || say('none'), 'folders'],
+			['bi-inbox', say('inbox'), form.elements.inbox_folder.value.trim() || say('none'), 'folders'],
 			['bi-key', say('keys'), [form.elements.prod_keys.value.trim() || say('default'), keysFound === null ? '' : say(keysFound ? 'found' : 'notFound')].filter(Boolean).join(' · '), 'keys'],
 			['bi-nintendo-switch', say('firmware'), form.elements.console_firmware.value.trim() || '—', 'console'],
 			['bi-nintendo-switch', say('switch2'), say(form.elements.has_switch2.checked ? 'yes' : 'no'), 'console'],
@@ -972,6 +1020,7 @@ function setupWizard(element) {
 		if (!authEnabled) {
 			rows.push(['bi-shield-lock', say('admin'), (adminOk && form.elements.wizard_admin_name.value.trim()) || say('none'), 'security']);
 		}
+		rows.push(['bi-router', say('netInstall'), say(form.elements.net_install_enabled.checked ? 'on' : 'off'), 'network']);
 		list.replaceChildren(...rows.map(([iconName, label, value, stepName], i) => {
 			const row = document.createElement('li');
 			const target = steps.findIndex(item => item.dataset.step === stepName);

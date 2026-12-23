@@ -740,6 +740,12 @@
 								<div class="col-sm-8">
 									<label class="form-label fw-semibold" for="titleEditName">{{t "Name"}}</label>
 									<input type="text" class="form-control" id="titleEditName" name="name" maxlength="200" value="{{.Edit.Name}}" placeholder="{{.OriginalName}}">
+									<div class="name-case" role="group" aria-label="{{t "Letters of the name"}}">
+										<button type="button" class="name-case-button" data-name-case="title" title="{{t "First letter of each word in capitals"}}" aria-label="{{t "First letter of each word in capitals"}}">Aa Aa</button>
+										<button type="button" class="name-case-button" data-name-case="sentence" title="{{t "Only the first letter in capitals"}}" aria-label="{{t "Only the first letter in capitals"}}">Aa aa</button>
+										<button type="button" class="name-case-button" data-name-case="upper" title="{{t "All in capitals"}}" aria-label="{{t "All in capitals"}}">AA</button>
+										<button type="button" class="name-case-button" data-name-case="lower" title="{{t "All in small letters"}}" aria-label="{{t "All in small letters"}}">aa</button>
+									</div>
 									<div class="form-text">{{t "Empty: the original one, “%v”." .OriginalName}}</div>
 									<label class="form-label fw-semibold mt-3" for="titleEditDescription">{{t "Description"}} <span class="fw-normal text-body-secondary">{{t "(if you like)"}}</span></label>
 									<textarea class="form-control" id="titleEditDescription" name="description" rows="6" maxlength="10000" placeholder="{{.DescriptionHint}}">{{.Edit.Description}}</textarea>

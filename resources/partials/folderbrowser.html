@@ -1,0 +1,16 @@
+{{- /* the folders of the server, to choose one instead of writing it (see folderBrowser in
+		14-wizard.js): . is the id of the box, which its button names in aria-controls */}}
+{{- define "folderBrowser"}}
+<div class="wizard-browser" id="{{.}}" data-folder-browser data-empty="{{t "No folders here"}}" data-more="{{t "Only the first %v folders are shown."}}" data-unreachable="{{t "The server could not be reached."}}" hidden>
+	<div class="wizard-browser-bar">
+		<button type="button" class="btn btn-sm btn-outline-secondary" data-browser-up aria-label="{{t "Parent folder"}}" title="{{t "Parent folder"}}"><span class="bi bi-arrow-up" aria-hidden="true"></span></button>
+		<select class="form-select form-select-sm" data-browser-places aria-label="{{t "Places"}}"></select>
+	</div>
+	<p class="wizard-browser-path font-monospace" data-browser-path aria-live="polite"></p>
+	<ul class="wizard-browser-list list-unstyled" data-browser-list aria-label="{{t "Folders"}}"></ul>
+	<div class="d-flex flex-wrap gap-2 justify-content-end">
+		<button type="button" class="btn btn-sm btn-link text-body-secondary" data-browser-cancel>{{t "Cancel"}}</button>
+		<button type="button" class="btn btn-sm btn-primary rounded-pill" data-browser-use><span class="bi bi-check-lg me-1" aria-hidden="true"></span>{{t "Use this folder"}}</button>
+	</div>
+</div>
+{{- end}}

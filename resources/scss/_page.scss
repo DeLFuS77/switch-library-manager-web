@@ -386,3 +386,160 @@
 	background: var(--bs-body-bg);
 	color: var(--bs-body-color);
 }
+
+// the inbox of Organize (#266): its folder, and a row for each file that waits
+.inbox-head-text {
+	flex: 1 1 16rem;
+	min-width: 0;
+}
+
+.inbox-folder-form {
+	max-width: 46rem;
+	margin-top: 1rem;
+	padding-top: 1rem;
+	border-top: 1px solid var(--bs-border-color);
+}
+
+.inbox-bar {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: .75rem;
+	padding-bottom: .9rem;
+	border-bottom: 1px solid var(--bs-border-color);
+}
+
+.inbox-bar-buttons {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .5rem;
+
+	@include media-breakpoint-down(sm) {
+		width: 100%;
+
+		.btn {
+			flex: 1 1 auto;
+		}
+	}
+}
+
+.inbox-row {
+	display: flex;
+	gap: .9rem;
+	align-items: flex-start;
+	padding: 1rem 0;
+	border-bottom: 1px solid var(--bs-border-color);
+
+	&:last-child {
+		padding-bottom: 0;
+		border-bottom: 0;
+	}
+
+	&.is-stopped .inbox-cover {
+		opacity: .55;
+		cursor: default;
+	}
+
+	@include media-breakpoint-down(sm) {
+		gap: .7rem;
+	}
+}
+
+.inbox-tick {
+	flex-shrink: 0;
+	margin-top: 1.35rem;
+
+	@include media-breakpoint-down(sm) {
+		margin-top: 1rem;
+	}
+}
+
+.inbox-cover {
+	flex-shrink: 0;
+	cursor: pointer;
+
+	img {
+		display: block;
+		width: 4rem;
+		height: 4rem;
+		border-radius: $border-radius;
+		object-fit: cover;
+
+		@include media-breakpoint-down(sm) {
+			width: 3rem;
+			height: 3rem;
+		}
+	}
+}
+
+.inbox-body {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	gap: .45rem;
+	min-width: 0;
+}
+
+.inbox-game {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: baseline;
+	gap: .15rem .6rem;
+
+	a {
+		color: var(--bs-body-color);
+		text-decoration: none;
+
+		&:hover {
+			text-decoration: underline;
+		}
+	}
+}
+
+.inbox-name {
+	font-size: var(--slm-text-sm);
+	overflow-wrap: anywhere;
+}
+
+.inbox-target {
+	display: flex;
+	gap: .5rem;
+	margin-top: .3rem;
+
+	> .bi {
+		flex-shrink: 0;
+		color: var(--slm-chart-4);
+	}
+}
+
+.inbox-chips {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: .4rem .8rem;
+}
+
+.inbox-note {
+	display: inline-flex;
+	gap: .35rem;
+	color: var(--bs-warning-text-emphasis);
+	font-size: var(--slm-text-sm);
+	overflow-wrap: anywhere;
+}
+
+.inbox-empty {
+	padding-block: 2.5rem;
+
+	> .bi {
+		display: block;
+		margin-bottom: .75rem;
+		color: var(--bs-secondary-color);
+		font-size: 2.5rem;
+	}
+}
+
+// a long path in a notice breaks instead of leaving the screen of a phone
+.alert {
+	overflow-wrap: anywhere;
+}

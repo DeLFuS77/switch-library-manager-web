@@ -974,6 +974,36 @@
 	text-align: center;
 }
 
+// the letters of the name, in the window of Edit: four small buttons below it
+.name-case {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .35rem;
+	margin-top: .5rem;
+}
+
+.name-case-button {
+	min-width: 2.75rem;
+	min-height: 2rem;
+	padding: .2rem .65rem;
+	border: 1px solid var(--bs-border-color);
+	border-radius: 2rem;
+	background: transparent;
+	color: var(--bs-body-color);
+	font-size: var(--slm-text-sm);
+	font-weight: 600;
+
+	&:hover {
+		border-color: var(--bs-primary);
+		background: color-mix(in srgb, var(--bs-primary) 10%, transparent);
+	}
+
+	@media (pointer: coarse) {
+		min-height: 2.75rem;
+		min-width: 3.25rem;
+	}
+}
+
 // the cover of Edit as a crop leaves it: the part chosen fills the square, or the whole image on
 // white; the button to crop it again sits on it
 .title-edit-frame {

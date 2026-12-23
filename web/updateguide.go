@@ -6,9 +6,11 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
+	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 )
 
@@ -141,7 +143,14 @@ func (web *Web) updatePageData() UpdatePageData {
 		file.Close()
 	}
 	folders := []string{containerDataFolder}
-	for _, folder := range scanFolders(appSettings) {
+	scanned := scanFolders(appSettings)
+	for _, folder := range scanned {
+		// an inbox inside a folder of the library comes with it
+		if folder == inboxFolder(appSettings) && slices.ContainsFunc(scanned, func(other string) bool {
+			return other != folder && process.InsideFolder(folder, other)
+		}) {
+			continue
+		}
 		folder = filepath.ToSlash(folder)
 		if !strings.HasPrefix(folder, containerDataFolder) {
 			folders = append(folders, folder)

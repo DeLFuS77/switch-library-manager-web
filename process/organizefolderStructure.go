@@ -960,7 +960,12 @@ func organize(baseFolder string,
 		if only != nil {
 			known = nil
 		}
-		o.ops.deleteEmptyFolders(baseFolder, roots, known)
+		if options.TakeInbox && options.Inbox != "" {
+			// the folders its files came in, below the inbox
+			o.ops.deleteEmptyFolders(options.Inbox, o.roots, nil)
+		} else {
+			o.ops.deleteEmptyFolders(baseFolder, o.roots, known)
+		}
 	}
 
 	return o.ops.operations, nil
@@ -990,6 +995,10 @@ type libraryOrganizer struct {
 
 func newLibraryOrganizer(baseFolder string, roots []string, only []string, localDB *db.LocalSwitchFilesDB, titlesDB *db.SwitchTitlesDB,
 	options settings.OrganizeOptions, dryRun bool) *libraryOrganizer {
+	if options.Inbox != "" {
+		// no game's own folder, also when it is one inside a folder of the library
+		roots = append(append([]string{}, roots...), options.Inbox)
+	}
 	o := &libraryOrganizer{baseFolder: baseFolder, roots: roots, localDB: localDB, titlesDB: titlesDB, options: options, ops: newFileOperations(dryRun)}
 	// a file moved into a folder the scan leaves out would leave the library
 	o.ops.excluded = excludedFolders(append([]string{baseFolder}, roots...), options.ExcludeFolders)
@@ -1015,8 +1024,26 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 	// the files of a game go to the folder it has already: when asked, and always for the new
 	// files, which would otherwise start a second folder of the game next to one named by hand
 	o.keepFolders = options.CreateFolderPerGame && (options.KeepGameFolders || only != nil)
+	// the files of the inbox wait there until a run asks for them, and tell no folder of a game
+	placed := o.ops.only
+	if options.Inbox != "" {
+		placed = map[string]bool{}
+		for path := range o.ops.only {
+			placed[path] = true
+		}
+		if o.ops.aside == nil {
+			o.ops.aside = map[string]bool{}
+		}
+		for _, path := range InboxFiles(localDB, options.Inbox) {
+			key := pathKey(path)
+			placed[key] = true
+			if only == nil || !options.TakeInbox {
+				o.ops.aside[key] = true
+			}
+		}
+	}
 	if o.keepFolders {
-		o.existing = gameFolders(roots, localDB, options, o.ops.only)
+		o.existing = gameFolders(roots, localDB, options, placed)
 	}
 	o.collections = multiGameFiles(localDB)
 	// the mods go with their game into its folder: only when there is one, and not with the new
@@ -1024,7 +1051,7 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 	if options.OrganizeMods && options.CreateFolderPerGame && only == nil {
 		o.mods = map[string][]string{}
 		for _, mod := range localDB.Mods {
-			if len(mod.TitleId) == 16 {
+			if len(mod.TitleId) == 16 && (options.Inbox == "" || !InsideFolder(mod.Path, options.Inbox)) {
 				key := strings.ToLower(mod.TitleId[:13])
 				o.mods[key] = append(o.mods[key], mod.Path)
 			}
@@ -1034,6 +1061,58 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 		o.ops.extras = newGameExtras(append([]string{baseFolder}, roots...), localDB)
 	}
 	return o
+}
+
+// InsideFolder tells whether a path is a folder or lies in it.
+func InsideFolder(path string, folder string) bool {
+	key, folderKey := pathKey(path), pathKey(folder)
+	if key == folderKey {
+		return true
+	}
+	if !strings.HasSuffix(folderKey, string(filepath.Separator)) {
+		folderKey += string(filepath.Separator)
+	}
+	return strings.HasPrefix(key, folderKey)
+}
+
+// InboxFiles are the games, updates and DLC of the library that lie in the inbox, each file once,
+// by path.
+func InboxFiles(localDB *db.LocalSwitchFilesDB, inbox string) []string {
+	if localDB == nil || inbox == "" {
+		return nil
+	}
+	found := map[string]bool{}
+	add := func(file db.ExtendedFileInfo) {
+		if path := filepath.Join(file.BaseFolder, file.FileName); InsideFolder(path, inbox) {
+			found[path] = true
+		}
+	}
+	for _, local := range localDB.TitlesMap {
+		if local.BaseExist {
+			add(local.File.ExtendedInfo)
+		}
+		for _, update := range local.Updates {
+			add(update.ExtendedInfo)
+		}
+		for _, dlc := range local.Dlc {
+			add(dlc.ExtendedInfo)
+		}
+	}
+	return sortedKeys(found)
+}
+
+// inInbox tells whether a path lies in the inbox.
+func (o *libraryOrganizer) inInbox(path string) bool {
+	return o.options.Inbox != "" && InsideFolder(path, o.options.Inbox)
+}
+
+// libraryFolderOf is the folder of the library a file is organized in: its own, or the library
+// folder for a file of the inbox.
+func (o *libraryOrganizer) libraryFolderOf(path string) string {
+	if o.inInbox(path) {
+		return o.baseFolder
+	}
+	return o.rootOf(path)
 }
 
 func (o *libraryOrganizer) isRoot(folder string) bool {
@@ -1076,9 +1155,10 @@ func (o *libraryOrganizer) rootOf(path string) string {
 // onDiskOf is folder, a folder of the library, in the folder of the library the file lies in,
 // by the same path below it: a file is organized within its own folder of the library and never
 // moved to another one, which may be another disk, where it would be copied whole (a NUP takes
-// many GB). The folder of a game is so named the same in each of them.
+// many GB). The folder of a game is so named the same in each of them. A file of the inbox is the
+// exception: it goes to the folder of its game, wherever that is.
 func (o *libraryOrganizer) onDiskOf(file db.ExtendedFileInfo, folder string) string {
-	if folder == "" {
+	if folder == "" || o.inInbox(file.BaseFolder) {
 		return folder
 	}
 	own, from := o.rootOf(file.BaseFolder), o.rootOf(folder)
@@ -1102,7 +1182,7 @@ func (o *libraryOrganizer) moveCollections() {
 		named_ := []named{}
 		unnamed := 0
 		for _, key := range games {
-			if name := collectionGameName(o.titlesDB, key, o.localDB.TitlesMap[key], options.SwitchSafeFileNames); name != "" {
+			if name := collectionGameName(o.titlesDB, key, o.localDB.TitlesMap[key], options.SwitchSafeFileNames, options.NameLanguage); name != "" {
 				named_ = append(named_, named{name, key})
 			} else {
 				unnamed++
@@ -1121,9 +1201,11 @@ func (o *libraryOrganizer) moveCollections() {
 		collection := collectionName(names, unnamed)
 		folder := filepath.Dir(path)
 		// with the folders kept, a collection in a folder of its own stays there
-		if options.CreateFolderPerGame && !(o.keepFolders && !o.isRoot(folder)) {
+		if options.CreateFolderPerGame && (o.inInbox(path) || !(o.keepFolders && !o.isRoot(folder))) {
 			// in its own folder of the library
-			folder = filepath.Join(o.rootOf(path), avoidReserved(strings.TrimRight(collection, " .")))
+			folder = filepath.Join(o.libraryFolderOf(path), avoidReserved(strings.TrimRight(collection, " .")))
+		} else if o.inInbox(path) {
+			folder = o.baseFolder
 		}
 		fileName := filepath.Base(path)
 		// a name with the ID of one of its games is one the user gave, as for a file of one game
@@ -1154,6 +1236,10 @@ func (o *libraryOrganizer) skipWithoutGame(v *db.SwitchGameFiles) {
 // titleName is the name a game is organized by.
 func (o *libraryOrganizer) titleName(k string, title *db.SwitchTitle, v *db.SwitchGameFiles) string {
 	titleName := gameName(o.titlesDB, k, title, v)
+	// not one the names for the Switch would leave without letters: the usual one then
+	if own := localizedName(o.titlesDB, o.options.NameLanguage, k+"000"); own != "" && (!o.options.SwitchSafeFileNames || hasLetter(safeName(own))) {
+		titleName = own
+	}
 	// a name in Chinese or Korean is left with no letter by the names for the Switch: the
 	// file's own name, or Unknown Title, instead of a folder called "_", or "4" for
 	// 符文工房4 特别版
@@ -1308,7 +1394,10 @@ func (o *libraryOrganizer) targetFolder(destinationPath string, file db.Extended
 		return destinationPath
 	}
 	if subFolder != "" {
-		return resolveFolder(o.rootOf(file.BaseFolder), subFolder)
+		return resolveFolder(o.libraryFolderOf(file.BaseFolder), subFolder)
+	}
+	if o.inInbox(file.BaseFolder) {
+		return o.baseFolder
 	}
 	return file.BaseFolder
 }
@@ -1374,6 +1463,9 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 		templateData[settings.TEMPLATE_MODIFIED] = o.modifiedMark(dlc.ExtendedInfo)
 		templateData[settings.TEMPLATE_TITLE_ID] = id
 		templateData[settings.TEMPLATE_DLC_NAME] = getDlcName(title, dlc)
+		if own := localizedName(o.titlesDB, options.NameLanguage, id); own != "" && (!options.SwitchSafeFileNames || hasLetter(safeName(own))) {
+			templateData[settings.TEMPLATE_DLC_NAME] = own
+		}
 		templateData[settings.TEMPLATE_DLC_NUMBER] = dlcNumber(id)
 		from := filepath.Join(dlc.ExtendedInfo.BaseFolder, dlc.ExtendedInfo.FileName)
 		if o.collections[from] != nil {
@@ -1579,12 +1671,15 @@ func collectionName(names []string, unnamed int) string {
 // collectionGameName is the name of a game in the name of a collection: its English name
 // when the titles database has one, and with names for the Switch only one without kanji or
 // hangul, which they would cut to pieces, else "" (the game counts in "N more").
-func collectionGameName(titlesDB *db.SwitchTitlesDB, key string, local *db.SwitchGameFiles, safe bool) string {
+func collectionGameName(titlesDB *db.SwitchTitlesDB, key string, local *db.SwitchGameFiles, safe bool, language string) string {
 	var title *db.SwitchTitle
 	if titlesDB != nil {
 		title = titlesDB.TitlesMap[key]
 	}
 	name := gameName(titlesDB, key, title, local)
+	if own := localizedName(titlesDB, language, key+"000"); own != "" && (!safe || readableAscii(own)) {
+		return pieceName(safeOr(own, safe))
+	}
 	if !safe {
 		return pieceName(name)
 	}
@@ -1602,6 +1697,14 @@ func collectionGameName(titlesDB *db.SwitchTitlesDB, key string, local *db.Switc
 		return ""
 	}
 	return clean
+}
+
+// safeOr is a name as the names for the Switch write it, or as it is.
+func safeOr(name string, safe bool) string {
+	if safe {
+		return safeName(name)
+	}
+	return name
 }
 
 // pieceName is a name as a part of the name of a file or folder, as the templates write it:
@@ -1750,6 +1853,19 @@ func gameName(titlesDB *db.SwitchTitlesDB, key string, title *db.SwitchTitle, lo
 		return strings.TrimSpace(edited.Name)
 	}
 	return getTitleName(title, local)
+}
+
+// localizedName is the name of a game or DLC in the language Organize writes the names in, "" with
+// none chosen or known. The name given to a game by hand comes first, as in every language.
+func localizedName(titlesDB *db.SwitchTitlesDB, language string, titleId string) string {
+	if language == "" {
+		return ""
+	}
+	title, ok := titlesDB.LocalizedTitle(language, titleId)
+	if !ok || !realName(title.Name) {
+		return ""
+	}
+	return strings.Join(strings.Fields(title.Name), " ")
 }
 
 func getTitleName(switchTitle *db.SwitchTitle, v *db.SwitchGameFiles) string {

@@ -2,10 +2,19 @@
 
 ## Unreleased
 
+### New
+
+- An inbox for the new games: they wait in a folder of their own, and the tab Inbox of Organize shows what each one is, its new name and what it misses; the ones you choose go to the library, and it can be undone. Thanks to @gosseux for the idea (#266)
+- Organize can write the names of files and folders in another language. Thanks to @gosseux for the idea (#266)
+- The Library can be sorted by how many can play on the same console. Thanks to @gosseux for the idea (#266)
+- Buttons for capitals and small letters when the name of a game is edited. Thanks to @gosseux for the idea (#266)
+- The setup wizard asks about installing over the network, the inbox, the language of the names, covers in your language and setting aside the files that fail a check
+
 ### Fixes
 
 - On Windows, a save of Eden or Citron goes in at once even when another program, such as an antivirus, is reading it at that moment; before, it waited for the next pass
 - An update of the program waits for the titles of a new language to finish downloading
+- On phones, a notice with a long path no longer goes past the edge of the screen
 
 ## 2.0.57
 

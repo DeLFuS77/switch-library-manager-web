@@ -41,6 +41,8 @@ type WizardPageData struct {
 	FolderExample string
 	// the order of the files the options of Organize have now (WIZARD_LAYOUT_...)
 	OrganizeLayout string
+	// the languages the names of the files can be written in, by code
+	NameLanguages []string
 }
 
 // runningInContainer tells an app started by Docker or Podman.
@@ -215,6 +217,9 @@ func validWizardOrganize(layout string, keepDuplicate string) bool {
 type wizardOrder struct {
 	keepFolders, rename, keepNames, deleteEmpty, moveExtras, deleteDuplicates bool
 	keepDuplicate                                                             string
+	// the language of the names, and whether the files that fail a check are set aside
+	nameLanguage   string
+	setAsideFailed bool
 }
 
 // wizardOrganize applies the order chosen in the wizard to the options of Organize; the rest of
@@ -247,6 +252,9 @@ func wizardOrganize(options settings.OrganizeOptions, layout string, order wizar
 	options.LeaveExtraFiles = !order.moveExtras
 	options.DeleteDuplicateFiles = order.deleteDuplicates
 	options.KeepDuplicate = order.keepDuplicate
+	options.NameLanguage = nameLanguage(order.nameLanguage)
+	options.SetAsideFailed = order.setAsideFailed
+	options.SetAsideModified = options.SetAsideModified && order.setAsideFailed
 	return options
 }
 
@@ -385,7 +393,7 @@ func checkWizardKeys(path string, lang string) WizardCheck {
 }
 
 func (web *Web) HandleWizard() {
-	templates := web.mustParseTemplates(web.embedFS, "resources/partials/wizard.html", "resources/partials/notifications.html")
+	templates := web.mustParseTemplates(web.embedFS, "resources/partials/wizard.html", "resources/partials/folderbrowser.html", "resources/partials/notifications.html")
 
 	web.router.HandleFunc("/wizard", func(w http.ResponseWriter, r *http.Request) {
 		inContainer := runningInContainer()
@@ -395,6 +403,7 @@ func (web *Web) HandleWizard() {
 			Auto:             r.URL.Query().Get("auto") == "1",
 			InContainer:      inContainer,
 			FolderExample:    folderExample(inContainer),
+			NameLanguages:    i18n.SupportedLanguages[1:],
 		}
 		data.OrganizeLayout = wizardLayout(data.Settings.OrganizeOptions)
 		data.SettingsPageData.GlobalPageData.Auth = web.authInfo(r)
@@ -425,6 +434,18 @@ func (web *Web) HandleWizard() {
 				result = checkWizardFolder(value, lang)
 			default:
 				result = checkWizardKeys(value, lang)
+			}
+		case "inbox":
+			// the inbox, written after the folders of the library, one per line
+			lines := SplitAndTrimSpaceArray(value, "\n")
+			if isDemoMode() || len(lines) == 0 {
+				result = WizardCheck{Ok: true}
+				break
+			}
+			message := inboxError(lines[0], lines[1:], lang)
+			result = WizardCheck{Ok: message == "", Message: message}
+			if result.Ok {
+				result.Message = i18n.Translate(lang, "The new games wait here.")
 			}
 		case "folders":
 			// a folder twice, or one inside another: what Settings refuse when saving

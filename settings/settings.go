@@ -123,6 +123,10 @@ type OrganizeOptions struct {
 	BaseFileNameTemplate   string `json:"base_file_name_template,omitempty"`
 	UpdateFileNameTemplate string `json:"update_file_name_template,omitempty"`
 	DlcFileNameTemplate    string `json:"dlc_file_name_template,omitempty"`
+	// the language of the names of the games and DLC in files and folders, one of the interface;
+	// empty, the names of the titles database, mostly in English. A name with no translation keeps
+	// that one, and the name given to a game by hand is always used (#266)
+	NameLanguage string `json:"name_language,omitempty"`
 	// each update and DLC goes to a folder named with its own ID, and the game folder has its
 	// ID too: Game [ID] › Update [ID of the update], DLC › name [ID of the DLC]
 	FoldersWithIds bool `json:"folders_with_ids,omitempty"`
@@ -159,6 +163,11 @@ type OrganizeOptions struct {
 	// the folders the scan leaves out (AppSettings.ExcludeFolders), given when organizing: a file
 	// moved into one would leave the library; never saved with these options
 	ExcludeFolders []string `json:"-"`
+	// the inbox (AppSettings.InboxFolder), given when organizing: its files leave it for the library
+	// when a run asks for them, and stay in every other one; never saved with these options
+	Inbox string `json:"-"`
+	// the run takes the files given out of the inbox, given with Inbox; never saved
+	TakeInbox bool `json:"-"`
 	// the files a check found damaged go to the quarantine before organizing, where they wait
 	// until put back or deleted by hand; with SetAsideModified, the ones with an NCA not signed
 	// by Nintendo too (#248)
@@ -348,10 +357,13 @@ type AppSettings struct {
 	Prodkeys               string            `json:"prod_keys"`
 	Folder                 string            `json:"folder"`
 	ScanFolders            []string          `json:"scan_folders"`
-	Port                   int               `json:"port"`
-	Debug                  bool              `json:"debug"`
-	OrganizeOptions        OrganizeOptions   `json:"organize_options"`
-	IgnoreDLCTitleIds      []string          `json:"ignore_dlc_title_ids"`
+	// the folder new games are left in: scanned as the others, and its files go to the library
+	// once the user accepts what Organize will do with them (#266)
+	InboxFolder       string          `json:"inbox_folder,omitempty"`
+	Port              int             `json:"port"`
+	Debug             bool            `json:"debug"`
+	OrganizeOptions   OrganizeOptions `json:"organize_options"`
+	IgnoreDLCTitleIds []string        `json:"ignore_dlc_title_ids"`
 	// the languages whose language packs and commentary are listed as DLC; none: all of them (#200)
 	DLCLanguages         []string `json:"dlc_languages"`
 	IgnoreUpdateTitleIds []string `json:"ignore_update_title_ids"`

@@ -152,7 +152,7 @@ const recentDays = 30
 
 var (
 	allowedPerPage = map[int]struct{}{12: {}, 24: {}, 48: {}, 96: {}}
-	allowedSortBy  = map[string]struct{}{"added": {}, "favorite": {}, "id": {}, "latest_update_date": {}, "missing": {}, "name": {}, "region": {}, "release_date": {}, "size": {}, "type": {}, "duration": {}, "score": {}, "folder": {}, "check": {}, SORT_PLAYED: {}, SORT_PLAYED_RECENT: {}}
+	allowedSortBy  = map[string]struct{}{"added": {}, "favorite": {}, "id": {}, "latest_update_date": {}, "missing": {}, "name": {}, "region": {}, "release_date": {}, "size": {}, "type": {}, "duration": {}, "score": {}, "folder": {}, "check": {}, "players": {}, SORT_PLAYED: {}, SORT_PLAYED_RECENT: {}}
 	allowedStatus  = map[string]struct{}{"": {}, STATUS_UPDATE: {}, STATUS_DLC: {}, STATUS_COMPLETE: {}, userdata.STATUS_WANTED: {}}
 	allowedKind    = map[string]struct{}{"": {}, KIND_GAME: {}, KIND_DEMO: {}}
 	allowedConsole = map[string]struct{}{"": {}, CONSOLE_SWITCH: {}, CONSOLE_SWITCH2: {}, CONSOLE_ALL: {}}
@@ -477,6 +477,19 @@ func (a TitleItemByDuration) Less(i, j int) bool {
 	return a[i].TimeToBeat < a[j].TimeToBeat
 }
 
+// TitleItemByPlayers sorts by how many can play on the same console; games that do not tell it go
+// last, whatever the order.
+type TitleItemByPlayers []TitleItem
+
+func (a TitleItemByPlayers) Len() int      { return len(a) }
+func (a TitleItemByPlayers) Swap(i, j int) { a[i], a[j] = a[j], a[i] }
+func (a TitleItemByPlayers) Less(i, j int) bool {
+	if a[i].Players == a[j].Players {
+		return lessName(a[i], a[j])
+	}
+	return a[i].Players < a[j].Players
+}
+
 // TitleItemByScore sorts by the score; games without one go last, whatever the order.
 type TitleItemByScore []TitleItem
 
@@ -675,20 +688,24 @@ func sortItems(filter *TitleItemFilter, items []TitleItem) error {
 		sort.Sort(TitleItemByName(unknown))
 		copy(items, append(known, unknown...))
 		return nil
-	case "duration", "score":
-		// the games without a time or a score go last in both orders
+	case "duration", "score", "players":
+		// the games without a time, a score or a number of players go last in both orders
 		known := items[:0:0]
 		unknown := []TitleItem{}
 		for _, item := range items {
-			if (filter.SortBy == "duration" && item.TimeToBeat > 0) || (filter.SortBy == "score" && item.Score > 0) {
+			if (filter.SortBy == "duration" && item.TimeToBeat > 0) || (filter.SortBy == "score" && item.Score > 0) ||
+				(filter.SortBy == "players" && item.Players > 0) {
 				known = append(known, item)
 			} else {
 				unknown = append(unknown, item)
 			}
 		}
 		var sorter sort.Interface = TitleItemByDuration(known)
-		if filter.SortBy == "score" {
+		switch filter.SortBy {
+		case "score":
 			sorter = TitleItemByScore(known)
+		case "players":
+			sorter = TitleItemByPlayers(known)
 		}
 		if filter.SortOrder == "desc" {
 			sorter = sort.Reverse(sorter)
