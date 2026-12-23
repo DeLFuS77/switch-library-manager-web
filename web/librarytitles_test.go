@@ -217,6 +217,32 @@ func TestTitleLanguageAskedDuringASyncIsAddedAfter(t *testing.T) {
 	}
 }
 
+// The titles of a language asked for by a browser for the first time are work in the background
+// while they load, so an update of the program waits for them.
+func TestTitlesOfANewLanguageAreBackgroundWork(t *testing.T) {
+	loadNewLanguages = true
+	defer func() { loadNewLanguages = false }()
+	web := newTestWeb(t)
+	answer := make(chan struct{})
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		<-answer
+		io.WriteString(w, `{"0100000000010000":{"name":"Un jeu"}}`)
+	}))
+	defer server.Close()
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.LocalizedTitlesJsonUrl = server.URL + "/titles.%s.json" })
+	web.state.set(&db.SwitchTitlesDB{TitlesMap: map[string]*db.SwitchTitle{}}, nil)
+	web.noteLanguage("fr")
+	working := web.backgroundWork.Load()
+	close(answer)
+	if working != 1 {
+		t.Fatalf("background work while it loads: %d", working)
+	}
+	waitForBackgroundWork(web)
+	if switchDB, _ := web.state.get(); web.backgroundWork.Load() != 0 || switchDB.Localized["fr"] == nil {
+		t.Fatal("loaded, and no longer work")
+	}
+}
+
 // With "Publisher from the game files first" on, a game of the library shows the publisher its
 // own files give instead of the one of the database; a game whose files give none keeps the one
 // of the database; turned off, the one of the database comes back, also from titles made before

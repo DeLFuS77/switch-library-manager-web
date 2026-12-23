@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- On Windows, a save of Eden or Citron goes in at once even when another program, such as an antivirus, is reading it at that moment; before, it waited for the next pass
+- An update of the program waits for the titles of a new language to finish downloading
+
 ## 2.0.57
 
 ### New

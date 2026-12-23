@@ -55,10 +55,19 @@ func (web *Web) noteLanguage(lang string) {
 	first := !web.languages.seen[lang]
 	web.languages.seen[lang] = true
 	web.languages.mutex.Unlock()
-	if first {
-		go web.addTitleLanguage(lang)
+	if first && loadNewLanguages {
+		web.backgroundWork.Add(1)
+		web.backgroundStarted.Store(true)
+		go func() {
+			defer web.backgroundWork.Add(-1)
+			web.addTitleLanguage(lang)
+		}()
 	}
 }
+
+// loadNewLanguages is off in the tests: a page asked for in another language would download the
+// titles from the internet.
+var loadNewLanguages = true
 
 // addTitleLanguage adds the title names of a language to the loaded titles database.
 func (web *Web) addTitleLanguage(lang string) {
