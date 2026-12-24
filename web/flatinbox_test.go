@@ -225,13 +225,21 @@ func TestNewFoldersAreWatchedAtOnce(t *testing.T) {
 		t.Skip(err)
 	}
 	t.Cleanup(func() { notify.Close() })
-	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, watched: map[string]struct{}{}}
+	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, watched: map[string]struct{}{}, stop: make(chan struct{})}
 	w.fingerprint()
 	w.updateWatches()
 	if watched := notify.WatchList(); !slices.Contains(watched, library) || slices.Contains(watched, drive) {
 		t.Fatalf("the library alone: %v", watched)
 	}
-	go w.run()
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		w.run()
+	}()
+	t.Cleanup(func() {
+		close(w.stop)
+		<-ended
+	})
 	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.InboxFolder = drive })
 	web.watchFoldersAgain()
 	for deadline := time.Now().Add(10 * time.Second); !slices.Contains(notify.WatchList(), drive); time.Sleep(20 * time.Millisecond) {

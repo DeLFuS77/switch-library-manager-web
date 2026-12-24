@@ -369,6 +369,7 @@ func (web *Web) HandleBackup() {
 			return
 		}
 		web.sugarLogger.Info("[Backup restored]")
+		web.watchFoldersAgain()
 		web.Rescan(tasklog.TRIGGER_SETTINGS)
 		writeJSON(w, http.StatusOK, SuccessResponse{
 			StrongMessage: i18n.Translate(lang, "Success!"),

@@ -78,6 +78,8 @@ var allowedWatchIntervals = map[int]struct{}{0: {}, 2: {}, 10: {}, 30: {}, 60: {
 
 // folderWatcher rescans the library when the files in the library folders change.
 type folderWatcher struct {
+	// ends run once closed; nil in the app, where it goes on until the end
+	stop      chan struct{}
 	web       *Web
 	tree      *dirTree
 	notify    *fsnotify.Watcher
@@ -209,6 +211,8 @@ func (w *folderWatcher) run() {
 				continue
 			}
 			w.web.sugarLogger.Debugf("Folder watcher error: %v", err)
+		case <-w.stop:
+			return
 		case <-w.web.foldersChosen:
 			w.lastCheck = w.fingerprint()
 			w.updateWatches()

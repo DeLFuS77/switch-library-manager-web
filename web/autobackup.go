@@ -147,6 +147,7 @@ func (web *Web) HandleAutoBackups() {
 			return
 		}
 		web.sugarLogger.Infof("[Backup %s restored]", filepath.Base(path))
+		web.watchFoldersAgain()
 		web.Rescan(tasklog.TRIGGER_SETTINGS)
 		writeJSON(w, http.StatusOK, SuccessResponse{StrongMessage: i18n.Translate(lang, "Success!"), Message: i18n.Translate(lang, "The backup was restored. The library is being rescanned.")})
 	}).Methods("POST")
