@@ -14,9 +14,12 @@ func fileBase(path string) string {
 	return path
 }
 
-// fileDir is the folder of a path written with / or \.
+// fileDir is the folder of a path written with / or \. The top of a disk keeps its separator.
 func fileDir(path string) string {
 	if i := strings.LastIndexAny(path, `/\`); i >= 0 {
+		if i == 0 || i == 2 && path[1] == ':' {
+			i++
+		}
 		return path[:i]
 	}
 	return ""

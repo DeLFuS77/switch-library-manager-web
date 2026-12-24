@@ -321,10 +321,11 @@ function initInbox() {
 		target.value = path;
 	});
 	const change = panel.querySelector('[data-inbox-change]');
-	change?.addEventListener('click', () => {
+	change?.addEventListener('click', event => {
 		folderForm.hidden = !folderForm.hidden;
 		change.setAttribute('aria-expanded', String(!folderForm.hidden));
-		if (!folderForm.hidden) {
+		// with the keyboard alone: the help that opens with the field would cover the ones below it
+		if (!folderForm.hidden && event.detail === 0) {
 			field.focus();
 		}
 	});

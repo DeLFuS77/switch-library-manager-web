@@ -188,6 +188,9 @@ func TestShortPaths(t *testing.T) {
 			t.Errorf("shortPaths(%q) = %q", text, got)
 		}
 	}
+	if fileDir(`X:\a.nsp`) != `X:\` || fileDir(`X:\Games\a.nsp`) != `X:\Games` || fileDir("/a.nsp") != "/" {
+		t.Error("the top of a disk keeps its separator")
+	}
 	if fileBase(`C:\Roms\a.nsp`) != "a.nsp" || fileDir("/games/a.nsp") != "/games" || fileDir("a.nsp") != "" {
 		t.Fatal("file name helpers")
 	}
