@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.58
+  <Changes>### 2.0.59
+- Organize no longer gives a false warning with a file that has several DLC
+### 2.0.58
 - An inbox for the new games in Organize, names in another language, sort by players and games asked for from NXDock
 ### 2.0.57
 - Missing ones and the Wishlist as a table too; Compress stays centered on wide screens
@@ -252,7 +254,7 @@
 - The queue of tasks can be put in order and tells when it is done, Organize tells the files it left and why, and games the titles database does not list get their updates, publisher and IGDB details
 ### 1.54.0
 - A queue of tasks, tabs in Organize, Compress and Statistics, faster pages, tasks that follow the files Organize moved, a fan of the tasks next to Synchronize on phones, and a measure of the server that saves its setting</Changes>
-  <Date>2026-12-23</Date>
+  <Date>2026-12-24</Date>
   <MinVer>6.9.0</MinVer>
   <ExtraParams/>
   <PostArgs/>

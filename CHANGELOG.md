@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.59
 
 ### Improvements
 
-- Installed with Homebrew or winget, the app leaves its updates to them, Update shows the command, and its data is kept out of the folder they replace
+- Ready to be installed with Homebrew and winget: the app leaves its updates to them, Update shows the command, and its data is kept out of the folder they replace
 
 ### Fixes
 
