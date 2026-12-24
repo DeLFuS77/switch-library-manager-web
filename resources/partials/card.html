@@ -31,6 +31,7 @@
 							<span class="me-auto">
 							{{- if .Version}}{{t "Version"}} {{.Version}}{{else if .LocalUpdate}}v{{.LocalUpdate}}{{end}}
 							{{- if not .ReleaseDate.IsZero}}{{if or .Version .LocalUpdate}} &middot; {{end}}{{.ReleaseDate.Year}}{{end}}
+							{{- if and .Size (not .NoFile)}}{{if or .Version .LocalUpdate (not .ReleaseDate.IsZero)}} &middot; {{end}}<span class="text-nowrap" title="{{t "Size"}}">{{formatSize .Size}}</span>{{end}}
 							</span>
 							{{- template "regionFlags" .}}
 						</div>
