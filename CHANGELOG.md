@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+### New
+
+- The files of a game can be renamed from its page, without moving them, or deleted from it: the game, its updates, its DLC or all of it. Thanks to @gosseux for the idea (#266)
+- The inbox can be the top of the drive the library is on: only its loose files count, never the other folders. Thanks to @gosseux for the idea (#266)
+- The games of the inbox can go to a folder of their own in the library. Thanks to @gosseux for the idea (#266)
+- An issue can be ignored: it stops counting until its file changes, and the list of the ignored ones brings it back. Thanks to @gosseux for the idea (#266)
+- Close SLMW in the menu of the gear, when it runs on Windows, macOS or Linux without Docker. Thanks to @gosseux for the idea (#266)
+
+### Improvements
+
+- The cards of the Library show the size of each game. Thanks to @gosseux for the idea (#266)
+- The covers and screenshots kept take much less space, at the same size on screen. Thanks to @gosseux for the idea (#266)
+- A folder just chosen is watched at once
+
 ### Fixes
 
 - The buttons for capitals of the name of a game also change a word written wholly in capitals (GOLDORAK), and leave short initials such as HD. Thanks to @gosseux for the report (#266)
