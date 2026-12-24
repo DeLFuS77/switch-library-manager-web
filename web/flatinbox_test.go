@@ -14,6 +14,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
+	"github.com/fsnotify/fsnotify"
 )
 
 // driveWeb is a drive with the library in one of its folders and the inbox at its top, where a new
@@ -211,6 +212,35 @@ func TestWatchTheTopOfTheDrive(t *testing.T) {
 	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.InboxFolder = "" })
 	if appSettings := settings.ReadSettings(web.dataFolder); w.fingerprint() != folderFingerprint(scanFolders(appSettings)) || w.foreign(filepath.Join(drive, "new.log")) {
 		t.Fatal("no inbox")
+	}
+}
+
+// The folders chosen are watched as they are saved, and not after the next check of all of them.
+func TestNewFoldersAreWatchedAtOnce(t *testing.T) {
+	web, drive, library := driveWeb(t)
+	web.foldersChosen = make(chan struct{}, 1)
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.InboxFolder, s.WatchFolders = "", true })
+	notify, err := fsnotify.NewWatcher()
+	if err != nil {
+		t.Skip(err)
+	}
+	t.Cleanup(func() { notify.Close() })
+	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, watched: map[string]struct{}{}}
+	w.fingerprint()
+	w.updateWatches()
+	if watched := notify.WatchList(); !slices.Contains(watched, library) || slices.Contains(watched, drive) {
+		t.Fatalf("the library alone: %v", watched)
+	}
+	go w.run()
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.InboxFolder = drive })
+	web.watchFoldersAgain()
+	for deadline := time.Now().Add(10 * time.Second); !slices.Contains(notify.WatchList(), drive); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("the inbox is not watched: %v", notify.WatchList())
+		}
+	}
+	if slices.Contains(notify.WatchList(), filepath.Join(drive, "Other")) {
+		t.Fatal("the other folders of the drive are not watched")
 	}
 }
 

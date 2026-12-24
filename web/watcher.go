@@ -115,6 +115,16 @@ func (web *Web) noteAppScan(trigger string) {
 	}
 }
 
+// watchFoldersAgain tells the watcher that the folders of the settings changed: a file left in a new
+// one is seen at once, and not after the next check of all of them.
+func (web *Web) watchFoldersAgain() {
+	select {
+	case web.foldersChosen <- struct{}{}:
+	default:
+		// told already, or nobody watches
+	}
+}
+
 // StartFolderWatcher watches the library folders and rescans the library when files are
 // added, removed or replaced. Local folders report changes right away; every folder is
 // also checked every few minutes, which covers network shares.
@@ -199,6 +209,9 @@ func (w *folderWatcher) run() {
 				continue
 			}
 			w.web.sugarLogger.Debugf("Folder watcher error: %v", err)
+		case <-w.web.foldersChosen:
+			w.lastCheck = w.fingerprint()
+			w.updateWatches()
 		case <-quiet.C:
 			w.checkStable()
 		case <-ticker.C:

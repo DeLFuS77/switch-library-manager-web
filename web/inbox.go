@@ -516,6 +516,7 @@ func (web *Web) handleInbox() {
 			return
 		}
 		web.invalidateDerived()
+		web.watchFoldersAgain()
 		web.Rescan(tasklog.TRIGGER_SETTINGS)
 		writeJSON(w, http.StatusOK, map[string]any{"folder": folder, "target": target})
 	}).Methods("POST")

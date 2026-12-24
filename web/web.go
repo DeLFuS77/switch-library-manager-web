@@ -246,6 +246,8 @@ type Web struct {
 	scansDone atomic.Uint64
 	// the last scan the app asked for after changing the files itself (see noteAppScan)
 	appScan atomic.Pointer[appScanRequest]
+	// the folders of the settings changed (see watchFoldersAgain)
+	foldersChosen chan struct{}
 	// when the scan running or last run started, and a rescan asked while it ran (the files
 	// changed meanwhile, e.g. a compression ended), done once it ends
 	scanStarted   atomic.Int64
@@ -967,7 +969,8 @@ func strToTime(layout, value string) (time.Time, error) {
 }
 
 func CreateWeb(router *mux.Router, embedFS embed.FS, appSettings *settings.AppSettings, dataFolder string, sugarLogger *zap.SugaredLogger) *Web {
-	return &Web{router: router, embedFS: embedFS, appSettings: appSettings, dataFolder: dataFolder, sugarLogger: sugarLogger}
+	return &Web{router: router, embedFS: embedFS, appSettings: appSettings, dataFolder: dataFolder, sugarLogger: sugarLogger,
+		foldersChosen: make(chan struct{}, 1)}
 }
 
 func (web *Web) Start() {
