@@ -25,6 +25,27 @@ func TestMeasureLowDisks(t *testing.T) {
 	}
 }
 
+// Two folders of a disk are one disk even when something is written between both measures, and two
+// disks of the same size are not.
+func TestSameDisk(t *testing.T) {
+	const gb = uint64(1) << 30
+	library := measuredDisk{volume: "x:", free: 20 * gb, total: 1000 * gb}
+	for _, c := range []struct {
+		other measuredDisk
+		same  bool
+	}{
+		{measuredDisk{"x:", 20*gb - 16384, 1000 * gb}, true},
+		{measuredDisk{"pool", 20 * gb, 1000 * gb}, true},
+		{measuredDisk{"x:", 300 * gb, 1000 * gb}, false},
+		{measuredDisk{"y:", 20*gb - 16384, 1000 * gb}, false},
+		{measuredDisk{"x:", 20 * gb, 500 * gb}, false},
+	} {
+		if library.same(c.other) != c.same || c.other.same(library) != c.same {
+			t.Errorf("%+v: same %v", c.other, !c.same)
+		}
+	}
+}
+
 // A big disk with a small share free still has room: 89 GB free on 1 TB was told short of
 // space. A small disk is, below 10%; and any disk is with little left.
 func TestShortOfSpaceOnBigDisks(t *testing.T) {
