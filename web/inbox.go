@@ -505,7 +505,8 @@ func (web *Web) handleInbox() {
 				writeGlobalError(w, http.StatusBadRequest, lang, message)
 				return
 			}
-			if db.SameFolder(target, current.Folder) {
+			// by their names alone: inboxTarget looks at the disk each time it is used
+			if db.SameFolderName(target, current.Folder) {
 				target = ""
 			}
 		}
