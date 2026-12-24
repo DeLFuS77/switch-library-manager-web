@@ -198,7 +198,9 @@ function initCollections() {
 
 // nameInCase writes a name in capitals, in small letters, with each word in capitals or only the
 // first one. Roman numerals stay (Final Quest VII), and so do the words with capitals of their own
-// (NieR, HD) unless the whole name is in capitals, which tells nothing of them.
+// (NieR) and the short ones in capitals or with numbers (HD, 2K25), taken as initials, unless the
+// whole name is in capitals, which tells nothing of them. A longer word in capitals is written as
+// the rest (10 Second Run RETURNS).
 function nameInCase(name, style, lang) {
 	const upper = text => text.toLocaleUpperCase(lang);
 	const lower = text => text.toLocaleLowerCase(lang);
@@ -218,7 +220,8 @@ function nameInCase(name, style, lang) {
 		}
 		const letters = Array.from(word);
 		const own = !shouting && letters.slice(1).some(letter => letter !== lower(letter));
-		if (own) {
+		const long = word === upper(word) && !/\p{N}/u.test(word) && letters.filter(letter => /\p{L}/u.test(letter)).length > 3;
+		if (own && !long) {
 			return word;
 		}
 		const rest = lower(letters.slice(1).join(''));
