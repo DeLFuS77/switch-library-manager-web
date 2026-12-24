@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- Organize, with renaming off, no longer says that a file with several DLC of a game has another file with its name. Thanks to @gosseux for the report (#266)
+
 ## 2.0.58
 
 ### New
