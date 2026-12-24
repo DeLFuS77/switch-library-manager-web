@@ -58,11 +58,15 @@ func (web *Web) titleNamesDiffer(id string) bool {
 	}
 	switchDB, localDB := web.state.get()
 	settingsObj := settings.ReadSettings(web.dataFolder)
-	options, err := web.organizeOptions(settingsObj, settingsObj.InboxFolder, settingsObj.InboxTarget)
+	inbox := namedInbox(settingsObj)
+	options, err := web.organizeOptions(settingsObj, inbox, settingsObj.InboxTarget)
 	if err != nil {
 		return false
 	}
-	folders := scanFolders(settingsObj)
+	folders := configuredFolders(settingsObj)
+	if inbox.Folder != "" && !inbox.Flat {
+		folders = append(folders, inbox.Folder)
+	}
 	index := web.derived("titleIndex", func() any { return process.NewTitleIndex(folders, localDB, options) }).(*process.TitleIndex)
 	return process.TitleNames(key, index, folders, localDB, switchDB, options).Changes()
 }
@@ -119,7 +123,7 @@ func (web *Web) renameTitle(id string, folder bool, dryRun bool) (rename process
 	}
 	switchDB, localDB := web.state.get()
 	settingsObj := settings.ReadSettings(web.dataFolder)
-	options, err := web.organizeOptions(settingsObj, inboxFolder(settingsObj), inboxTarget(settingsObj))
+	options, err := web.organizeOptions(settingsObj, inboxOf(settingsObj), inboxTarget(settingsObj))
 	if err != nil {
 		return rename, err
 	}
@@ -287,7 +291,7 @@ func (web *Web) removeTitle(id string, kinds []string, shown int, forGood bool) 
 				paths = append(paths, op.From)
 			}
 		}
-		process.DeleteEmptied(paths, append(scanFolders(settingsObj), settingsObj.InboxFolder, settingsObj.InboxTarget))
+		process.DeleteEmptied(paths, append(scanFolders(settingsObj), settingsObj.InboxTarget))
 	})
 }
 

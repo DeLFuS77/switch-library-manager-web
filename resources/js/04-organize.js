@@ -295,8 +295,25 @@ function initInbox() {
 	}
 	const field = panel.querySelector('#inbox_folder');
 	const folderForm = panel.querySelector('[data-inbox-folder-form]');
+	// only its loose files, as at the top of a drive: always so with the library inside it
+	const flat = panel.querySelector('#inbox_flat');
+	const library = flat.dataset.library.split('\n').filter(Boolean);
+	const folderKey = path => path.trim().replace(/[\\/]+/g, '/').replace(/\/$/, '').toLowerCase();
+	let chosenFlat = flat.checked;
+	const lockFlat = () => {
+		const inbox = field.value.trim();
+		const around = inbox !== '' && library.some(folder => folderKey(folder).startsWith(`${folderKey(inbox)}/`));
+		if (around && !flat.disabled) {
+			chosenFlat = flat.checked;
+		}
+		flat.checked = around || (flat.disabled ? chosenFlat : flat.checked);
+		flat.disabled = around;
+	};
+	field.addEventListener('input', lockFlat);
+	lockFlat();
 	folderBrowser(panel.querySelector('#inboxBrowser'), panel.querySelector('[data-inbox-browse]'), () => field.value.trim(), path => {
 		field.value = path;
+		lockFlat();
 	});
 	// where in the library its games go; the browser opens there, or in the library
 	const target = panel.querySelector('#inbox_target');
@@ -313,7 +330,7 @@ function initInbox() {
 	});
 	const saveFolder = (folder, button) => {
 		setButtonBusy(button, true);
-		postForm('/organize/inbox/folder', { folder, target: target.value.trim() }).then(() => {
+		postForm('/organize/inbox/folder', { folder, target: target.value.trim(), flat: String(flat.checked && !flat.disabled) }).then(() => {
 			// drawn again with it: the scan it starts shows on the page
 			field.defaultValue = field.value;
 			target.defaultValue = target.value;

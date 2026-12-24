@@ -296,11 +296,11 @@ func (web *Web) organizeFiles(action string, paths []string, dryRun bool) ([]pro
 
 // organizeOptions are the options of Organize with what the settings and the checks tell of the
 // library; an error when the names of the language chosen are missing.
-func (web *Web) organizeOptions(settingsObj *settings.AppSettings, inbox string, target string) (settings.OrganizeOptions, error) {
+func (web *Web) organizeOptions(settingsObj *settings.AppSettings, inbox process.Inbox, target string) (settings.OrganizeOptions, error) {
 	options := settingsObj.OrganizeOptions
 	options.ExcludeFolders = settingsObj.ExcludeFolders
 	// the files of the inbox stay in it until they are chosen there
-	options.Inbox, options.InboxTarget = inbox, target
+	options.Inbox, options.InboxFlat, options.InboxTarget = inbox.Folder, inbox.Flat, target
 	// the files the last check found modified, for {MODIFIED} (#255)
 	if options.UsesModified() {
 		for path := range web.verifications().unsigned() {
@@ -325,7 +325,7 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 	}
 
 	settingsObj := settings.ReadSettings(web.dataFolder)
-	options, err := web.organizeOptions(settingsObj, inboxFolder(settingsObj), inboxTarget(settingsObj))
+	options, err := web.organizeOptions(settingsObj, inboxOf(settingsObj), inboxTarget(settingsObj))
 	if err != nil && action != ORGANIZE_ACTION_CLEANUP {
 		return nil, err
 	}

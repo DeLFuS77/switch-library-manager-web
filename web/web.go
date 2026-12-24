@@ -1533,7 +1533,12 @@ func (web *Web) buildLocalDB(switchDB *db.SwitchTitlesDB, ignoreCache bool) (*db
 		web.localDbManager.KeysChanged(settings.KeysFingerprint())
 	}
 
-	return web.localDbManager.CreateLocalSwitchFilesDB(switchDB, web.dataFolder, scanFolders(settingsObj), web, true, ignoreCache)
+	// a flat inbox is no folder of the library: only the games right in it are read
+	loose := ""
+	if inbox := inboxOf(settingsObj); inbox.Flat {
+		loose = inbox.Folder
+	}
+	return web.localDbManager.ScanLibrary(switchDB, web.dataFolder, scanFolders(settingsObj), loose, web, true, ignoreCache)
 }
 
 // loadLocalizedTitles loads the names and descriptions of the title languages. With

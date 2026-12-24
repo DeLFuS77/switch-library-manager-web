@@ -168,7 +168,7 @@ func TestInboxFolder(t *testing.T) {
 	web, library, inbox := inboxWeb(t)
 	inside := filepath.Join(library, "New")
 	os.MkdirAll(inside, 0o755)
-	for folder, ok := range map[string]bool{library: false, filepath.Dir(library): false, filepath.Join(inbox, "none"): false, "relative": false, inside: true, inbox: true, "": true} {
+	for folder, ok := range map[string]bool{library: false, filepath.Dir(library): true, filepath.Join(inbox, "none"): false, "relative": false, inside: true, inbox: true, "": true} {
 		if code := postForm(web, "/organize/inbox/folder", url.Values{"folder": {folder}}).Code; (code == http.StatusOK) != ok {
 			t.Errorf("%q as the inbox: %d", folder, code)
 		}

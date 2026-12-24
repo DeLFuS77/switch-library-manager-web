@@ -377,6 +377,11 @@
 							<button type="button" class="btn btn-outline-primary" data-inbox-browse aria-expanded="false" aria-controls="inboxBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
 						</div>
 						{{- template "folderBrowser" "inboxBrowser"}}
+						<div class="form-check mt-2">
+							<input class="form-check-input" type="checkbox" id="inbox_flat"{{if $inbox.Flat}} checked{{end}} data-library="{{join $inbox.Library "\n"}}" aria-describedby="inbox_flat_help">
+							<label class="form-check-label" for="inbox_flat">{{t "Only the files right in it, not its folders"}}</label>
+							<div class="form-text" id="inbox_flat_help">{{t "For the top of a drive: its folders are left alone. Always so when the library is inside the inbox."}}</div>
+						</div>
 						<label for="inbox_target" class="form-label fw-semibold mt-3">{{t "Where its games go"}}</label>
 						<div class="form-text" id="inbox_target_help">{{t "Inside the library, or empty for the top of it. A game that has its folder already goes to that one."}}</div>
 						<div class="input-group">

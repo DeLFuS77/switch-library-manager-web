@@ -66,7 +66,7 @@ type Operation struct {
 // It refuses changes that could lose data, like overwriting an existing file.
 type fileOperations struct {
 	// the inbox: a file of it goes to the library or stays as it is, never renamed in it
-	inbox  string
+	inbox  Inbox
 	dryRun bool
 	// a dry run told by the names alone, without looking at the disk (see TitleNames)
 	namesOnly      bool
@@ -266,7 +266,7 @@ func (f *fileOperations) move(from string, to string) error {
 		f.movedFrom[from] = to
 		return nil
 	}
-	if f.excluded != nil && f.excluded(filepath.Dir(to)) {
+	if f.excluded != nil && !f.namesOnly && f.excluded(filepath.Dir(to)) {
 		f.movedFrom[from] = from
 		f.skip(from, REASON_EXCLUDED_FOLDER)
 		return nil
@@ -401,7 +401,7 @@ func (f *fileOperations) renameInPlace(from string, to string, renamed string, k
 		f.movedFrom[from] = from
 		return
 	}
-	if f.inbox != "" && InsideFolder(from, f.inbox) {
+	if f.inbox.HasFile(from) {
 		f.movedFrom[from] = from
 		f.skip(from, kept)
 		return
@@ -632,7 +632,8 @@ func (f *fileOperations) takesFilesOut() bool {
 // out: by its name or the name of a folder on the way down to it (see settings.ExcludedFolder),
 // or by the file settings.SKIP_MARKER in one of them. Each folder is looked at once.
 func excludedFolders(roots []string, patterns []string) func(dir string) bool {
-	libraryFolder := libraryFolders(roots)
+	// looked at when a folder is asked for: not every run asks, and the disk may be asleep
+	libraryFolder := sync.OnceValue(func() func(string) bool { return libraryFolders(roots) })
 	var mutex sync.Mutex
 	known := map[string]bool{}
 	return func(dir string) bool {
@@ -644,7 +645,7 @@ func excludedFolders(roots []string, patterns []string) func(dir string) bool {
 		}
 		excluded := false
 		for current := dir; ; current = filepath.Dir(current) {
-			if libraryFolder(current) {
+			if libraryFolder()(current) {
 				break
 			}
 			if filepath.Dir(current) == current {
@@ -975,8 +976,10 @@ func organize(baseFolder string,
 			known = nil
 		}
 		if options.TakeInbox && options.Inbox != "" {
-			// the folders its files came in, below the inbox
-			o.ops.deleteEmptyFolders(options.Inbox, o.roots, nil)
+			// the folders its files came in, below the inbox; a flat one has none of its own
+			if !options.InboxFlat {
+				o.ops.deleteEmptyFolders(options.Inbox, o.roots, nil)
+			}
 		} else {
 			o.ops.deleteEmptyFolders(baseFolder, o.roots, known)
 		}
@@ -994,6 +997,7 @@ type libraryOrganizer struct {
 	localDB    *db.LocalSwitchFilesDB
 	titlesDB   *db.SwitchTitlesDB
 	options    settings.OrganizeOptions
+	inbox      Inbox
 	ops        *fileOperations
 	// the files of a game go to the folder it has already (see newLibraryOrganizer), the
 	// folders of the games by key
@@ -1013,16 +1017,17 @@ type libraryOrganizer struct {
 // yet of the rest of the library.
 func newOrganizer(baseFolder string, roots []string, only []string, localDB *db.LocalSwitchFilesDB, titlesDB *db.SwitchTitlesDB,
 	options settings.OrganizeOptions, dryRun bool) *libraryOrganizer {
-	if options.Inbox != "" {
-		// no game's own folder, also when it is one inside a folder of the library
+	if options.Inbox != "" && !options.InboxFlat {
+		// no game's own folder, also when it is one inside a folder of the library. A flat one is
+		// no folder of the library: everything else on its disk would be below it
 		roots = append(append([]string{}, roots...), options.Inbox)
 	}
 	if options.InboxTarget != "" {
 		// no game's own folder either, and kept when it is empty
 		roots = append(append([]string{}, roots...), options.InboxTarget)
 	}
-	o := &libraryOrganizer{baseFolder: baseFolder, roots: roots, localDB: localDB, titlesDB: titlesDB, options: options, ops: newFileOperations(dryRun)}
-	o.ops.inbox = options.Inbox
+	o := &libraryOrganizer{baseFolder: baseFolder, roots: roots, localDB: localDB, titlesDB: titlesDB, options: options, inbox: inboxOf(options), ops: newFileOperations(dryRun)}
+	o.ops.inbox = o.inbox
 	// a file moved into a folder the scan leaves out would leave the library
 	o.ops.excluded = excludedFolders(append([]string{baseFolder}, roots...), options.ExcludeFolders)
 	if only != nil {
@@ -1064,7 +1069,7 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 		if o.ops.aside == nil {
 			o.ops.aside = map[string]bool{}
 		}
-		for _, path := range InboxFiles(localDB, options.Inbox) {
+		for _, path := range o.inbox.Files(localDB) {
 			key := pathKey(path)
 			placed[key] = true
 			if only == nil || !options.TakeInbox {
@@ -1081,16 +1086,22 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 	if options.OrganizeMods && options.CreateFolderPerGame && only == nil {
 		o.mods = map[string][]string{}
 		for _, mod := range localDB.Mods {
-			if len(mod.TitleId) == 16 && (options.Inbox == "" || !InsideFolder(mod.Path, options.Inbox)) {
+			if len(mod.TitleId) == 16 && !o.inbox.HasFile(mod.Path) {
 				key := strings.ToLower(mod.TitleId[:13])
 				o.mods[key] = append(o.mods[key], mod.Path)
 			}
 		}
 	}
 	if !options.LeaveExtraFiles {
-		o.ops.extras = newGameExtras(append([]string{baseFolder}, roots...), localDB)
+		o.ops.extras = o.gameExtras()
 	}
 	return o
+}
+
+// gameExtras are the files that go with the games. The inbox is no game's own folder, a flat one
+// either: what lies at the top of a drive is not the notes of the only game there.
+func (o *libraryOrganizer) gameExtras() *gameExtras {
+	return newGameExtras(append([]string{o.baseFolder, o.options.Inbox}, o.roots...), o.localDB)
 }
 
 // InsideFolder tells whether a path is a folder or lies in it.
@@ -1103,37 +1114,6 @@ func InsideFolder(path string, folder string) bool {
 		folderKey += string(filepath.Separator)
 	}
 	return strings.HasPrefix(key, folderKey)
-}
-
-// InboxFiles are the games, updates and DLC of the library that lie in the inbox, each file once,
-// by path.
-func InboxFiles(localDB *db.LocalSwitchFilesDB, inbox string) []string {
-	if localDB == nil || inbox == "" {
-		return nil
-	}
-	found := map[string]bool{}
-	add := func(file db.ExtendedFileInfo) {
-		if path := filepath.Join(file.BaseFolder, file.FileName); InsideFolder(path, inbox) {
-			found[path] = true
-		}
-	}
-	for _, local := range localDB.TitlesMap {
-		if local.BaseExist {
-			add(local.File.ExtendedInfo)
-		}
-		for _, update := range local.Updates {
-			add(update.ExtendedInfo)
-		}
-		for _, dlc := range local.Dlc {
-			add(dlc.ExtendedInfo)
-		}
-	}
-	return sortedKeys(found)
-}
-
-// inInbox tells whether a path lies in the inbox.
-func (o *libraryOrganizer) inInbox(path string) bool {
-	return o.options.Inbox != "" && InsideFolder(path, o.options.Inbox)
 }
 
 // inTarget tells whether a path lies in the folder the games of the inbox go to.
@@ -1150,12 +1130,13 @@ func (o *libraryOrganizer) inboxHome() string {
 }
 
 // libraryFolderOf is the folder of the library a file is organized in: its own, the one the games
-// of the inbox go to for a file in it, or that one too for a file of the inbox.
-func (o *libraryOrganizer) libraryFolderOf(path string) string {
-	if o.inInbox(path) || o.inTarget(path) {
+// of the inbox go to for a file in it, or that one too for a file of the inbox. It takes the
+// folder of the file.
+func (o *libraryOrganizer) libraryFolderOf(folder string) string {
+	if o.inbox.HasFolder(folder) || o.inTarget(folder) {
 		return o.inboxHome()
 	}
-	return o.rootOf(path)
+	return o.rootOf(folder)
 }
 
 // homeOf is the folder the folder of a game is made in: the library folder, or the one the games
@@ -1173,10 +1154,10 @@ func (o *libraryOrganizer) homeOf(v *db.SwitchGameFiles) string {
 		files = append(files, v.Dlc[id].ExtendedInfo)
 	}
 	for _, file := range files {
-		if o.inInbox(file.BaseFolder) && !o.options.TakeInbox {
+		if o.inbox.HasFolder(file.BaseFolder) && !o.options.TakeInbox {
 			continue
 		}
-		if o.inInbox(file.BaseFolder) || o.inTarget(file.BaseFolder) {
+		if o.inbox.HasFolder(file.BaseFolder) || o.inTarget(file.BaseFolder) {
 			return o.inboxHome()
 		}
 		break
@@ -1227,7 +1208,7 @@ func (o *libraryOrganizer) rootOf(path string) string {
 // many GB). The folder of a game is so named the same in each of them. A file of the inbox is the
 // exception: it goes to the folder of its game, wherever that is.
 func (o *libraryOrganizer) onDiskOf(file db.ExtendedFileInfo, folder string) string {
-	if folder == "" || o.inInbox(file.BaseFolder) {
+	if folder == "" || o.inbox.HasFolder(file.BaseFolder) {
 		return folder
 	}
 	own, from := o.rootOf(file.BaseFolder), o.rootOf(folder)
@@ -1274,10 +1255,10 @@ func (o *libraryOrganizer) moveCollections() {
 		collection := collectionName(names, unnamed)
 		folder := filepath.Dir(path)
 		// with the folders kept, a collection in a folder of its own stays there
-		if options.CreateFolderPerGame && (o.inInbox(path) || !(o.keepFolders && !o.isRoot(folder))) {
+		if options.CreateFolderPerGame && (o.inbox.HasFile(path) || !(o.keepFolders && !o.isRoot(folder))) {
 			// in its own folder of the library
-			folder = filepath.Join(o.libraryFolderOf(path), avoidReserved(strings.TrimRight(collection, " .")))
-		} else if o.inInbox(path) {
+			folder = filepath.Join(o.libraryFolderOf(filepath.Dir(path)), avoidReserved(strings.TrimRight(collection, " .")))
+		} else if o.inbox.HasFile(path) {
 			folder = o.inboxHome()
 		}
 		fileName := filepath.Base(path)
@@ -1472,7 +1453,7 @@ func (o *libraryOrganizer) targetFolder(destinationPath string, file db.Extended
 	if subFolder != "" {
 		return resolveFolder(o.libraryFolderOf(file.BaseFolder), subFolder)
 	}
-	if o.inInbox(file.BaseFolder) {
+	if o.inbox.HasFolder(file.BaseFolder) {
 		return o.inboxHome()
 	}
 	return file.BaseFolder

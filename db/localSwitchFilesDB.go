@@ -266,8 +266,16 @@ type LeftoverFile struct {
 // ".<game>.nsz.tmp" and the like, and ".slm-measure-*.tmp"
 var leftoverName = regexp.MustCompile(`(?i)^\..+\.(nsp|nsz|xci|xcz)\.tmp$|^\.slm-measure-.*\.tmp$`)
 
+// CreateLocalSwitchFilesDB reads the games of the folders.
 func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(switchDB *SwitchTitlesDB, dataFolder string,
 	folders []string, progress ProgressUpdater, recursive bool, ignoreCache bool) (*LocalSwitchFilesDB, error) {
+	return ldb.ScanLibrary(switchDB, dataFolder, folders, "", progress, recursive, ignoreCache)
+}
+
+// ScanLibrary is CreateLocalSwitchFilesDB with the games right in one folder more, loose: one that
+// is not of the library, as the top of a drive. Nothing else in it is read, nor told of.
+func (ldb *LocalSwitchDBManager) ScanLibrary(switchDB *SwitchTitlesDB, dataFolder string,
+	folders []string, loose string, progress ProgressUpdater, recursive bool, ignoreCache bool) (*LocalSwitchFilesDB, error) {
 
 	titles := map[string]*SwitchGameFiles{}
 	skipped := map[ExtendedFileInfo]SkippedFile{}
@@ -336,6 +344,15 @@ func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(switchDB *SwitchTitles
 				return nil, fmt.Errorf("the library folder %s cannot be read: %w", folder, err)
 			}
 		}
+		if loose != "" {
+			games, leftovers, err := looseGames(loose)
+			if err != nil {
+				// as with its disk away: the library goes on without them
+				zap.S().Warnf("The games in %v cannot be read - %v", loose, err)
+			}
+			files = append(files, games...)
+			ldb.leftovers = append(ldb.leftovers, leftovers...)
+		}
 		// a folder below that cannot be read (its owner changed, a disk of the array failed)
 		// keeps the games the last scan found in it: what it holds now is not known, and taken
 		// for gone they would count as deleted
@@ -362,6 +379,44 @@ func (ldb *LocalSwitchDBManager) CreateLocalSwitchFilesDB(switchDB *SwitchTitles
 
 	return &LocalSwitchFilesDB{TitlesMap: titles, Skipped: skipped, NumFiles: len(files), Leftovers: ldb.leftovers, EmptyFolders: ldb.emptyFolders,
 		Mods: mods}, nil
+}
+
+// looseGames are the games right in a folder, and the temporary files of the app next to them: its
+// folders are never opened, and its other files (at the top of a drive, the ones of the system) are
+// nobody's business.
+func looseGames(folder string) ([]ExtendedFileInfo, []LeftoverFile, error) {
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return nil, nil, err
+	}
+	base := filepath.Clean(folder)
+	if !os.IsPathSeparator(base[len(base)-1]) {
+		base += string(os.PathSeparator)
+	}
+	games, leftovers := []ExtendedFileInfo{}, []LeftoverFile{}
+	for _, entry := range entries {
+		name := entry.Name()
+		leftover := leftoverName.MatchString(name)
+		if !leftover && !IsLooseGame(name) {
+			continue
+		}
+		// the size of a link is the one of its game
+		info, err := os.Stat(base + name)
+		if err != nil || info.IsDir() {
+			continue
+		}
+		if leftover {
+			leftovers = append(leftovers, LeftoverFile{Path: base + name, Size: info.Size(), ModTime: info.ModTime()})
+			continue
+		}
+		games = append(games, ExtendedFileInfo{FileName: name, BaseFolder: base, Size: info.Size()})
+	}
+	return games, leftovers, nil
+}
+
+// IsLooseGame tells by its name a file that counts in a folder read for its games alone.
+func IsLooseGame(name string) bool {
+	return IsGameFileType(filepath.Ext(name)) && !strings.HasPrefix(name, "._")
 }
 
 // distinctFolders leaves out a folder listed twice and, when the folders are scanned with their

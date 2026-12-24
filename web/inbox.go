@@ -5,7 +5,10 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
+	"sync"
+	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/diskfree"
@@ -66,6 +69,10 @@ type InboxPage struct {
 	Short, ShortLibrary string
 	// the folder is not there now: its disk is unplugged, or it was deleted
 	Missing bool
+	// only the files right in it count, and the folders of the library, which make it so when one is
+	// inside it
+	Flat    bool
+	Library []string
 	Files   []InboxFile
 	// the files that can be moved, and the ones not checked yet
 	Ready     int
@@ -95,6 +102,59 @@ func inboxFolder(s *settings.AppSettings) string {
 	return filepath.Clean(s.InboxFolder)
 }
 
+// inboxOf is the inbox as it counts now, without a folder when it cannot be read (see inboxFolder).
+func inboxOf(s *settings.AppSettings) process.Inbox {
+	folder := inboxFolder(s)
+	if folder == "" {
+		return process.Inbox{}
+	}
+	return process.Inbox{Folder: folder, Flat: flatInboxes.flat(folder, configuredFolders(s), s.InboxFlat)}
+}
+
+// namedInbox is inboxOf by the settings alone, without looking at the disk.
+func namedInbox(s *settings.AppSettings) process.Inbox {
+	if s.InboxFolder == "" {
+		return process.Inbox{}
+	}
+	folder := filepath.Clean(s.InboxFolder)
+	return process.Inbox{Folder: folder, Flat: inboxIsFlat(folder, configuredFolders(s), s.InboxFlat, db.FolderInsideName)}
+}
+
+// inboxIsFlat tells whether only the files right in the inbox are its own: when it was chosen so,
+// and always with a folder of the library inside it, as the top of the drive the library is on. All
+// that is in a folder of the library is the library's, so an inbox inside one is never flat.
+func inboxIsFlat(inbox string, folders []string, chosen bool, inside func(inner, outer string) bool) bool {
+	around := false
+	for _, folder := range folders {
+		if inside(inbox, folder) {
+			return false
+		}
+		around = around || inside(folder, inbox)
+	}
+	return chosen || around
+}
+
+// flatInboxes remembers inboxIsFlat for a while: it is asked for each file of a list, and looks at
+// each folder above the ones of the library.
+var flatInboxes flatInboxCache
+
+type flatInboxCache struct {
+	mutex sync.Mutex
+	key   string
+	known bool
+	at    time.Time
+}
+
+func (c *flatInboxCache) flat(inbox string, folders []string, chosen bool) bool {
+	key := strings.Join(append([]string{inbox, strconv.FormatBool(chosen)}, folders...), "\x00")
+	c.mutex.Lock()
+	defer c.mutex.Unlock()
+	if c.key != key || time.Since(c.at) > time.Minute {
+		c.key, c.known, c.at = key, inboxIsFlat(inbox, folders, chosen, db.FolderInside), time.Now()
+	}
+	return c.known
+}
+
 // inboxTarget is the folder of the library the games of the inbox go to, "" for the library folder
 // itself. One that is no longer in a folder of the library (the library was moved) counts for
 // nothing.
@@ -103,7 +163,7 @@ func inboxTarget(s *settings.AppSettings) string {
 		return ""
 	}
 	target := filepath.Clean(s.InboxTarget)
-	if inboxTargetError(target, s.InboxFolder, s, "") != "" || db.SameFolder(target, s.Folder) {
+	if inboxTargetError(target, inboxOf(s), s, "") != "" || db.SameFolder(target, s.Folder) {
 		return ""
 	}
 	return target
@@ -111,22 +171,23 @@ func inboxTarget(s *settings.AppSettings) string {
 
 // inboxTargetError tells why the games of the inbox cannot go to a folder, translated; "" when
 // they can. It need not be there yet: it is made for the first game.
-func inboxTargetError(target string, inbox string, s *settings.AppSettings, lang string) string {
+func inboxTargetError(target string, inbox process.Inbox, s *settings.AppSettings, lang string) string {
 	inside := false
-	for _, folder := range append([]string{s.Folder}, s.ScanFolders...) {
-		inside = inside || (folder != "" && process.InsideFolder(target, folder))
+	for _, folder := range configuredFolders(s) {
+		inside = inside || process.InsideFolder(target, folder)
 	}
 	if !inside {
 		return i18n.Translatef(lang, "%v is not in the library: choose a folder inside it.", target)
 	}
-	if inbox != "" && process.InsideFolder(target, filepath.Clean(inbox)) {
+	if inbox.HasFolder(target) {
 		return i18n.Translatef(lang, "%v is in the inbox: choose another folder of the library.", target)
 	}
 	return ""
 }
 
 // inboxError tells why a folder cannot be the inbox of the library folders, translated; "" when
-// it can. It may be inside one of them, never one of them nor around one.
+// it can. It may be inside one of them, or around one, and only its loose files count then (see
+// inboxIsFlat); never one of them.
 func inboxError(inbox string, folders []string, lang string) string {
 	if !filepath.IsAbs(inbox) {
 		return i18n.Translate(lang, "Write the whole path of the folder.")
@@ -140,9 +201,6 @@ func inboxError(inbox string, folders []string, lang string) string {
 		}
 		if db.SameFolder(inbox, folder) {
 			return i18n.Translatef(lang, "%v is a folder of the library: the inbox has to be another one.", inbox)
-		}
-		if db.FolderInside(folder, inbox) {
-			return i18n.Translatef(lang, "%v is inside the inbox: choose a folder with only the new games.", folder)
 		}
 	}
 	return ""
@@ -172,12 +230,12 @@ func (web *Web) inboxPlan(paths []string) (map[string]string, map[string]string,
 
 // inboxGames are the keys of the games each file of the inbox holds something of, and what it
 // holds, by clean path.
-func inboxGames(localDB *db.LocalSwitchFilesDB, inbox string) (map[string][]string, map[string]map[string]bool) {
+func inboxGames(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) (map[string][]string, map[string]map[string]bool) {
 	games, kinds := map[string][]string{}, map[string]map[string]bool{}
 	for key, local := range localDB.TitlesMap {
 		add := func(file db.SwitchFileInfo, kind string) {
 			path := checkPath(file.ExtendedInfo)
-			if !process.InsideFolder(path, inbox) {
+			if !inbox.HasFile(path) {
 				return
 			}
 			if kinds[path] == nil {
@@ -225,9 +283,11 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	if target := inboxTarget(appSettings); target != "" {
 		page.Target, page.ShortLibrary = target, shortPath(target)
 	}
-	inbox := inboxFolder(appSettings)
-	if inbox == "" {
-		page.Missing = page.Folder != ""
+	inbox := inboxOf(appSettings)
+	page.Flat = inbox.Flat
+	page.Library = configuredFolders(appSettings)
+	if inbox.Folder == "" {
+		page.Missing, page.Flat = page.Folder != "", appSettings.InboxFlat
 		return page
 	}
 	_, localDB := web.state.get()
@@ -237,7 +297,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	store := web.verifications()
 	looks := web.netGameLooks(lang)
 	targets, stays := map[string]string{}, map[string]string{}
-	if paths := process.InboxFiles(localDB, inbox); len(paths) > 0 {
+	if paths := inbox.Files(localDB); len(paths) > 0 {
 		var err error
 		if targets, stays, err = web.inboxPlan(paths); err != nil {
 			page.Problem = i18n.Translate(lang, err.Error())
@@ -245,7 +305,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	}
 	row := func(path string, size int64) InboxFile {
 		file := InboxFile{Path: path, Name: filepath.Base(path), Size: size, Check: inboxCheck(path, store)}
-		if folder := displayPath(inbox, filepath.Dir(path)); folder != "." {
+		if folder := displayPath(inbox.Folder, filepath.Dir(path)); folder != "." {
 			file.Folder = folder
 		}
 		return file
@@ -314,7 +374,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	prefixes := web.issueGamePrefixes()
 	for skipped, why := range localDB.Skipped {
 		path := checkPath(skipped)
-		if !process.InsideFolder(path, inbox) || games[path] != nil || why.ReasonCode == db.REASON_UNSUPPORTED_TYPE {
+		if !inbox.HasFile(path) || games[path] != nil || why.ReasonCode == db.REASON_UNSUPPORTED_TYPE {
 			continue
 		}
 		file := row(path, skipped.Size)
@@ -363,8 +423,8 @@ func (web *Web) inboxPage(lang string) InboxPage {
 // the request that is not one of them, nor a damaged file.
 func (web *Web) chosenInboxFiles(paths []string) []string {
 	_, localDB := web.state.get()
-	inbox := inboxFolder(settings.ReadSettings(web.dataFolder))
-	if localDB == nil || inbox == "" {
+	inbox := inboxOf(settings.ReadSettings(web.dataFolder))
+	if localDB == nil || inbox.Folder == "" {
 		return nil
 	}
 	wanted := map[string]bool{}
@@ -373,7 +433,7 @@ func (web *Web) chosenInboxFiles(paths []string) []string {
 	}
 	store := web.verifications()
 	chosen := []string{}
-	for _, path := range process.InboxFiles(localDB, inbox) {
+	for _, path := range inbox.Files(localDB) {
 		if wanted[process.PathKey(path)] && inboxCheck(path, store) != INBOX_DAMAGED {
 			chosen = append(chosen, path)
 		}
@@ -421,10 +481,18 @@ func (web *Web) handleInbox() {
 		folder := strings.TrimSpace(r.PostFormValue("folder"))
 		current := settings.ReadSettings(web.dataFolder)
 		target := strings.TrimSpace(r.PostFormValue("target"))
+		flat := r.PostFormValue("flat") == "true"
+		inbox := process.Inbox{}
 		if folder != "" {
 			folder = filepath.Clean(folder)
-			if message := inboxError(folder, append([]string{current.Folder}, current.ScanFolders...), lang); message != "" {
+			library := configuredFolders(current)
+			if message := inboxError(folder, library, lang); message != "" {
 				writeGlobalError(w, http.StatusBadRequest, lang, message)
+				return
+			}
+			inbox = process.Inbox{Folder: folder, Flat: inboxIsFlat(folder, library, flat, db.FolderInside)}
+			if flat && !inbox.Flat {
+				writeGlobalError(w, http.StatusBadRequest, lang, "The inbox is inside the library, where its folders count too: untick the box, or choose a folder outside it.")
 				return
 			}
 		}
@@ -433,7 +501,7 @@ func (web *Web) handleInbox() {
 				target = filepath.Join(current.Folder, target)
 			}
 			target = filepath.Clean(target)
-			if message := inboxTargetError(target, folder, current, lang); message != "" {
+			if message := inboxTargetError(target, inbox, current, lang); message != "" {
 				writeGlobalError(w, http.StatusBadRequest, lang, message)
 				return
 			}
@@ -442,7 +510,7 @@ func (web *Web) handleInbox() {
 			}
 		}
 		if _, err := settings.TryUpdateSettings(web.dataFolder, func(s *settings.AppSettings) {
-			s.InboxFolder, s.InboxTarget = folder, target
+			s.InboxFolder, s.InboxTarget, s.InboxFlat = folder, target, flat && folder != ""
 		}); err != nil {
 			writeGlobalError(w, http.StatusInternalServerError, lang, i18n.Translatef(lang, "The settings could not be saved: %v", err))
 			return

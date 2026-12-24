@@ -105,6 +105,35 @@ func (t *dirTree) refresh(roots []string, exclude []string) (uint64, []string) {
 	return sum ^ (xor * 0x9e3779b97f4a7c15) ^ count, dirs
 }
 
+// looseFingerprint is the fingerprint of the games right in a folder, 0 without any. Nothing else
+// in it counts: at the top of a drive the system writes its own files all the time.
+func looseFingerprint(folder string) uint64 {
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return 0
+	}
+	var sum, xor uint64
+	for _, entry := range entries {
+		if entry.IsDir() || !db.IsLooseGame(entry.Name()) {
+			continue
+		}
+		if info, err := entry.Info(); err == nil {
+			value := fileFingerprint(info)
+			sum += value
+			xor ^= value
+		}
+	}
+	if sum == 0 && xor == 0 {
+		return 0
+	}
+	return mix(hashString(filepath.Clean(folder)) ^ sum ^ (xor * 0x9e3779b97f4a7c15))
+}
+
+// fileFingerprint changes when a file is renamed or rewritten.
+func fileFingerprint(info os.FileInfo) uint64 {
+	return mix(hashString(info.Name() + "\x00" + strconv.FormatInt(info.Size(), 10) + "\x00" + strconv.FormatInt(info.ModTime().UnixNano(), 10)))
+}
+
 // readDir lists a folder: its sub-folders and a fingerprint of its files.
 func readDir(dir string, modTime int64, now time.Time) *dirInfo {
 	result := &dirInfo{modTime: modTime}
@@ -136,7 +165,7 @@ func readDir(dir string, modTime int64, now time.Time) *dirInfo {
 		if now.Sub(info.ModTime()) < hotFolderPeriod {
 			result.hotUntil = now.Add(hotFolderPeriod)
 		}
-		value := mix(hashString(entry.Name() + "\x00" + strconv.FormatInt(info.Size(), 10) + "\x00" + strconv.FormatInt(info.ModTime().UnixNano(), 10)))
+		value := fileFingerprint(info)
 		sum += value
 		xor ^= value
 		files++

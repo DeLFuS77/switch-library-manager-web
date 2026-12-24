@@ -53,7 +53,7 @@ func (web *Web) lowDisks() []LowDisk {
 		return web.disks.low
 	}
 	web.disks.checked = time.Now()
-	web.disks.low = measureLowDisks(scanFolders(settings.ReadSettings(web.dataFolder)), lowDiskPercent, lowDiskCeiling)
+	web.disks.low = measureLowDisks(foldersWithInbox(settings.ReadSettings(web.dataFolder)), lowDiskPercent, lowDiskCeiling)
 	return web.disks.low
 }
 
@@ -62,7 +62,7 @@ func (web *Web) lowDisks() []LowDisk {
 func (web *Web) librarySpace() (int64, int64) {
 	var free, total int64
 	seen := map[[2]uint64]bool{}
-	for _, folder := range scanFolders(settings.ReadSettings(web.dataFolder)) {
+	for _, folder := range foldersWithInbox(settings.ReadSettings(web.dataFolder)) {
 		available, size, err := diskfree.Space(folder)
 		if err != nil || size == 0 || seen[[2]uint64{available, size}] {
 			continue
@@ -110,7 +110,7 @@ func (web *Web) checkDiskSpace() {
 	// the volumes reported stay so until they are above the higher margin
 	stillLow := map[string]bool{}
 	if len(low) > 0 || web.disks.anyReported() {
-		for _, disk := range measureLowDisks(scanFolders(settings.ReadSettings(web.dataFolder)), lowDiskRecoveredPercent, lowDiskRecoveredCeiling) {
+		for _, disk := range measureLowDisks(foldersWithInbox(settings.ReadSettings(web.dataFolder)), lowDiskRecoveredPercent, lowDiskRecoveredCeiling) {
 			stillLow[disk.Folder] = true
 		}
 	}

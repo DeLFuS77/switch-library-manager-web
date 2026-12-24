@@ -113,12 +113,12 @@ func renameTitle(key string, index *TitleIndex, roots []string, localDB *db.Loca
 	o.inPlace, o.ops.namesOnly, o.collections = true, namesOnly, index.collections
 	for _, path := range paths {
 		// a file of the inbox gets its name as it leaves it
-		if o.inInbox(path) {
+		if o.inbox.HasFile(path) {
 			delete(o.ops.only, pathKey(path))
 		}
 	}
 	if !options.LeaveExtraFiles && !namesOnly {
-		o.ops.extras = newGameExtras(append([]string{base}, o.roots...), localDB)
+		o.ops.extras = o.gameExtras()
 	}
 	var title *db.SwitchTitle
 	if titlesDB != nil {
@@ -180,7 +180,7 @@ func (o *libraryOrganizer) renamedFolder(key string, index *TitleIndex, template
 		return "", ""
 	}
 	folder := index.folders[key]
-	if folder == "" || o.inInbox(folder) {
+	if folder == "" || o.inbox.HasFolder(folder) {
 		return "", ""
 	}
 	inLibrary := false
@@ -194,7 +194,7 @@ func (o *libraryOrganizer) renamedFolder(key string, index *TitleIndex, template
 		return "", ""
 	}
 	renamed := filepath.Join(filepath.Dir(folder), getFolderName(o.options, templateData))
-	if renamed == folder || filepath.Dir(renamed) != filepath.Dir(folder) || (o.ops.excluded != nil && o.ops.excluded(renamed)) {
+	if renamed == folder || filepath.Dir(renamed) != filepath.Dir(folder) || (!o.ops.namesOnly && o.ops.excluded(renamed)) {
 		return "", ""
 	}
 	return folder, renamed
