@@ -1805,6 +1805,7 @@ func init() {
 		"Started by you":          "직접 시작함",
 		"Statistics":              "통계",
 		"Status":                  "상태",
+		"It was installed with %v. Update it with this command, and start it again:":                                                                                            "%v(으)로 설치되었습니다. 이 명령으로 업데이트한 뒤 다시 시작하세요:",
 		"Stop the app, unpack the new version over its folder (switch-library-manager-web) and start it again: the program is replaced, and the settings and the library stay.": "앱을 종료한 뒤 새 버전을 기존 switch-library-manager-web 폴더에 압축 해제하여 덮어쓰고 다시 실행하세요. 프로그램만 바뀌며 설정과 라이브러리는 그대로 유지됩니다.",
 		"Strategy":                               "전략",
 		"Study":                                  "학습",

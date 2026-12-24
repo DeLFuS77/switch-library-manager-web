@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
+	"github.com/dtrunk90/switch-library-manager-web/internal/packaged"
 	"github.com/dtrunk90/switch-library-manager-web/internal/selfupdate"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 )
@@ -118,13 +119,16 @@ func (f releaseFiles) signed() bool {
 }
 
 // selfUpdatable tells whether this app can update itself: a program of a release, not in a
-// container nor the demo, in a folder it can write.
+// container nor the demo, nor installed by a package manager, in a folder it can write.
 func selfUpdatable() bool {
 	if runningInContainer() || isDemoMode() || systemArchive(runtime.GOOS, runtime.GOARCH) == "" {
 		return false
 	}
 	program, err := os.Executable()
 	if err != nil {
+		return false
+	}
+	if _, ok := packaged.By(program); ok {
 		return false
 	}
 	probe, err := os.CreateTemp(filepath.Dir(program), ".update-*")

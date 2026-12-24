@@ -1368,6 +1368,7 @@ func init() {
 		"check this folder":                                      "controlla questa cartella",
 		"The folders were read from this container. If a folder is marked, see it with: docker inspect switch-library-manager-web. Use the name of your container if it is another one.": "Le cartelle sono state lette da questo container. Se una è segnalata, controllala con: docker inspect switch-library-manager-web. Usa il nome del tuo container se è diverso.",
 		"Windows, macOS and Linux": "Windows, macOS e Linux",
+		"It was installed with %v. Update it with this command, and start it again:":                                                                                            "È stata installata con %v. Aggiornala con questo comando e riavviala:",
 		"Stop the app, unpack the new version over its folder (switch-library-manager-web) and start it again: the program is replaced, and the settings and the library stay.": "Chiudi l'app, estrai la nuova versione sopra la sua cartella (switch-library-manager-web) e riavviala: il programma viene sostituito, le impostazioni e la libreria restano.",
 		"Download the latest version": "Scarica l'ultima versione",
 		"How to update":               "Come aggiornare",

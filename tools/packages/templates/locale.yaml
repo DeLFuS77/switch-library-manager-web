@@ -1,0 +1,27 @@
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
+
+PackageIdentifier: DeLFuS77.SwitchLibraryManagerWeb
+PackageVersion: {{.Version}}
+PackageLocale: en-US
+Publisher: DeLFuS77
+PublisherUrl: https://github.com/DeLFuS77
+PublisherSupportUrl: https://github.com/DeLFuS77/switch-library-manager-web/issues
+PackageName: Switch Library Manager Web
+PackageUrl: https://github.com/DeLFuS77/switch-library-manager-web
+License: AGPL-3.0
+LicenseUrl: https://github.com/DeLFuS77/switch-library-manager-web/blob/{{.Version}}/LICENSE
+ShortDescription: Organize, verify and compress your library of Nintendo Switch game dumps from the browser.
+Description: |-
+  Switch Library Manager Web shows the game dumps of your own console in the browser: what is missing, which files are damaged, and how to keep the folders tidy and save space.
+  Run switch-library-manager-web and it opens in the browser. Settings and data are kept in the AppData folder of the user.
+Moniker: slmw
+Tags:
+- library-manager
+- nintendo-switch
+- self-hosted
+ReleaseNotesUrl: https://github.com/DeLFuS77/switch-library-manager-web/releases/tag/{{.Version}}
+Documentations:
+- DocumentLabel: Wiki
+  DocumentUrl: https://github.com/DeLFuS77/switch-library-manager-web/wiki
+ManifestType: defaultLocale
+ManifestVersion: 1.28.0

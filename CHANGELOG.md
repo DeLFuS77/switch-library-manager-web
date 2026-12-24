@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Improvements
+
+- Installed with Homebrew or winget, the app leaves its updates to them, Update shows the command, and its data is kept out of the folder they replace
+
 ### Fixes
 
 - Organize, with renaming off, no longer says that a file with several DLC of a game has another file with its name. Thanks to @gosseux for the report (#266)

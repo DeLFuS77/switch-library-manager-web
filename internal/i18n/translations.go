@@ -1366,6 +1366,7 @@ var Translations = map[string]map[string]string{
 		"check this folder":                                      "revisa esta carpeta",
 		"The folders were read from this container. If a folder is marked, see it with: docker inspect switch-library-manager-web. Use the name of your container if it is another one.": "Las carpetas se han leído de este contenedor. Si alguna está marcada, compruébala con: docker inspect switch-library-manager-web. Usa el nombre de tu contenedor si es otro.",
 		"Windows, macOS and Linux": "Windows, macOS y Linux",
+		"It was installed with %v. Update it with this command, and start it again:":                                                                                            "Se instaló con %v. Actualízala con este comando y vuelve a abrirla:",
 		"Stop the app, unpack the new version over its folder (switch-library-manager-web) and start it again: the program is replaced, and the settings and the library stay.": "Detén la app, descomprime la versión nueva encima de su carpeta (switch-library-manager-web) y vuelve a abrirla: se sustituye el programa y se conservan los ajustes y la biblioteca.",
 		"Download the latest version": "Descargar la última versión",
 		"How to update":               "Cómo actualizar",
