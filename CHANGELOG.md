@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- The buttons for capitals of the name of a game also change a word written wholly in capitals (GOLDORAK), and leave short initials such as HD. Thanks to @gosseux for the report (#266)
+
 ## 2.0.59
 
 ### Improvements
