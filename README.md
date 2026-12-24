@@ -246,6 +246,13 @@ unpack it and run the program; nothing has to be installed. There are files for 
 Intel chips), Linux and the Raspberry Pi (64 and 32 bit). The programs are not signed, so the first time Windows or macOS
 asks before opening them: see [the steps for each system](https://github.com/DeLFuS77/switch-library-manager-web/wiki/Installation#windows-macos-and-linux).
 
+On macOS and Linux it can be installed with [Homebrew](https://brew.sh) too, which updates it with `brew upgrade`:
+
+```sh
+brew install DeLFuS77/tap/switch-library-manager-web
+brew services start switch-library-manager-web
+```
+
 The program keeps its settings and data next to itself, or in the folder set in `SLM_DATA_DIR`. To update, unpack the
 new version over the folder of the one you have (`switch-library-manager-web`): the program is replaced and the data stays.
 The setup code of the first administrator is in the window of the program, where it says `SETUP CODE`.
