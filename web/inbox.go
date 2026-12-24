@@ -60,7 +60,9 @@ type InboxFile struct {
 // InboxPage is what the tab Inbox shows.
 type InboxPage struct {
 	Folder string
-	// the end of the paths of the inbox and the library, as long ones do not fit
+	// the folder of the library its games go to, when it is not the library folder
+	Target string
+	// the end of the paths of the inbox and of where its games go, as long ones do not fit
 	Short, ShortLibrary string
 	// the folder is not there now: its disk is unplugged, or it was deleted
 	Missing bool
@@ -91,6 +93,36 @@ func inboxFolder(s *settings.AppSettings) string {
 		return ""
 	}
 	return filepath.Clean(s.InboxFolder)
+}
+
+// inboxTarget is the folder of the library the games of the inbox go to, "" for the library folder
+// itself. One that is no longer in a folder of the library (the library was moved) counts for
+// nothing.
+func inboxTarget(s *settings.AppSettings) string {
+	if s.InboxTarget == "" {
+		return ""
+	}
+	target := filepath.Clean(s.InboxTarget)
+	if inboxTargetError(target, s.InboxFolder, s, "") != "" || db.SameFolder(target, s.Folder) {
+		return ""
+	}
+	return target
+}
+
+// inboxTargetError tells why the games of the inbox cannot go to a folder, translated; "" when
+// they can. It need not be there yet: it is made for the first game.
+func inboxTargetError(target string, inbox string, s *settings.AppSettings, lang string) string {
+	inside := false
+	for _, folder := range append([]string{s.Folder}, s.ScanFolders...) {
+		inside = inside || (folder != "" && process.InsideFolder(target, folder))
+	}
+	if !inside {
+		return i18n.Translatef(lang, "%v is not in the library: choose a folder inside it.", target)
+	}
+	if inbox != "" && process.InsideFolder(target, filepath.Clean(inbox)) {
+		return i18n.Translatef(lang, "%v is in the inbox: choose another folder of the library.", target)
+	}
+	return ""
 }
 
 // inboxError tells why a folder cannot be the inbox of the library folders, translated; "" when
@@ -190,6 +222,9 @@ func inboxCheck(path string, store *verifyStore) string {
 func (web *Web) inboxPage(lang string) InboxPage {
 	appSettings := settings.ReadSettings(web.dataFolder)
 	page := InboxPage{Folder: appSettings.InboxFolder, Short: shortPath(appSettings.InboxFolder), ShortLibrary: shortPath(appSettings.Folder)}
+	if target := inboxTarget(appSettings); target != "" {
+		page.Target, page.ShortLibrary = target, shortPath(target)
+	}
 	inbox := inboxFolder(appSettings)
 	if inbox == "" {
 		page.Missing = page.Folder != ""
@@ -384,21 +419,37 @@ func (web *Web) handleInbox() {
 	web.router.HandleFunc("/organize/inbox/folder", func(w http.ResponseWriter, r *http.Request) {
 		lang := web.requestLanguage(r)
 		folder := strings.TrimSpace(r.PostFormValue("folder"))
+		current := settings.ReadSettings(web.dataFolder)
+		target := strings.TrimSpace(r.PostFormValue("target"))
 		if folder != "" {
 			folder = filepath.Clean(folder)
-			current := settings.ReadSettings(web.dataFolder)
 			if message := inboxError(folder, append([]string{current.Folder}, current.ScanFolders...), lang); message != "" {
 				writeGlobalError(w, http.StatusBadRequest, lang, message)
 				return
 			}
 		}
-		if _, err := settings.TryUpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.InboxFolder = folder }); err != nil {
+		if target != "" {
+			if !filepath.IsAbs(target) {
+				target = filepath.Join(current.Folder, target)
+			}
+			target = filepath.Clean(target)
+			if message := inboxTargetError(target, folder, current, lang); message != "" {
+				writeGlobalError(w, http.StatusBadRequest, lang, message)
+				return
+			}
+			if db.SameFolder(target, current.Folder) {
+				target = ""
+			}
+		}
+		if _, err := settings.TryUpdateSettings(web.dataFolder, func(s *settings.AppSettings) {
+			s.InboxFolder, s.InboxTarget = folder, target
+		}); err != nil {
 			writeGlobalError(w, http.StatusInternalServerError, lang, i18n.Translatef(lang, "The settings could not be saved: %v", err))
 			return
 		}
 		web.invalidateDerived()
 		web.Rescan(tasklog.TRIGGER_SETTINGS)
-		writeJSON(w, http.StatusOK, map[string]any{"folder": folder})
+		writeJSON(w, http.StatusOK, map[string]any{"folder": folder, "target": target})
 	}).Methods("POST")
 
 	// looks for new files, without downloading the titles database

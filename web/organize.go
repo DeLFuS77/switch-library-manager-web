@@ -308,6 +308,7 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 	options.Groups = groups
 	// the files of the inbox stay in it until they are chosen there
 	options.Inbox = inboxFolder(settingsObj)
+	options.InboxTarget = inboxTarget(settingsObj)
 	// without the names of the language chosen every file would be renamed back to the usual one
 	if language := options.NameLanguage; language != "" && action != ORGANIZE_ACTION_CLEANUP && switchDB != nil && switchDB.Localized[language] == nil {
 		web.noteLanguage(language)

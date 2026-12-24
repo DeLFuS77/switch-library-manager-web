@@ -298,6 +298,11 @@ function initInbox() {
 	folderBrowser(panel.querySelector('#inboxBrowser'), panel.querySelector('[data-inbox-browse]'), () => field.value.trim(), path => {
 		field.value = path;
 	});
+	// where in the library its games go; the browser opens there, or in the library
+	const target = panel.querySelector('#inbox_target');
+	folderBrowser(panel.querySelector('#inboxTargetBrowser'), panel.querySelector('[data-inbox-target-browse]'), () => target.value.trim() || target.placeholder, path => {
+		target.value = path;
+	});
 	const change = panel.querySelector('[data-inbox-change]');
 	change?.addEventListener('click', () => {
 		folderForm.hidden = !folderForm.hidden;
@@ -308,9 +313,10 @@ function initInbox() {
 	});
 	const saveFolder = (folder, button) => {
 		setButtonBusy(button, true);
-		postForm('/organize/inbox/folder', { folder }).then(() => {
+		postForm('/organize/inbox/folder', { folder, target: target.value.trim() }).then(() => {
 			// drawn again with it: the scan it starts shows on the page
 			field.defaultValue = field.value;
+			target.defaultValue = target.value;
 			history.replaceState(history.state, '', '#inbox');
 			window.location.reload();
 		}).catch(error => {
@@ -327,12 +333,12 @@ function initInbox() {
 		}
 	};
 	save.addEventListener('click', saveWritten);
-	field.addEventListener('keydown', e => {
+	[field, target].forEach(input => input.addEventListener('keydown', e => {
 		if (e.key === 'Enter') {
 			e.preventDefault();
 			saveWritten();
 		}
-	});
+	}));
 	const off = panel.querySelector('[data-inbox-off]');
 	off?.addEventListener('click', async () => {
 		if (await confirmDialog({

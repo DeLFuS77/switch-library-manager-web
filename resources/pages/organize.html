@@ -351,7 +351,7 @@
 							<span class="inbox-flow{{if $inbox.Ready}} is-ready{{end}}" aria-hidden="true"><i></i><i></i><i></i><span class="bi bi-chevron-right"></span></span>
 							<div class="inbox-stop">
 								<span class="inbox-stop-icon"><span class="bi bi-collection-fill" aria-hidden="true"></span></span>
-								<div class="min-w-0"><div class="inbox-stop-name">{{t "Library"}}</div><code class="inbox-stop-path" title="{{.Library}}">{{$inbox.ShortLibrary}}</code></div>
+								<div class="min-w-0"><div class="inbox-stop-name">{{t "Library"}}</div><code class="inbox-stop-path" title="{{or $inbox.Target .Library}}">{{$inbox.ShortLibrary}}</code></div>
 							</div>
 						</div>
 						<div class="inbox-top-buttons">
@@ -377,6 +377,13 @@
 							<button type="button" class="btn btn-outline-primary" data-inbox-browse aria-expanded="false" aria-controls="inboxBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
 						</div>
 						{{- template "folderBrowser" "inboxBrowser"}}
+						<label for="inbox_target" class="form-label fw-semibold mt-3">{{t "Where its games go"}}</label>
+						<div class="form-text" id="inbox_target_help">{{t "Inside the library, or empty for the top of it. A game that has its folder already goes to that one."}}</div>
+						<div class="input-group">
+							<input type="text" class="form-control font-monospace" id="inbox_target" value="{{$inbox.Target}}" placeholder="{{.Library}}" spellcheck="false" autocomplete="off" aria-describedby="inbox_target_help">
+							<button type="button" class="btn btn-outline-primary" data-inbox-target-browse aria-expanded="false" aria-controls="inboxTargetBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
+						</div>
+						{{- template "folderBrowser" "inboxTargetBrowser"}}
 						<div class="d-flex flex-wrap gap-2 mt-3">
 							<button type="button" class="btn btn-primary rounded-pill px-3" data-inbox-save><span class="bi bi-check-lg me-1" aria-hidden="true"></span>{{t "Save"}}</button>
 							{{- if $inbox.Folder}}
