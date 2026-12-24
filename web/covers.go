@@ -90,7 +90,7 @@ func (web *Web) startCoverDownloads() {
 		// a panic: the task of the covers ends failed, and the next scan starts them again
 		defer func() {
 			if recovered := recover(); recovered != nil {
-				web.finishRunning(web.crashed(tasklog.TASK_COVERS, recovered), tasklog.TASK_COVERS, tasklog.TASK_THUMBNAILS)
+				web.finishRunning(web.crashed(tasklog.TASK_COVERS, recovered), tasklog.TASK_COVERS, tasklog.TASK_THUMBNAILS, tasklog.TASK_PICTURES)
 				web.covers.mutex.Lock()
 				web.covers.running, web.covers.again = false, false
 				web.covers.mutex.Unlock()
@@ -213,6 +213,7 @@ func (web *Web) downloadMissingCovers() {
 		extracted := web.extractMissingIcons(0)
 		web.saveCovers(len(ready) > 0 || extracted > 0)
 		web.pregenerateThumbnails()
+		web.shrinkPictures()
 		return
 	}
 	web.sugarLogger.Infof("[Downloading %d covers in the background]", len(urls))
@@ -290,6 +291,7 @@ func (web *Web) downloadMissingCovers() {
 	web.taskLog().Finish(taskId, nil)
 	web.saveCovers(downloaded > 0 || extracted > 0 || len(ready) > 0)
 	web.pregenerateThumbnails()
+	web.shrinkPictures()
 }
 
 // saveCovers stores the library with its covers for the next start.

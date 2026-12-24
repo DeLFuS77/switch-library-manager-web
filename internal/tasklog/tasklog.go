@@ -53,6 +53,8 @@ const (
 	// background work after a scan
 	TASK_COVERS     = "covers"
 	TASK_THUMBNAILS = "thumbnails"
+	// the pictures in the cache since before they were kept smaller
+	TASK_PICTURES = "pictures"
 )
 
 // what started a task

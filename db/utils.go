@@ -537,7 +537,8 @@ func DownloadFile(url string, filePath string) error {
 		return err
 	}
 
-	file, err := saveFile(bytes, filePath)
+	// the covers and the screenshots, which come much larger than they need to be
+	file, err := saveFile(SmallerPicture(bytes), filePath)
 	if err != nil {
 		return err
 	}

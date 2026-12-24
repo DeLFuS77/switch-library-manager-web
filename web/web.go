@@ -175,6 +175,8 @@ type Web struct {
 	// the issues the user lets be (see ignoredissues.go)
 	ignoredIssuesStore *ignoredIssueStore
 	ignoredIssuesOnce  sync.Once
+	// the pictures of the cache were looked at since the app started (see smallerpictures.go)
+	picturesLooked atomic.Bool
 	// the files checked for their title key (see titlekeys.go)
 	titleKeysStore *titleKeyStore
 	titleKeysOnce  sync.Once
