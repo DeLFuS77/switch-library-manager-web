@@ -55,6 +55,12 @@ var recordedActions = map[string]func(r *http.Request) (string, string){
 		// how many went back, which the handler adds to the form (see handleOrganizeUndo)
 		return activity.ACTION_UNDO_ORGANIZE, r.FormValue(undoActivityFiles) + " files"
 	},
+	"/title/rename": func(r *http.Request) (string, string) {
+		return activity.ACTION_ORGANIZE, ORGANIZE_ACTION_RENAME + ": " + strings.ToUpper(r.FormValue("id"))
+	},
+	"/title/delete": func(r *http.Request) (string, string) {
+		return activity.ACTION_GAME, strings.ToUpper(r.FormValue("id")) + ": " + strings.ReplaceAll(r.FormValue("kinds"), ",", " + ")
+	},
 	"/space/clean": func(r *http.Request) (string, string) {
 		detail := strconv.Itoa(len(r.Form["path"])) + " files"
 		for _, group := range r.Form["rest"] {

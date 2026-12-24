@@ -106,10 +106,10 @@
 					<ul class="list-unstyled mb-0">
 						{{- range .UndoRuns}}
 						<li class="undo-run">
-							<span class="bi {{if eq .Action "new"}}bi-box-arrow-in-down{{else if eq .Action "inbox"}}bi-inbox{{else}}bi-folder-symlink{{end}} fs-5" aria-hidden="true"></span>
+							<span class="bi {{if eq .Action "new"}}bi-box-arrow-in-down{{else if eq .Action "inbox"}}bi-inbox{{else if eq .Action "rename"}}bi-input-cursor-text{{else}}bi-folder-symlink{{end}} fs-5" aria-hidden="true"></span>
 							<div class="flex-grow-1 min-w-0">
 								<div class="fw-semibold">{{formatDateTime .Time}}</div>
-								<div class="small text-body-secondary">{{if eq .Action "new"}}{{t "Organize new files"}}{{else if eq .Action "inbox"}}{{t "Move from the inbox"}}{{else}}{{t "Organize all files"}}{{end}} &middot; {{if .Undone}}{{t "%v files left from an undo" (num .Files)}}{{else}}{{t "%v files moved or renamed" (num .Files)}}{{end}}</div>
+								<div class="small text-body-secondary">{{if eq .Action "new"}}{{t "Organize new files"}}{{else if eq .Action "inbox"}}{{t "Move from the inbox"}}{{else if eq .Action "rename"}}{{t "Rename of a game"}}{{else}}{{t "Organize all files"}}{{end}} &middot; {{if .Undone}}{{t "%v files left from an undo" (num .Files)}}{{else}}{{t "%v files moved or renamed" (num .Files)}}{{end}}</div>
 							</div>
 							<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-undo-run="{{.Id}}"><span class="bi bi-arrow-counterclockwise me-1" aria-hidden="true"></span>{{t "Undo…"}}</button>
 						</li>

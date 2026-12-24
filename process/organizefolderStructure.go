@@ -66,8 +66,10 @@ type Operation struct {
 // It refuses changes that could lose data, like overwriting an existing file.
 type fileOperations struct {
 	// the inbox: a file of it goes to the library or stays as it is, never renamed in it
-	inbox          string
-	dryRun         bool
+	inbox  string
+	dryRun bool
+	// a dry run told by the names alone, without looking at the disk (see TitleNames)
+	namesOnly      bool
 	operations     []Operation
 	plannedDirs    map[string]bool
 	plannedTargets map[string]string
@@ -272,6 +274,11 @@ func (f *fileOperations) move(from string, to string) error {
 	if !f.applies(MoveGroup(from, to)) {
 		// its group is left out of this run: it stays as it is, nor do its other contents move it
 		f.movedFrom[from] = from
+		return nil
+	}
+	if f.namesOnly {
+		f.movedFrom[from] = to
+		f.record(Operation{Kind: OP_MOVE, From: from, To: to}, nil)
 		return nil
 	}
 
@@ -992,6 +999,8 @@ type libraryOrganizer struct {
 	// folders of the games by key
 	keepFolders bool
 	existing    map[string]string
+	// each file stays in its folder and only its name changes (see RenameTitle)
+	inPlace bool
 	// the files with several games, by path
 	collections map[string][]string
 	// the ZIP files of mods of the library, by the key of their game (see moveMods)
@@ -1000,7 +1009,9 @@ type libraryOrganizer struct {
 	modified map[string]bool
 }
 
-func newLibraryOrganizer(baseFolder string, roots []string, only []string, localDB *db.LocalSwitchFilesDB, titlesDB *db.SwitchTitlesDB,
+// newOrganizer is an organizer that knows its options and the files it takes (only), and nothing
+// yet of the rest of the library.
+func newOrganizer(baseFolder string, roots []string, only []string, localDB *db.LocalSwitchFilesDB, titlesDB *db.SwitchTitlesDB,
 	options settings.OrganizeOptions, dryRun bool) *libraryOrganizer {
 	if options.Inbox != "" {
 		// no game's own folder, also when it is one inside a folder of the library
@@ -1033,6 +1044,13 @@ func newLibraryOrganizer(baseFolder string, roots []string, only []string, local
 			o.ops.aside[pathKey(path)] = true
 		}
 	}
+	return o
+}
+
+func newLibraryOrganizer(baseFolder string, roots []string, only []string, localDB *db.LocalSwitchFilesDB, titlesDB *db.SwitchTitlesDB,
+	options settings.OrganizeOptions, dryRun bool) *libraryOrganizer {
+	o := newOrganizer(baseFolder, roots, only, localDB, titlesDB, options, dryRun)
+	roots = o.roots
 	// the files of a game go to the folder it has already: when asked, and always for the new
 	// files, which would otherwise start a second folder of the game next to one named by hand
 	o.keepFolders = options.CreateFolderPerGame && (options.KeepGameFolders || only != nil)
@@ -1441,6 +1459,9 @@ func (o *libraryOrganizer) modifiedMark(file db.ExtendedFileInfo) string {
 // targetFolder is the destination folder of a file of the game, in its subfolder, in the folder of
 // the library the file lies in (see onDiskOf).
 func (o *libraryOrganizer) targetFolder(destinationPath string, file db.ExtendedFileInfo, subFolder string) string {
+	if o.inPlace {
+		return file.BaseFolder
+	}
 	if o.options.CreateFolderPerGame {
 		destinationPath = o.onDiskOf(file, destinationPath)
 		if subFolder != "" {

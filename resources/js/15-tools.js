@@ -568,6 +568,136 @@ function initIssueKeep() {
 	}));
 }
 
+// The files of a game named as Organize would, from its page (#266): the window asks what changes
+// each time it opens, old and new, and the folder of the game can be left as it is
+function initTitleRename() {
+	const form = document.querySelector('[data-title-rename]');
+	if (!form) {
+		return;
+	}
+	const list = form.querySelector('[data-rename-list]');
+	const submit = form.querySelector('[type="submit"]');
+	const modal = form.closest('.modal');
+	const element = (tag, className, text = '') => Object.assign(document.createElement(tag), { className, textContent: text });
+	const row = (entry, before) => {
+		const item = element('div', 'rename-row');
+		if (before) {
+			item.append(before);
+		}
+		const names = element('div', 'rename-names');
+		names.append(element('div', `inbox-name${entry.problem ? '' : ' is-old'}`, entry.from));
+		const target = element('div', entry.problem ? 'rename-problem' : 'inbox-target');
+		const icon = element('span', `bi ${entry.problem ? 'bi-exclamation-triangle' : 'bi-arrow-return-right'}`);
+		icon.setAttribute('aria-hidden', 'true');
+		target.append(icon, element('div', entry.problem ? '' : 'inbox-name fw-semibold', entry.problem || entry.to));
+		names.append(target);
+		item.append(names);
+		return item;
+	};
+	const show = result => {
+		list.replaceChildren();
+		let folder = null;
+		if (result.folder) {
+			if (!result.folder.problem) {
+				folder = Object.assign(element('input', 'form-check-input'), { type: 'checkbox', name: 'folder', checked: true, defaultChecked: true });
+				folder.setAttribute('aria-label', t('Folder'));
+			}
+			list.append(element('div', 'rename-kind', t('Folder')), row(result.folder, folder));
+		}
+		if (result.files.length) {
+			list.append(element('div', 'rename-kind', t('Files')), ...result.files.map(file => row(file)));
+		}
+		if (!list.childElementCount) {
+			list.append(element('p', 'mb-0', t('They have the names of Organize already.')));
+		}
+		const files = result.files.filter(file => !file.problem).length;
+		const update = () => { submit.disabled = files === 0 && !folder?.checked; };
+		folder?.addEventListener('change', update);
+		update();
+	};
+	modal.addEventListener('show.bs.modal', () => {
+		submit.disabled = true;
+		const wait = element('span', 'spinner-border spinner-border-sm text-work');
+		wait.setAttribute('role', 'status');
+		wait.append(element('span', 'visually-hidden', t('Loading...')));
+		list.replaceChildren(wait);
+		postForm('/title/rename/preview', { id: form.dataset.titleRename }).then(show)
+			.catch(error => list.replaceChildren(row({ from: '', problem: error.message })));
+	});
+	form.addEventListener('submit', e => {
+		e.preventDefault();
+		const folder = Boolean(form.elements.folder?.checked);
+		setButtonBusy(submit, true);
+		runAsTask(() => postForm('/title/rename', { id: form.dataset.titleRename, folder })).then(result => {
+			setButtonBusy(submit, false);
+			const kept = result.files.concat(result.folder || []).filter(entry => entry.problem);
+			if (kept.length) {
+				// what kept its name stays on the window, with why
+				show({ files: kept });
+				showToast('alert-warning', 'bi-exclamation-triangle-fill', t('Not everything could be renamed'), '');
+			} else {
+				Modal.getOrCreateInstance(modal).hide();
+				form.reset();
+				showToast('alert-success', 'bi-check-circle-fill', t('Renamed'), '');
+			}
+			watchSync();
+		}).catch(error => {
+			setButtonBusy(submit, false);
+			showFailure(t('Could not rename the files'), error.message);
+		});
+	});
+}
+
+// A game deleted from its page (#266): what goes is ticked, with what it takes, and for good only
+// once it is ticked too
+function initTitleDelete() {
+	const form = document.querySelector('[data-title-delete]');
+	if (!form) {
+		return;
+	}
+	const submit = form.querySelector('[type="submit"]');
+	const label = form.querySelector('[data-remove-label]');
+	const kinds = [...form.querySelectorAll('[name="kinds"]')];
+	const chosen = () => kinds.filter(kind => kind.checked);
+	const total = key => chosen().reduce((sum, kind) => sum + Number(kind.dataset[key]), 0);
+	const update = () => {
+		const files = total('files');
+		label.textContent = files === 0 ? t('Delete') : files === 1 ? t('Delete 1 file (%v)', formatSize(total('size'))) : t('Delete %v files (%v)', files, formatSize(total('size')));
+		submit.disabled = files === 0 || (form.elements.forever && !form.elements.forever.checked);
+	};
+	form.addEventListener('change', update);
+	update();
+	form.addEventListener('submit', e => {
+		e.preventDefault();
+		const everything = chosen().length === kinds.length;
+		const forever = Boolean(form.elements.forever?.checked);
+		setButtonBusy(submit, true);
+		runAsTask(() => postForm('/title/delete', { id: form.dataset.titleDelete, kinds: chosen().map(kind => kind.value).join(','), files: total('files'), forever }))
+			.then(result => {
+				const notice = result.failed
+					? ['alert-warning', 'bi-exclamation-triangle-fill', t('%v files could not be deleted', result.failed), t('Tasks tells why.')]
+					: ['alert-success', 'bi-check-circle-fill', t('Deleted'), t('%v files deleted, %v freed', result.deleted, formatSize(result.freed))];
+				Modal.getOrCreateInstance(form.closest('.modal')).hide();
+				form.reset();
+				if (everything && !result.failed) {
+					// nothing of it is left to see here
+					toastOnNextPage(...notice);
+					window.location.assign('/');
+					return;
+				}
+				setButtonBusy(submit, false);
+				update();
+				showToast(...notice);
+				watchSync();
+			})
+			.catch(error => {
+				setButtonBusy(submit, false);
+				update();
+				showFailure(t('Could not delete the files'), error.message);
+			});
+	});
+}
+
 // Close SLMW, from its menu: asks first, telling the work it would cut (#266). The answer is the
 // page that stays once the app is closed, so it is sent as a form
 function initCloseApp() {

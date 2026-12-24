@@ -116,6 +116,10 @@
 									{{- if $t.EmuPackFiles}}
 									<li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#titleEmuPack"><span class="bi bi-joystick me-2" aria-hidden="true"></span>{{t "Make a NUP for emulators"}}… <span class="badge rounded-pill badge-new ms-1">{{t "new"}}</span></button></li>
 									{{- end}}
+									{{- if .Removal.Files}}
+									<li><hr class="dropdown-divider"></li>
+									<li><button type="button" class="dropdown-item" data-bs-toggle="modal" data-bs-target="#titleDelete"><span class="bi bi-trash3 me-2" aria-hidden="true"></span>{{t "Delete the game"}}…</button></li>
+									{{- end}}
 								</ul>
 							</div>
 						</div>
@@ -322,7 +326,12 @@
 				{{- end}}
 			</section>
 			<section class="mb-4">
-				<h2 class="section-title"><span class="bi bi-hdd" aria-hidden="true"></span>{{t "Files"}}</h2>
+				<div class="section-head">
+					<h2 class="section-title"><span class="bi bi-hdd" aria-hidden="true"></span>{{t "Files"}}</h2>
+					{{- if .CanRename}}
+					<button type="button" class="btn btn-sm btn-outline-primary rounded-pill admin-only" data-bs-toggle="modal" data-bs-target="#titleRename"><span class="bi bi-input-cursor-text me-1" aria-hidden="true"></span>{{t "Rename"}}…</button>
+					{{- end}}
+				</div>
 				<ul class="item-list">
 					{{- with $t.Base}}{{template "titleFile" .}}{{end}}
 					{{- range $t.Updates}}
@@ -523,6 +532,74 @@
 			{{- if and $t.Owned (or .Auth.Enabled .Demo)}}{{template "netSend" $t}}{{end}}
 			{{- if $t.CanOptimize}}{{template "titleOptimize" $t}}{{end}}
 			{{- if $t.EmuPackFiles}}{{template "titleEmuPack" $t}}{{end}}
+			{{- if .CanRename}}{{template "titleRename" $t}}{{end}}
+			{{- if .Removal.Files}}{{template "titleDelete" .}}{{end}}
+{{- end}}
+{{- define "titleRename"}}
+			{{- /* the names Organize would write, for this game only: what changes is asked as the window opens (#266) */}}
+			<div class="modal fade admin-only" id="titleRename" tabindex="-1" aria-labelledby="titleRenameTitle" aria-hidden="true">
+				<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+					<form class="modal-content" data-title-rename="{{.Id}}">
+						<div class="modal-header">
+							<h2 class="modal-title fs-5" id="titleRenameTitle"><span class="bi bi-input-cursor-text me-2" aria-hidden="true"></span>{{t "Rename"}}</h2>
+							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{t "Close"}}"></button>
+						</div>
+						<div class="modal-body">
+							<p class="small text-body-secondary">{{t "With the names of Organize."}} {{t "Nothing changes its place."}}</p>
+							<div class="rename-list" data-rename-list aria-live="polite"></div>
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">{{t "Cancel"}}</button>
+							<button type="submit" class="btn btn-primary rounded-pill" disabled><span class="bi bi-check-lg me-1" aria-hidden="true"></span>{{t "Rename"}}</button>
+						</div>
+					</form>
+				</div>
+			</div>
+{{- end}}
+{{- define "titleDelete"}}
+			{{- /* the files of the game chosen, to the quarantine when it is on; for good only once it is ticked (#266) */}}
+			<div class="modal fade admin-only" id="titleDelete" tabindex="-1" aria-labelledby="titleDeleteTitle" aria-hidden="true">
+				<div class="modal-dialog modal-dialog-centered">
+					<form class="modal-content" data-title-delete="{{.Title.Id}}">
+						<div class="modal-header">
+							<h2 class="modal-title fs-5" id="titleDeleteTitle"><span class="bi bi-trash3 me-2" aria-hidden="true"></span>{{t "Delete %v" .Title.Name}}</h2>
+							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{t "Close"}}"></button>
+						</div>
+						<div class="modal-body">
+							<div class="remove-list">
+								{{- range .Removal.Groups}}
+								<div class="form-check remove-row"{{if eq .Kind "copies"}} data-hover-help{{end}}>
+									<input class="form-check-input" type="checkbox" id="remove-{{.Kind}}" name="kinds" value="{{.Kind}}" data-files="{{.Files}}" data-size="{{.Size}}" checked>
+									<label class="form-check-label{{if eq .Kind "copies"}} help-name{{end}}" for="remove-{{.Kind}}">{{if eq .Kind "game"}}{{t "Game"}}{{else if eq .Kind "updates"}}{{t "Updates"}}{{else if eq .Kind "dlc"}}{{t "DLC"}}{{else}}{{t "Other copies"}}{{end}}{{if gt .Files 1}} <span class="badge rounded-pill text-bg-secondary">{{.Files}}</span>{{end}}</label>
+									<span class="remove-size">{{formatSize .Size}}</span>
+									{{- if eq .Kind "copies"}}
+									<div class="form-text">{{t "Duplicates and old versions the library does not count. One left here would be the game after the next scan."}}</div>
+									{{- end}}
+								</div>
+								{{- end}}
+							</div>
+							{{- if .Removal.Shared}}
+							<p class="small text-body-secondary mb-0 mt-3"><span class="bi bi-collection me-1" aria-hidden="true"></span>{{t "What also holds other games stays (%v)." .Removal.Shared}}</p>
+							{{- end}}
+							{{- if .Removal.Split}}
+							<p class="small text-body-secondary mb-0 mt-3"><span class="bi bi-files me-1" aria-hidden="true"></span>{{t "What is in parts stays (%v)." .Removal.Split}}</p>
+							{{- end}}
+							{{- if .Removal.Quarantine}}
+							<p class="small text-body-secondary mb-0 mt-3"><span class="bi bi-shield-check me-1" aria-hidden="true"></span>{{t "They go to the quarantine, where they can be put back."}}</p>
+							{{- else}}
+							<div class="form-check mt-3 mb-0">
+								<input class="form-check-input" type="checkbox" id="remove-forever" name="forever" value="true">
+								<label class="form-check-label" for="remove-forever">{{t "I know they cannot be recovered"}}</label>
+							</div>
+							{{- end}}
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">{{t "Cancel"}}</button>
+							<button type="submit" class="btn btn-danger rounded-pill" disabled><span class="bi bi-trash3 me-1" aria-hidden="true"></span><span data-remove-label>{{t "Delete"}}</span></button>
+						</div>
+					</form>
+				</div>
+			</div>
 {{- end}}
 {{- define "netSend"}}
 			{{- /* files of the game sent to a console of the user, which asks before installing them */}}
