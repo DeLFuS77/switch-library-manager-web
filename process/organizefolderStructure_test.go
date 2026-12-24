@@ -878,3 +878,33 @@ func TestOrganizeKeepsTwoDlcWithTheSameNameWhenNotRenaming(t *testing.T) {
 		t.Fatal("organizing never ended")
 	}
 }
+
+// A file with several DLC of a game is placed once: its second DLC is not another file with its
+// name, even when the files keep their names (#266).
+func TestOrganizeFileWithSeveralDlcIsNotItsOwnDuplicate(t *testing.T) {
+	for _, folder := range []string{"incoming", gameTitle} {
+		baseFolder := t.TempDir()
+		source := filepath.Join(baseFolder, folder)
+		local, remote := fixtureLibrary(t, source)
+		pack := writeFixture(t, filepath.Join(source, "dlc-pack.nsp"), "pack")
+		local.TitlesMap[groupID].Dlc = map[string]db.SwitchFileInfo{
+			dlcOneID: {ExtendedInfo: pack, Metadata: metadataForID(dlcOneID, 0)},
+			dlcTwoID: {ExtendedInfo: pack, Metadata: metadataForID(dlcTwoID, 0)},
+		}
+		options := organizeOptions()
+		options.RenameFiles = false
+		options.UpdatesFolder = ""
+		options.DlcFolder = ""
+
+		for _, dryRun := range []bool{true, false} {
+			ops, err := OrganizeByFolders(baseFolder, local, remote, options, dryRun, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if failed := failedOps(ops); len(failed) != 0 || countKind(ops, OP_SKIP) != 0 {
+				t.Fatalf("no warning in %s (dry run %v): %+v", folder, dryRun, ops)
+			}
+		}
+		assertExists(t, filepath.Join(baseFolder, gameTitle, "dlc-pack.nsp"), true)
+	}
+}

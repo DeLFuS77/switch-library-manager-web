@@ -1454,6 +1454,7 @@ func (o *libraryOrganizer) moveUpdates(v *db.SwitchGameFiles, templateData map[s
 func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles, templateData map[string]string, destinationPath string) {
 	options := o.options
 	existingDlcs := map[string]string{}
+	placed := map[string]bool{}
 	for _, id := range sortedKeys(v.Dlc) {
 		dlc := v.Dlc[id]
 		// if the current title is multi content and the dlc is contained in the main file, skip
@@ -1479,6 +1480,12 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 		if o.collections[from] != nil {
 			continue
 		}
+		// a file with several DLC goes where its first one tells: the others would take it for
+		// another file with its name
+		if placed[from] {
+			continue
+		}
+		placed[from] = true
 		dlcFolder := options.DlcFolder
 		if options.FoldersWithIds && !options.DlcInOneFolder {
 			// the folder of the DLC tells its name without the one of its game, which the

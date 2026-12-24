@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/dtrunk90/switch-library-manager-web/internal/packaged"
 	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 )
@@ -46,6 +47,8 @@ type UpdatePageData struct {
 	// GitHub is asked for new versions; the version the app can go back to, if any
 	CheckOn  bool
 	Previous string
+	// the package manager that installed the app, if any, and its command to update it
+	Package *packaged.Manager
 }
 
 // mountEntry is a line of /proc/self/mountinfo.
@@ -128,6 +131,11 @@ func (web *Web) updatePageData() UpdatePageData {
 	}
 	if selfUpdatable() {
 		data.Previous = previousVersion()
+	}
+	if program, err := currentProgram(); err == nil {
+		if manager, ok := packaged.By(program); ok {
+			data.Package = &manager
+		}
 	}
 	if data.Port == 0 {
 		data.Port = 3000

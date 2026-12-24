@@ -1805,6 +1805,7 @@ func init() {
 		"Started by you":          "Запущено вами",
 		"Statistics":              "Статистика",
 		"Status":                  "Статус",
+		"It was installed with %v. Update it with this command, and start it again:":                                                                                            "Приложение установлено через %v. Обновите его этой командой и запустите снова:",
 		"Stop the app, unpack the new version over its folder (switch-library-manager-web) and start it again: the program is replaced, and the settings and the library stay.": "Остановите приложение, распакуйте новую версию поверх его папки (switch-library-manager-web) и запустите снова: программа заменится, а настройки и библиотека сохранятся.",
 		"Strategy":                               "Стратегия",
 		"Study":                                  "Учёба",

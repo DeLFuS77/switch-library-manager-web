@@ -3,6 +3,7 @@ package main
 import (
 	"embed"
 	"fmt"
+	"github.com/dtrunk90/switch-library-manager-web/internal/packaged"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"github.com/dtrunk90/switch-library-manager-web/web"
 	"github.com/gorilla/mux"
@@ -41,7 +42,7 @@ func main() {
 
 	dataFolder, ok := os.LookupEnv("SLM_DATA_DIR")
 	if !ok {
-		dataFolder = filepath.Dir(exePath)
+		dataFolder = packaged.DataFolder(exePath)
 	}
 
 	appSettings := settings.ReadSettings(dataFolder)

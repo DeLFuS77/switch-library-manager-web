@@ -1,4 +1,39 @@
 {
+  "2.0.59": {
+    "en": [
+      "Organize, with renaming off, no longer says that a file with several DLC of a game has another file with its name."
+    ],
+    "es": [
+      "Organizar, sin cambiar nombres, ya no dice que un archivo con varios DLC de un juego tiene otro archivo con su nombre."
+    ],
+    "de": [
+      "Organisieren meldet ohne Umbenennen nicht mehr, dass es zu einer Datei mit mehreren DLC eines Spiels eine andere Datei mit demselben Namen gibt."
+    ],
+    "fr": [
+      "Organiser, sans renommer, ne dit plus qu'un fichier avec plusieurs DLC d'un jeu a un autre fichier du même nom."
+    ],
+    "it": [
+      "Organizza, senza rinominare, non dice più che un file con più DLC di un gioco ha un altro file con lo stesso nome."
+    ],
+    "pt": [
+      "Organizar, sem mudar nomes, já não diz que um ficheiro com vários DLC de um jogo tem outro ficheiro com o mesmo nome."
+    ],
+    "nl": [
+      "Ordenen zegt zonder hernoemen niet meer dat er bij een bestand met meerdere DLC van een spel een ander bestand met dezelfde naam is."
+    ],
+    "ru": [
+      "Упорядочить без переименования больше не сообщает, что у файла с несколькими DLC одной игры есть другой файл с тем же именем."
+    ],
+    "ja": [
+      "名前の変更がオフのとき、1つのゲームの複数のDLCを含むファイルに同名の別ファイルがあると整理が誤って表示しなくなりました。"
+    ],
+    "ko": [
+      "이름 변경을 끈 상태에서, 한 게임의 DLC가 여러 개 든 파일에 같은 이름의 다른 파일이 있다고 파일 정리가 잘못 알리지 않습니다."
+    ],
+    "zh": [
+      "关闭重命名时，整理不再误报包含同一游戏多个 DLC 的文件存在另一个同名文件。"
+    ]
+  },
   "2.0.58": {
     "en": [
       "An inbox for the new games: they wait in a folder of their own, and Organize › Inbox shows what each one is before it goes to the library.",
