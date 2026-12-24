@@ -93,6 +93,8 @@ type AuthInfo struct {
 	Provider string
 	// the user has paired a console: the page Consoles is in the menu
 	Consoles bool
+	// the app can be closed from its menu (see closeapp.go)
+	CanClose bool
 }
 
 type principalKey struct{}
@@ -443,7 +445,7 @@ func (a *Auth) anonymous(r *http.Request) *Principal {
 
 // pages and actions of administrators; read-only users can only look and download
 var adminOnlyPages = map[string]struct{}{"/settings.html": {}, "/wizard": {}, "/wizard/check": {}, "/wizard/folders": {}, "/wizard/admin": {}, "/saves.html": {}, "/saves/download": {}, "/organize.html": {}, "/users.html": {}, "/activity.html": {}, "/activity.csv": {}, "/compress.html": {}, "/space.html": {}, "/update.html": {}, "/backup/download": {},
-	"/compress/xci-list": {}, "/compress/nsz-list": {}, "/compress/recompress-list": {}, "/diagnostics.html": {}, "/maintenance.html": {}, netInstallSummaryPath: {}, offlineShotsPath: {}}
+	"/compress/xci-list": {}, "/compress/nsz-list": {}, "/compress/recompress-list": {}, "/diagnostics.html": {}, "/maintenance.html": {}, netInstallSummaryPath: {}, offlineShotsPath: {}, closePath: {}}
 
 // downloadPath matches what takes a file of the library out of it: games, updates, DLC, their
 // archives, cheats and the lists of the library
@@ -1072,6 +1074,7 @@ func (web *Web) authInfo(r *http.Request) AuthInfo {
 			info.Consoles = len(web.netUserConsoles(principal.Name)) > 0
 		}
 	}
+	info.CanClose = web.canClose(r)
 	if isDemoMode() {
 		if pairer, pairs := netPairer(r); pairs {
 			info.Consoles = len(web.netUserConsoles(pairer.Name)) > 0

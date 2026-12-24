@@ -1115,6 +1115,7 @@ func (web *Web) Start() {
 	web.HandleMaintenance()
 	web.HandleCovers()
 	web.HandleOfflineShots()
+	web.HandleClose()
 	web.HandleUpdateGuide()
 	web.HandleWishlist()
 	web.HandleOwned()

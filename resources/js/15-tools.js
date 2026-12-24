@@ -568,6 +568,29 @@ function initIssueKeep() {
 	}));
 }
 
+// Close SLMW, from its menu: asks first, telling the work it would cut (#266). The answer is the
+// page that stays once the app is closed, so it is sent as a form
+function initCloseApp() {
+	document.querySelectorAll('[data-close-app]').forEach(button => button.addEventListener('click', () => {
+		fetch('/close', { cache: 'no-store' }).then(response => readJSON(response).then(json => {
+			if (!response.ok) {
+				throw new Error((json.globalError && json.globalError.message) || t('Unexpected server response (%v).', response.status));
+			}
+			return json;
+		})).then(async state => {
+			if (!await confirmDialog({ title: t('Close SLMW?'), body: state.text, danger: state.cuts, icon: 'bi-power', confirmLabel: t('Close SLMW') })) {
+				return;
+			}
+			const form = document.createElement('form');
+			form.method = 'post';
+			form.action = '/close';
+			form.hidden = true;
+			document.body.append(form);
+			form.submit();
+		}).catch(error => showFailure(t('Could not close SLMW'), error.message, () => button.click()));
+	}));
+}
+
 const ISSUE_IGNORED_KEY = 'slm_issue_ignored';
 
 // Issues: an issue let be, or listed again (#266): its row leaves, the page counts again without

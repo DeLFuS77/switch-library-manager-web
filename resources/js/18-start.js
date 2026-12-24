@@ -361,6 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	initIssueDelete();
 	initIssueKeep();
 	initIssueIgnore();
+	initCloseApp();
 	initUpdateKeep();
 	initDLCKeep();
 	initPlay();

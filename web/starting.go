@@ -91,16 +91,9 @@ type StartingStepView struct {
 	Status string
 }
 
-var startingPage = template.Must(template.New("starting").Parse(`<!doctype html>
-<html lang="{{.Lang}}" data-theme="dark">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark light">
-<title>{{.Title}} - Switch Library Manager</title>
-<link rel="icon" href="/resources/static/icon.svg" type="image/svg+xml">
-<script src="/starting.js"></script>
-<style>
+// standaloneStyle is the look of the pages whole in themselves, which ask the app for nothing: the
+// one of the start and the one of the app closed.
+const standaloneStyle = `<style>
 :root {
 	--red: #d62839; --cyan: #0fb5d8; --green: #1f9d55;
 	--bg: #0d1117; --fg: #e6edf3; --muted: #9aa4b2; --surface: rgba(22, 27, 34, .72); --border: rgba(255, 255, 255, .09); --track: rgba(255, 255, 255, .07);
@@ -170,7 +163,27 @@ li.current .dot { border-color: var(--cyan); border-top-color: transparent; anim
 	body::before, body::after, .bar > span::after { animation: none; }
 	.ring::before, li.current .dot { animation-duration: 3s; }
 }
-</style>
+</style>`
+
+// standaloneTheme shows them in the theme chosen in the app.
+const standaloneTheme = `try {
+		var theme = localStorage.getItem('slm-theme') || 'dark';
+		if (theme === 'auto') {
+			theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+		}
+		document.documentElement.setAttribute('data-theme', theme);
+	} catch (e) {}`
+
+var startingPage = template.Must(template.New("starting").Parse(`<!doctype html>
+<html lang="{{.Lang}}" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark light">
+<title>{{.Title}} - Switch Library Manager</title>
+<link rel="icon" href="/resources/static/icon.svg" type="image/svg+xml">
+<script src="/starting.js"></script>
+` + standaloneStyle + `
 </head>
 <body>
 <main class="card" role="status" aria-live="polite">
@@ -194,13 +207,7 @@ li.current .dot { border-color: var(--cyan); border-top-color: transparent; anim
 // opens the page once it is ready. It is a file of its own: the pages only run the scripts
 // of the app (Content-Security-Policy).
 const startingScript = `(function () {
-	try {
-		var theme = localStorage.getItem('slm-theme') || 'dark';
-		if (theme === 'auto') {
-			theme = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
-		}
-		document.documentElement.setAttribute('data-theme', theme);
-	} catch (e) {}
+	` + standaloneTheme + `
 	function show(state) {
 		var steps = document.querySelectorAll('#steps li');
 		for (var i = 0; i < steps.length; i++) {
