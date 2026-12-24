@@ -294,6 +294,28 @@ func (web *Web) organizeFiles(action string, paths []string, dryRun bool) ([]pro
 	return web.organizeGroups(action, paths, nil, dryRun)
 }
 
+// organizeOptions are the options of Organize with what the settings and the checks tell of the
+// library; an error when the names of the language chosen are missing.
+func (web *Web) organizeOptions(settingsObj *settings.AppSettings, inbox process.Inbox, target string) (settings.OrganizeOptions, error) {
+	options := settingsObj.OrganizeOptions
+	options.ExcludeFolders = settingsObj.ExcludeFolders
+	// the files of the inbox stay in it until they are chosen there
+	options.Inbox, options.InboxFlat, options.InboxTarget = inbox.Folder, inbox.Flat, target
+	// the files the last check found modified, for {MODIFIED} (#255)
+	if options.UsesModified() {
+		for path := range web.verifications().unsigned() {
+			options.Modified = append(options.Modified, path)
+		}
+	}
+	// without the names of the language chosen every file would be renamed back to the usual one
+	switchDB, _ := web.state.get()
+	if language := options.NameLanguage; language != "" && switchDB != nil && switchDB.Localized[language] == nil {
+		web.noteLanguage(language)
+		return options, errNamesNotLoaded
+	}
+	return options, nil
+}
+
 // organizeGroups is organizeFiles applying only the groups of the preview given (see
 // process.GROUP_REVIEW), all of them when nil: the files of the others stay as they are (#250).
 func (web *Web) organizeGroups(action string, paths []string, groups []string, dryRun bool) ([]process.Operation, error) {
@@ -303,22 +325,11 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 	}
 
 	settingsObj := settings.ReadSettings(web.dataFolder)
-	options := settingsObj.OrganizeOptions
-	options.ExcludeFolders = settingsObj.ExcludeFolders
+	options, err := web.organizeOptions(settingsObj, inboxOf(settingsObj), inboxTarget(settingsObj))
+	if err != nil && action != ORGANIZE_ACTION_CLEANUP {
+		return nil, err
+	}
 	options.Groups = groups
-	// the files of the inbox stay in it until they are chosen there
-	options.Inbox = inboxFolder(settingsObj)
-	// without the names of the language chosen every file would be renamed back to the usual one
-	if language := options.NameLanguage; language != "" && action != ORGANIZE_ACTION_CLEANUP && switchDB != nil && switchDB.Localized[language] == nil {
-		web.noteLanguage(language)
-		return nil, errNamesNotLoaded
-	}
-	// the files the last check found modified, for {MODIFIED} (#255)
-	if options.UsesModified() {
-		for path := range web.verifications().unsigned() {
-			options.Modified = append(options.Modified, path)
-		}
-	}
 	// the files that failed a check stay where they are when the run does not set them aside:
 	// they are never organized with the others
 	setAside := func(only []string) []process.Operation {
@@ -375,7 +386,13 @@ func (web *Web) runOrganizeFiles(action string, paths []string, trigger string) 
 
 // runOrganizeGroups is runOrganizeFiles applying only the groups of the preview given, all of
 // them when nil (#250).
-func (web *Web) runOrganizeGroups(action string, paths []string, groups []string, trigger string) (operations []process.Operation, err error) {
+func (web *Web) runOrganizeGroups(action string, paths []string, groups []string, trigger string) ([]process.Operation, error) {
+	return web.runOrganizing(action, trigger, func() ([]process.Operation, error) { return web.organizeGroups(action, paths, groups, false) })
+}
+
+// runOrganizing runs what moves or renames files as a task, and lets what knows the files by their
+// path follow them.
+func (web *Web) runOrganizing(action string, trigger string, run func() ([]process.Operation, error)) (operations []process.Operation, err error) {
 	kind := tasklog.TASK_ORGANIZE
 	if action == ORGANIZE_ACTION_CLEANUP {
 		kind = tasklog.TASK_CLEANUP
@@ -406,9 +423,10 @@ func (web *Web) runOrganizeGroups(action string, paths []string, groups []string
 		}
 		web.finishTask(taskId, failure)
 	}()
-	operations, err = web.organizeGroups(action, paths, groups, false)
+	operations, err = run()
 	web.verifications().follow(operations)
 	web.uncompressible().follow(operations)
+	web.ignoredIssues().follow(operations)
 	web.moves.record(operations)
 	web.followKeptChoices(operations)
 	// what it moved and renamed can be put back (see organizeundo.go)
@@ -469,6 +487,12 @@ func (web *Web) noteOrganized(taskId int64, operations []process.Operation) int 
 // removeFilesAsTask deletes files of the library as a cleanup task, while no scan,
 // compression, conversion, pack, check or copy can start, and gives what was deleted.
 func (web *Web) removeFilesAsTask(files []db.ExtendedFileInfo, reasons []string) (deleted int, freed int64, err error) {
+	return web.removeFilesAsTaskThen(files, reasons, nil)
+}
+
+// removeFilesAsTaskThen is removeFilesAsTask with something left to do once they are gone, before
+// anything else may touch the files.
+func (web *Web) removeFilesAsTaskThen(files []db.ExtendedFileInfo, reasons []string, then func(removed []process.Operation)) (deleted int, freed int64, err error) {
 	if !web.organizing.CompareAndSwap(false, true) {
 		return 0, 0, errOrganizeBusy
 	}
@@ -508,6 +532,7 @@ func (web *Web) removeFilesAsTask(files []db.ExtendedFileInfo, reasons []string)
 	}
 	web.verifications().follow(removed)
 	web.uncompressible().follow(removed)
+	web.ignoredIssues().follow(removed)
 	for i, op := range removed {
 		if op.Error == "" {
 			deleted++
@@ -517,6 +542,9 @@ func (web *Web) removeFilesAsTask(files []db.ExtendedFileInfo, reasons []string)
 		}
 	}
 	web.taskLog().SetCompressResult(taskId, deleted, freed)
+	if then != nil {
+		then(removed)
+	}
 	return deleted, freed, nil
 }
 
@@ -721,6 +749,8 @@ func (web *Web) failedFiles(localDB *db.LocalSwitchFilesDB, options settings.Org
 		}
 	}
 	found := map[string]string{}
+	// a file the user looked at and lets be (see ignoredissues.go) is organized with the others
+	ignored := web.ignoredIssues()
 	add := func(file db.ExtendedFileInfo) {
 		path := filepath.Join(file.BaseFolder, file.FileName)
 		whole := switchfs.WholeFile(path)
@@ -732,12 +762,15 @@ func (web *Web) failedFiles(localDB *db.LocalSwitchFilesDB, options settings.Org
 		}
 		for _, key := range []string{path, whole} {
 			if _, ok := damaged[key]; ok {
+				if ignored.has(key, ISSUE_DAMAGED) {
+					return
+				}
 				found[whole] = QUARANTINE_FAILED
 				return
 			}
 		}
 		for _, key := range []string{path, whole} {
-			if len(unsigned[key]) > 0 {
+			if len(unsigned[key]) > 0 && !ignored.has(key, ISSUE_UNSIGNED) {
 				found[whole] = QUARANTINE_MODIFIED
 				return
 			}

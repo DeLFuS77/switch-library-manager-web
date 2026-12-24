@@ -360,6 +360,11 @@ document.addEventListener('DOMContentLoaded', () => {
 	initHistoryCharts();
 	initIssueDelete();
 	initIssueKeep();
+	initIssueIgnore();
+	initCloseApp();
+	initTitleRename();
+	initTitleDelete();
+	showWaitingToast();
 	initUpdateKeep();
 	initDLCKeep();
 	initPlay();

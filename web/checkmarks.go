@@ -43,6 +43,8 @@ func cleanCheck(value string) string {
 type TitleCheck struct {
 	State  string
 	InFile bool
+	// the user lets it be in Issues
+	Ignored bool
 }
 
 // fileChecks are the results of the checks the marks are made from, by the clean path of each
@@ -61,6 +63,15 @@ type fileChecks struct {
 	// the copies damaged or modified of each file of the library, by the clean path of the file
 	// they copy (see keptCopies)
 	copies map[string][]string
+	// the issues the user lets be
+	ignored *ignoredIssueStore
+}
+
+// letBe marks what was found in a file as ignored, when the user lets it be in Issues.
+func (c *fileChecks) letBe(check TitleCheck, path string) TitleCheck {
+	kind := map[string]string{CHECK_CORRUPTED: ISSUE_DAMAGED, CHECK_MODIFIED: ISSUE_UNSIGNED}[check.State]
+	check.Ignored = c.ignored != nil && c.ignored.has(path, kind)
+	return check
 }
 
 // keptCopies are the copies the library keeps aside of its files, by the clean path of the file
@@ -105,7 +116,7 @@ func (c *fileChecks) flagged(path string) bool {
 // files damaged or modified are looked at on the disk.
 func (web *Web) libraryChecks(localDB *db.LocalSwitchFilesDB) *fileChecks {
 	store := web.verifications()
-	checks := &fileChecks{damaged: map[string]string{}, unsigned: map[string][]string{}}
+	checks := &fileChecks{damaged: map[string]string{}, unsigned: map[string][]string{}, ignored: web.ignoredIssues()}
 	for path, reason := range store.damaged() {
 		checks.damaged[filepath.Clean(path)] = reason
 	}
@@ -121,7 +132,7 @@ func (web *Web) libraryChecks(localDB *db.LocalSwitchFilesDB) *fileChecks {
 // looked at on the disk only when a check found it damaged or modified, once for all its titles.
 func (web *Web) gameChecks(localDB *db.LocalSwitchFilesDB, local *db.SwitchGameFiles) *fileChecks {
 	store := web.verifications()
-	checks := &fileChecks{damaged: map[string]string{}, unsigned: map[string][]string{}}
+	checks := &fileChecks{damaged: map[string]string{}, unsigned: map[string][]string{}, ignored: web.ignoredIssues()}
 	seen := map[string]bool{}
 	look := func(file db.ExtendedFileInfo) {
 		path := checkPath(file)
@@ -286,9 +297,9 @@ func (c *fileChecks) titleIn(path string, mine map[string]bool) TitleCheck {
 		id := damagedContent(reason)
 		switch {
 		case id != "" && mine[id]:
-			return TitleCheck{State: CHECK_CORRUPTED}
+			return c.letBe(TitleCheck{State: CHECK_CORRUPTED}, path)
 		case id == "" || !c.contents[path][id]:
-			return TitleCheck{State: CHECK_CORRUPTED, InFile: several}
+			return c.letBe(TitleCheck{State: CHECK_CORRUPTED, InFile: several}, path)
 		}
 		// the damage is of another title of the file: this one may still be modified
 	}
@@ -303,9 +314,9 @@ func (c *fileChecks) titleIn(path string, mine map[string]bool) TitleCheck {
 	}
 	switch {
 	case own:
-		return TitleCheck{State: CHECK_MODIFIED}
+		return c.letBe(TitleCheck{State: CHECK_MODIFIED}, path)
 	case unknown:
-		return TitleCheck{State: CHECK_MODIFIED, InFile: several}
+		return c.letBe(TitleCheck{State: CHECK_MODIFIED, InFile: several}, path)
 	}
 	return TitleCheck{}
 }

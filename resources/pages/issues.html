@@ -143,6 +143,9 @@
 						<div class="mt-2 admin-only"><button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-update-keep="{{.File}}" data-keep="true"><span class="bi bi-pin-angle me-1" aria-hidden="true"></span>{{t "Keep this update"}}</button></div>
 						{{- end}}
 					</div>
+					{{- if ge .Size 0}}
+					<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill issue-ignore admin-only" data-issue-ignore="{{.File}}" data-kind="{{.KindName}}" aria-label="{{t "Ignore"}}: {{fileBase .File}}" title="{{t "Stops counting it here. It comes back if the file changes."}}"><span class="bi bi-eye-slash" aria-hidden="true"></span><span class="issue-ignore-label">{{t "Ignore"}}</span></button>
+					{{- end}}
 				</li>
 				{{- end}}
 			</ul>
@@ -150,7 +153,27 @@
 			{{- else if .Filter.Keyword}}
 			{{- template "noResults" .Filter}}
 			{{- else}}
-			{{- template "emptyState" (dict "Icon" "bi-shield-check" "Tone" "success" "Title" (t "No issues") "Text" (t "Every file in your folders was recognized.") "ActionHref" "" "ActionLabel" "" "ActionIcon" "")}}
+			{{- $text := t "Every file in your folders was recognized."}}{{if .Ignored}}{{$text = t "Only the ones you ignored are left."}}{{end}}
+			{{- template "emptyState" (dict "Icon" "bi-shield-check" "Tone" "success" "Title" (t "No issues") "Text" $text "ActionHref" "" "ActionLabel" "" "ActionIcon" "")}}
+			{{- end}}
+			{{- if .Ignored}}
+			<details class="surface mt-4 issues-ignored" data-issues-ignored>
+				<summary class="section-title mb-0"><span class="bi bi-eye-slash" aria-hidden="true"></span>{{t "Ignored issues"}} <span class="badge rounded-pill text-bg-secondary">{{num (len .Ignored)}}</span></summary>
+				<p class="small text-body-secondary mt-2 mb-3">{{t "They are not counted, and Organize treats their files as the others. One comes back when its file changes."}}</p>
+				<ul class="item-list">
+					{{- range .Ignored}}
+					<li class="item-row">
+						<span class="issue-icon bi {{issueIcon .Reason}}" aria-hidden="true"></span>
+						<div class="item-main">
+							<div class="item-name" title="{{.File}}">{{fileBase .File}}</div>
+							<div class="issue-reason" title="{{issue .Reason}}">{{t .Name}}</div>
+							<div class="item-meta"><span class="text-break">{{fileDir .File}}</span></div>
+						</div>
+						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill issue-ignore admin-only" data-issue-ignore="{{.File}}" data-kind="{{.KindName}}" data-ignore="false" aria-label="{{t "Show again"}}: {{fileBase .File}}" title="{{t "Show again"}}"><span class="bi bi-arrow-counterclockwise" aria-hidden="true"></span><span class="issue-ignore-label">{{t "Show again"}}</span></button>
+					</li>
+					{{- end}}
+				</ul>
+			</details>
 			{{- end}}
 			{{- if .UnsupportedTypes}}
 			<div class="modal fade admin-only" id="nonGameChoose" tabindex="-1" aria-labelledby="nonGameChooseTitle" aria-hidden="true" data-non-game-quarantine="{{.Quarantine}}">

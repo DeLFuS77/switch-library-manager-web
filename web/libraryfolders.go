@@ -46,7 +46,7 @@ func folderId(path string) string {
 func libraryFolders(s *settings.AppSettings) []LibraryFolder {
 	folders := []LibraryFolder{}
 	seen := map[string]bool{}
-	for _, path := range scanFolders(s) {
+	for _, path := range foldersWithInbox(s) {
 		id := folderId(path)
 		if seen[id] {
 			continue

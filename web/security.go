@@ -167,6 +167,11 @@ func withHealthCheck(next http.Handler) http.Handler {
 		w.Header().Set("Cache-Control", "no-store")
 		w.Write([]byte(startingScript))
 	})
+	mux.HandleFunc("/closed.js", func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "text/javascript; charset=utf-8")
+		w.Header().Set("Cache-Control", "no-store")
+		w.Write([]byte(closedScript))
+	})
 	mux.Handle("/", next)
 	return mux
 }

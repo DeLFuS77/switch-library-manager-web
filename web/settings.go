@@ -532,6 +532,7 @@ func (web *Web) saveSettings(form *SettingsForm, lang string) SuccessResponse {
 	}
 
 	message := i18n.Translate(lang, "Settings changed successfully. The library is being rescanned.")
+	web.watchFoldersAgain()
 	if !web.Rescan(tasklog.TRIGGER_SETTINGS) {
 		message = i18n.Translate(lang, "Settings changed successfully. They will be applied by the next synchronization.")
 	}

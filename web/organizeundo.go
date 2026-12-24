@@ -372,6 +372,7 @@ func (web *Web) runUndo(id int64, lang string) (response UndoResponse, err error
 	// the tasks and the records of the files follow them to where they are now
 	web.verifications().follow(moved)
 	web.uncompressible().follow(moved)
+	web.ignoredIssues().follow(moved)
 	web.moves.record(moved)
 	web.followKeptChoices(moved)
 	if err := web.organizeRuns().undone(run.Id, left, deleted); err != nil {

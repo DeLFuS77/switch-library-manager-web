@@ -247,6 +247,10 @@ type TitlePageData struct {
 	ShortConsoles []string
 	// how much the user played the game on their consoles, as they tell it; nil when never
 	Played *TitlePlayed
+	// some file of the game, or its folder, has another name than Organize would write, and what
+	// can be deleted of it: for an administrator (see titlefiles.go)
+	CanRename bool
+	Removal   TitleRemoval
 }
 
 func newTitleFile(info db.SwitchFileInfo, fileType string, downloadUrl string) *TitleFile {
@@ -648,6 +652,7 @@ func (web *Web) HandleTitle() {
 	web.handleEmuPack()
 	web.handleNupFix()
 	web.handleNupIcon()
+	web.handleTitleFiles()
 
 	web.router.HandleFunc("/title/{titleId}.html", func(w http.ResponseWriter, r *http.Request) {
 		detail, ok := web.getTitleDetail(mux.Vars(r)["titleId"], web.requestLanguage(r))
@@ -668,8 +673,16 @@ func (web *Web) HandleTitle() {
 			check := web.userFirmwareCheck(playUser(r))
 			data.Title.FirmwareTooNew, data.ShortConsoles = check.tooNew(required), check.short(required)
 		}
+		if detail.HasFiles() && isAdminRequest(r) {
+			data.CanRename, data.Removal = web.titleNamesDiffer(detail.Id), web.titleRemoval(detail.Id)
+		}
 		web.render(w, r, templates, data)
 	}).Methods("GET")
+}
+
+// HasFiles reports whether the library has a file of the game, of an update or of a DLC of it.
+func (t TitleDetail) HasFiles() bool {
+	return t.Base != nil || len(t.Updates) > 0 || t.DlcOwned > 0
 }
 
 // NoFile reports whether the user has the game without a file of it in the library.

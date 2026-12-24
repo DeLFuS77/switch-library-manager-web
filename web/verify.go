@@ -1431,7 +1431,7 @@ func (web *Web) HandleVerify() {
 			paths = web.spaceVerifyPaths()
 		case "inbox":
 			_, localDB := web.state.get()
-			paths = append([]string{}, process.InboxFiles(localDB, inboxFolder(settings.ReadSettings(web.dataFolder)))...)
+			paths = append([]string{}, inboxOf(settings.ReadSettings(web.dataFolder)).Files(localDB)...)
 			if len(paths) == 0 {
 				writeJSON(w, http.StatusOK, map[string]any{"nothing": true})
 				return

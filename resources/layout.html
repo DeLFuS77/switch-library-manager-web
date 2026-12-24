@@ -346,4 +346,10 @@
 	</form>
 </li>
 {{- end}}
+{{- if .Auth.CanClose}}
+{{- if not .Auth.Enabled}}
+<li><hr class="dropdown-divider"></li>
+{{- end}}
+<li><button type="button" class="dropdown-item" data-close-app><span class="bi bi-power me-2" aria-hidden="true"></span>{{t "Close SLMW"}}</button></li>
+{{- end}}
 {{- end}}

@@ -151,7 +151,7 @@ func (web *Web) updatePageData() UpdatePageData {
 		file.Close()
 	}
 	folders := []string{containerDataFolder}
-	scanned := scanFolders(appSettings)
+	scanned := foldersWithInbox(appSettings)
 	for _, folder := range scanned {
 		// an inbox inside a folder of the library comes with it
 		if folder == inboxFolder(appSettings) && slices.ContainsFunc(scanned, func(other string) bool {

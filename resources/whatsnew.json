@@ -1,4 +1,83 @@
 {
+  "2.0.60": {
+    "en": [
+      "The page of a game can rename its files and its folder, or delete them after a confirmation.",
+      "The inbox can be the top of a drive, with only its loose files, and its games can go to a folder chosen in the library.",
+      "Any issue can be ignored: it stops counting until its file changes.",
+      "The cards of the Library show the size of each game, and covers and screenshots take much less space on the disk.",
+      "Close SLMW, in the menu of the gear (not with Docker)."
+    ],
+    "es": [
+      "La página de un juego puede renombrar sus archivos y su carpeta, o borrarlos tras una confirmación.",
+      "La entrada puede ser la raíz de un disco, solo con sus archivos sueltos, y sus juegos pueden ir a una carpeta elegida de la biblioteca.",
+      "Cualquier problema se puede ignorar: deja de contar hasta que su archivo cambie.",
+      "Las tarjetas de la Biblioteca enseñan el tamaño de cada juego, y las carátulas y capturas ocupan mucho menos en el disco.",
+      "Cerrar SLMW, en el menú de la rueda (no con Docker)."
+    ],
+    "de": [
+      "Auf der Seite eines Spiels lassen sich seine Dateien und sein Ordner umbenennen oder nach einer Bestätigung löschen.",
+      "Der Eingang kann das Stammverzeichnis eines Laufwerks sein, nur mit den losen Dateien, und seine Spiele können in einen gewählten Ordner der Bibliothek gehen.",
+      "Jedes Problem lässt sich ignorieren: Es zählt nicht mehr, bis sich seine Datei ändert.",
+      "Die Karten der Bibliothek zeigen die Größe jedes Spiels, und Cover und Screenshots brauchen viel weniger Speicherplatz.",
+      "SLMW beenden, im Menü des Zahnrads (nicht mit Docker)."
+    ],
+    "fr": [
+      "La page d'un jeu peut renommer ses fichiers et son dossier, ou les supprimer après confirmation.",
+      "L'arrivée peut être la racine d'un disque, avec ses seuls fichiers isolés, et ses jeux peuvent aller dans un dossier choisi de la bibliothèque.",
+      "Tout problème peut être ignoré : il ne compte plus tant que son fichier ne change pas.",
+      "Les cartes de la Bibliothèque montrent la taille de chaque jeu, et les jaquettes et captures prennent beaucoup moins de place sur le disque.",
+      "Fermer SLMW, dans le menu de la roue dentée (pas avec Docker)."
+    ],
+    "it": [
+      "La pagina di un gioco può rinominare i suoi file e la sua cartella, o eliminarli dopo una conferma.",
+      "In arrivo può essere la radice di un disco, solo con i file sciolti, e i suoi giochi possono andare in una cartella scelta della libreria.",
+      "Ogni problema si può ignorare: non conta più finché il suo file non cambia.",
+      "Le schede della Libreria mostrano la dimensione di ogni gioco, e copertine e schermate occupano molto meno spazio sul disco.",
+      "Chiudi SLMW, nel menu dell'ingranaggio (non con Docker)."
+    ],
+    "pt": [
+      "A página de um jogo pode renomear os seus ficheiros e a sua pasta, ou eliminá-los após uma confirmação.",
+      "A entrada pode ser a raiz de um disco, só com os ficheiros soltos, e os seus jogos podem ir para uma pasta escolhida da biblioteca.",
+      "Qualquer problema pode ser ignorado: deixa de contar até o seu ficheiro mudar.",
+      "Os cartões da Biblioteca mostram o tamanho de cada jogo, e as capas e capturas ocupam muito menos espaço no disco.",
+      "Fechar o SLMW, no menu da roda dentada (não com Docker)."
+    ],
+    "nl": [
+      "De pagina van een spel kan de bestanden en de map hernoemen, of ze na bevestiging verwijderen.",
+      "De inbox kan de hoofdmap van een schijf zijn, met alleen de losse bestanden, en de spellen kunnen naar een gekozen map van de bibliotheek gaan.",
+      "Elk probleem kan worden genegeerd: het telt niet meer mee tot het bestand verandert.",
+      "De kaarten van de Bibliotheek tonen de grootte van elk spel, en covers en schermafbeeldingen nemen veel minder schijfruimte in.",
+      "SLMW afsluiten, in het menu van het tandwiel (niet met Docker)."
+    ],
+    "ru": [
+      "На странице игры можно переименовать её файлы и папку или удалить их после подтверждения.",
+      "Папкой «Входящие» может быть корень диска, только с отдельными файлами, а её игры можно отправлять в выбранную папку библиотеки.",
+      "Любую проблему можно игнорировать: она не считается, пока её файл не изменится.",
+      "Карточки Библиотеки показывают размер каждой игры, а обложки и скриншоты занимают на диске гораздо меньше места.",
+      "Закрыть SLMW — в меню с шестерёнкой (не в Docker)."
+    ],
+    "ja": [
+      "ゲームのページで、そのファイルとフォルダーの名前を変更したり、確認のうえで削除したりできます。",
+      "受信フォルダーにドライブのルートを選べます（直下のファイルのみ）。ゲームの移動先もライブラリ内のフォルダーから選べます。",
+      "どの問題も無視できます。ファイルが変わるまで数えられません。",
+      "ライブラリのカードに各ゲームのサイズを表示し、カバーとスクリーンショットのディスク使用量を大きく減らしました。",
+      "歯車のメニューに「SLMWを終了」を追加しました（Dockerを除く）。"
+    ],
+    "ko": [
+      "게임 페이지에서 파일과 폴더의 이름을 바꾸거나, 확인 후 삭제할 수 있습니다.",
+      "받은 폴더로 드라이브의 루트를 고를 수 있고(바로 안에 있는 파일만), 게임이 옮겨질 라이브러리 폴더도 고를 수 있습니다.",
+      "모든 파일 문제를 무시할 수 있습니다. 파일이 바뀔 때까지 세지 않습니다.",
+      "라이브러리 카드에 각 게임의 크기가 표시되고, 커버와 스크린샷이 디스크를 훨씬 적게 차지합니다.",
+      "톱니바퀴 메뉴에 SLMW 종료가 생겼습니다(Docker 제외)."
+    ],
+    "zh": [
+      "在游戏页面可以重命名其文件和文件夹，或在确认后删除它们。",
+      "收件夹可以是磁盘的根目录（只计入其中的散文件），其中的游戏可以移到游戏库中选定的文件夹。",
+      "任何问题都可以忽略：在其文件更改之前不再计数。",
+      "游戏库的卡片会显示每个游戏的大小，封面和截图占用的磁盘空间也少得多。",
+      "齿轮菜单中新增“关闭 SLMW”（Docker 除外）。"
+    ]
+  },
   "2.0.59": {
     "en": [
       "Organize, with renaming off, no longer says that a file with several DLC of a game has another file with its name."

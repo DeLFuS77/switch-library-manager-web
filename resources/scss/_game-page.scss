@@ -576,6 +576,24 @@
 	overflow-wrap: anywhere;
 }
 
+// letting an issue be: a quiet button at the end of its row, only its icon on a phone
+.issue-ignore {
+	display: inline-flex;
+	align-items: center;
+	gap: .35rem;
+	align-self: start;
+
+	@include media-breakpoint-down(sm) {
+		.issue-ignore-label {
+			display: none;
+		}
+	}
+}
+
+.issues-ignored summary {
+	cursor: pointer;
+}
+
 .issue-size {
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;
@@ -1142,4 +1160,82 @@
 	> .form-text {
 		@include visually-hidden();
 	}
+}
+
+// the head of a section with a button at its end
+.section-head {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: .5rem 1rem;
+
+	.btn {
+		margin-bottom: .5rem;
+	}
+}
+
+// the window that renames the files of a game: the old name over the new one
+.rename-list {
+	display: grid;
+	gap: .75rem;
+}
+
+.rename-kind {
+	font-size: var(--slm-text-sm);
+	font-weight: 600;
+
+	&:not(:first-child) {
+		margin-top: .25rem;
+	}
+}
+
+.rename-row {
+	display: flex;
+	gap: .75rem;
+	padding: .6rem .8rem;
+	border-radius: $border-radius;
+	background: var(--slm-surface-muted);
+
+	.form-check-input {
+		flex-shrink: 0;
+	}
+}
+
+.rename-names {
+	min-width: 0;
+}
+
+.rename-problem {
+	display: flex;
+	gap: .5rem;
+	font-size: var(--slm-text-sm);
+	color: var(--bs-warning-text-emphasis);
+}
+
+// the window that deletes a game: what goes, with what it takes at the end of its row
+.remove-list {
+	display: grid;
+	gap: .6rem;
+}
+
+.remove-row {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 .6rem;
+	margin: 0;
+
+	.form-check-label {
+		flex: 1;
+	}
+
+	.form-text {
+		flex-basis: 100%;
+	}
+}
+
+.remove-size {
+	font-size: var(--slm-text-sm);
+	color: var(--bs-secondary-color);
+	font-variant-numeric: tabular-nums;
 }

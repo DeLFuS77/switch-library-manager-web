@@ -29,7 +29,7 @@ const (
 	TITLE_JSON_FILENAME    = "titles.json"
 	VERSIONS_JSON_FILENAME = "versions.json"
 	SLM_VERSION            = "1.4.0"
-	SLM_WEB_VERSION        = "2.0.59"
+	SLM_WEB_VERSION        = "2.0.60"
 	REPOSITORY_OWNER       = "DeLFuS77"
 	// the release where the "Update title data" workflow of this repository publishes the files
 	// it generates; next to each one it publishes the same file compressed (see CompressedFirst)
@@ -166,8 +166,13 @@ type OrganizeOptions struct {
 	// the inbox (AppSettings.InboxFolder), given when organizing: its files leave it for the library
 	// when a run asks for them, and stay in every other one; never saved with these options
 	Inbox string `json:"-"`
+	// only the files right in the inbox are its own (AppSettings.InboxFlat), given with Inbox
+	InboxFlat bool `json:"-"`
 	// the run takes the files given out of the inbox, given with Inbox; never saved
 	TakeInbox bool `json:"-"`
+	// the folder of the library the new games of the inbox go to (AppSettings.InboxTarget), "" for
+	// the library folder itself: a game in it stays in it when the library is organized; never saved
+	InboxTarget string `json:"-"`
 	// the files a check found damaged go to the quarantine before organizing, where they wait
 	// until put back or deleted by hand; with SetAsideModified, the ones with an NCA not signed
 	// by Nintendo too (#248)
@@ -359,7 +364,13 @@ type AppSettings struct {
 	ScanFolders            []string          `json:"scan_folders"`
 	// the folder new games are left in: scanned as the others, and its files go to the library
 	// once the user accepts what Organize will do with them (#266)
-	InboxFolder       string          `json:"inbox_folder,omitempty"`
+	InboxFolder string `json:"inbox_folder,omitempty"`
+	// only the files right in the inbox count, not the ones in its folders: for the top of a drive.
+	// Always so for an inbox with the library inside it
+	InboxFlat bool `json:"inbox_flat,omitempty"`
+	// where in the library the games of the inbox go: a folder inside one of the library, "" for
+	// the library folder
+	InboxTarget       string          `json:"inbox_target,omitempty"`
 	Port              int             `json:"port"`
 	Debug             bool            `json:"debug"`
 	OrganizeOptions   OrganizeOptions `json:"organize_options"`

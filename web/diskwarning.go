@@ -2,6 +2,7 @@ package web
 
 import (
 	"path/filepath"
+	"slices"
 	"sync"
 	"time"
 
@@ -53,7 +54,7 @@ func (web *Web) lowDisks() []LowDisk {
 		return web.disks.low
 	}
 	web.disks.checked = time.Now()
-	web.disks.low = measureLowDisks(scanFolders(settings.ReadSettings(web.dataFolder)), lowDiskPercent, lowDiskCeiling)
+	web.disks.low = measureLowDisks(foldersWithInbox(settings.ReadSettings(web.dataFolder)), lowDiskPercent, lowDiskCeiling)
 	return web.disks.low
 }
 
@@ -62,7 +63,7 @@ func (web *Web) lowDisks() []LowDisk {
 func (web *Web) librarySpace() (int64, int64) {
 	var free, total int64
 	seen := map[[2]uint64]bool{}
-	for _, folder := range scanFolders(settings.ReadSettings(web.dataFolder)) {
+	for _, folder := range foldersWithInbox(settings.ReadSettings(web.dataFolder)) {
 		available, size, err := diskfree.Space(folder)
 		if err != nil || size == 0 || seen[[2]uint64{available, size}] {
 			continue
@@ -79,22 +80,37 @@ func shortOfSpace(free uint64, total uint64, percent int, ceiling uint64) bool {
 	return free*100 < total*uint64(percent) && free < ceiling
 }
 
+// measuredDisk is the space of the volume of a folder, as it was measured.
+type measuredDisk struct {
+	volume      string
+	free, total uint64
+}
+
+// same tells whether two folders are on one disk: they give the same figures, or, as something can
+// be written between both, almost the same ones on a volume of the same name. The name alone does
+// not tell: on Windows, a disk can be a folder of another.
+func (d measuredDisk) same(other measuredDisk) bool {
+	if d.total != other.total {
+		return false
+	}
+	return d.free == other.free || d.volume == other.volume && max(d.free, other.free)-min(d.free, other.free) < 1<<30
+}
+
 // measureLowDisks measures the volumes of the folders and lists the ones short of space: with
 // less than percent free and less than ceiling bytes.
 func measureLowDisks(folders []string, percent int, ceiling uint64) []LowDisk {
 	low := []LowDisk{}
-	seen := map[[2]uint64]bool{}
+	seen := []measuredDisk{}
 	for _, folder := range folders {
 		free, total, err := diskfree.Space(folder)
 		if err != nil || total == 0 {
 			continue
 		}
-		// folders on the same volume give the same figures
-		volume := [2]uint64{free, total}
-		if seen[volume] {
+		disk := measuredDisk{volume: diskfree.Volume(folder), free: free, total: total}
+		if slices.ContainsFunc(seen, disk.same) {
 			continue
 		}
-		seen[volume] = true
+		seen = append(seen, disk)
 		if shortOfSpace(free, total, percent, ceiling) {
 			low = append(low, LowDisk{Folder: filepath.Clean(folder), Free: int64(free), Total: int64(total), Percent: int(free * 100 / total)})
 		}
@@ -110,7 +126,7 @@ func (web *Web) checkDiskSpace() {
 	// the volumes reported stay so until they are above the higher margin
 	stillLow := map[string]bool{}
 	if len(low) > 0 || web.disks.anyReported() {
-		for _, disk := range measureLowDisks(scanFolders(settings.ReadSettings(web.dataFolder)), lowDiskRecoveredPercent, lowDiskRecoveredCeiling) {
+		for _, disk := range measureLowDisks(foldersWithInbox(settings.ReadSettings(web.dataFolder)), lowDiskRecoveredPercent, lowDiskRecoveredCeiling) {
 			stillLow[disk.Folder] = true
 		}
 	}

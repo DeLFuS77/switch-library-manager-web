@@ -172,6 +172,11 @@ type Web struct {
 	// files that could not be compressed (see uncompressible.go)
 	uncompressibleStore *uncompressibleStore
 	uncompressibleOnce  sync.Once
+	// the issues the user lets be (see ignoredissues.go)
+	ignoredIssuesStore *ignoredIssueStore
+	ignoredIssuesOnce  sync.Once
+	// the pictures of the cache were looked at since the app started (see smallerpictures.go)
+	picturesLooked atomic.Bool
 	// the files checked for their title key (see titlekeys.go)
 	titleKeysStore *titleKeyStore
 	titleKeysOnce  sync.Once
@@ -241,6 +246,8 @@ type Web struct {
 	scansDone atomic.Uint64
 	// the last scan the app asked for after changing the files itself (see noteAppScan)
 	appScan atomic.Pointer[appScanRequest]
+	// the folders of the settings changed (see watchFoldersAgain)
+	foldersChosen chan struct{}
 	// when the scan running or last run started, and a rescan asked while it ran (the files
 	// changed meanwhile, e.g. a compression ended), done once it ends
 	scanStarted   atomic.Int64
@@ -962,7 +969,8 @@ func strToTime(layout, value string) (time.Time, error) {
 }
 
 func CreateWeb(router *mux.Router, embedFS embed.FS, appSettings *settings.AppSettings, dataFolder string, sugarLogger *zap.SugaredLogger) *Web {
-	return &Web{router: router, embedFS: embedFS, appSettings: appSettings, dataFolder: dataFolder, sugarLogger: sugarLogger}
+	return &Web{router: router, embedFS: embedFS, appSettings: appSettings, dataFolder: dataFolder, sugarLogger: sugarLogger,
+		foldersChosen: make(chan struct{}, 1)}
 }
 
 func (web *Web) Start() {
@@ -1110,6 +1118,7 @@ func (web *Web) Start() {
 	web.HandleMaintenance()
 	web.HandleCovers()
 	web.HandleOfflineShots()
+	web.HandleClose()
 	web.HandleUpdateGuide()
 	web.HandleWishlist()
 	web.HandleOwned()
@@ -1527,7 +1536,12 @@ func (web *Web) buildLocalDB(switchDB *db.SwitchTitlesDB, ignoreCache bool) (*db
 		web.localDbManager.KeysChanged(settings.KeysFingerprint())
 	}
 
-	return web.localDbManager.CreateLocalSwitchFilesDB(switchDB, web.dataFolder, scanFolders(settingsObj), web, true, ignoreCache)
+	// a flat inbox is no folder of the library: only the games right in it are read
+	loose := ""
+	if inbox := inboxOf(settingsObj); inbox.Flat {
+		loose = inbox.Folder
+	}
+	return web.localDbManager.ScanLibrary(switchDB, web.dataFolder, scanFolders(settingsObj), loose, web, true, ignoreCache)
 }
 
 // loadLocalizedTitles loads the names and descriptions of the title languages. With

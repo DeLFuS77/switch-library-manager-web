@@ -102,6 +102,20 @@ document.addEventListener('hidden.bs.modal', () => {
 	}
 });
 
+// a notice shown by the page opened next, when the one it is about is left
+const NEXT_TOAST_KEY = 'slm_next_toast';
+function toastOnNextPage(...notice) {
+	sessionStorage.setItem(NEXT_TOAST_KEY, JSON.stringify({ notice, at: Date.now() }));
+}
+
+function showWaitingToast() {
+	const waiting = JSON.parse(sessionStorage.getItem(NEXT_TOAST_KEY) || 'null');
+	sessionStorage.removeItem(NEXT_TOAST_KEY);
+	if (waiting && Date.now() - waiting.at < 15000) {
+		showToast(...waiting.notice);
+	}
+}
+
 // options.action adds a button to the toast ({ label, run }): pressing it closes the toast and
 // runs it (Undo, Try again). A toast with an action is never merged with another one, as each
 // action belongs to its own item.

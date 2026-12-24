@@ -152,7 +152,7 @@ func uploadName(name string) string {
 // main one first.
 func (web *Web) uploadFolders() []string {
 	folders := []string{}
-	for _, folder := range scanFolders(settings.ReadSettings(web.dataFolder)) {
+	for _, folder := range foldersWithInbox(settings.ReadSettings(web.dataFolder)) {
 		if info, err := os.Stat(folder); err == nil && info.IsDir() {
 			folders = append(folders, folder)
 		}

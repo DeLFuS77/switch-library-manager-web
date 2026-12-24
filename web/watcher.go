@@ -7,7 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
+	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"github.com/fsnotify/fsnotify"
 )
@@ -24,14 +26,32 @@ const (
 )
 
 // scanFolders returns the configured library folders, with the inbox as the last one: of a game
-// that is in both, the library keeps its own file.
+// that is in both, the library keeps its own file. All that is in them is the library's, to be
+// walked, organized and tidied; so a flat inbox (process.Inbox), of which only its loose games
+// are, is not one of them (see foldersWithInbox).
 func scanFolders(s *settings.AppSettings) []string {
+	folders := configuredFolders(s)
+	if inbox := inboxOf(s); inbox.Folder != "" && !inbox.Flat {
+		folders = append(folders, inbox.Folder)
+	}
+	return folders
+}
+
+// configuredFolders are the library folders of the settings, without looking at the disk.
+func configuredFolders(s *settings.AppSettings) []string {
 	folders := []string{}
 	for _, folder := range append([]string{s.Folder}, s.ScanFolders...) {
 		if folder != "" {
 			folders = append(folders, folder)
 		}
 	}
+	return folders
+}
+
+// foldersWithInbox is scanFolders with a flat inbox too: every folder a game can be in, for what
+// tells them or looks at their disks, and never for what walks them or deletes in them.
+func foldersWithInbox(s *settings.AppSettings) []string {
+	folders := configuredFolders(s)
 	if inbox := inboxFolder(s); inbox != "" {
 		folders = append(folders, inbox)
 	}
@@ -58,6 +78,8 @@ var allowedWatchIntervals = map[int]struct{}{0: {}, 2: {}, 10: {}, 30: {}, 60: {
 
 // folderWatcher rescans the library when the files in the library folders change.
 type folderWatcher struct {
+	// ends run once closed; nil in the app, where it goes on until the end
+	stop      chan struct{}
 	web       *Web
 	tree      *dirTree
 	notify    *fsnotify.Watcher
@@ -66,6 +88,8 @@ type folderWatcher struct {
 	lastCheck uint64
 	// the folders found by the last check
 	dirs []string
+	// the inbox when only its loose games count, "" otherwise
+	flatInbox string
 	// a task changed the files while the watcher waited, and the scans done by then
 	waited     bool
 	waitedScan uint64
@@ -90,6 +114,16 @@ type appScanRequest struct {
 func (web *Web) noteAppScan(trigger string) {
 	if trigger == tasklog.TRIGGER_COMPRESS || trigger == tasklog.TRIGGER_ORGANIZE || trigger == tasklog.TRIGGER_UPLOAD {
 		web.appScan.Store(&appScanRequest{at: time.Now(), scans: web.scansDone.Load()})
+	}
+}
+
+// watchFoldersAgain tells the watcher that the folders of the settings changed: a file left in a new
+// one is seen at once, and not after the next check of all of them.
+func (web *Web) watchFoldersAgain() {
+	select {
+	case web.foldersChosen <- struct{}{}:
+	default:
+		// told already, or nobody watches
 	}
 }
 
@@ -121,8 +155,21 @@ func (web *Web) StartFolderWatcher() {
 func (w *folderWatcher) fingerprint() uint64 {
 	appSettings := settings.ReadSettings(w.web.dataFolder)
 	fingerprint, dirs := w.tree.refresh(scanFolders(appSettings), appSettings.ExcludeFolders)
+	w.flatInbox = ""
+	if inbox := inboxOf(appSettings); inbox.Flat {
+		w.flatInbox = inbox.Folder
+		fingerprint ^= looseFingerprint(inbox.Folder)
+		dirs = append(dirs, inbox.Folder)
+	}
 	w.dirs = dirs
 	return fingerprint
+}
+
+// foreign tells a change that is not of the library: all but the games in a flat inbox. The system
+// may write there without a pause, and the watcher waits for one to scan; a folder made there is
+// not to be watched either.
+func (w *folderWatcher) foreign(path string) bool {
+	return w.flatInbox != "" && process.Inbox{Folder: w.flatInbox, Flat: true}.HasFile(path) && !db.IsLooseGame(filepath.Base(path))
 }
 
 func (w *folderWatcher) run() {
@@ -147,6 +194,9 @@ func (w *folderWatcher) run() {
 				events = nil
 				continue
 			}
+			if w.foreign(event.Name) {
+				continue
+			}
 			if event.Has(fsnotify.Create) {
 				// new sub-folders are watched too
 				if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
@@ -161,6 +211,11 @@ func (w *folderWatcher) run() {
 				continue
 			}
 			w.web.sugarLogger.Debugf("Folder watcher error: %v", err)
+		case <-w.stop:
+			return
+		case <-w.web.foldersChosen:
+			w.lastCheck = w.fingerprint()
+			w.updateWatches()
 		case <-quiet.C:
 			w.checkStable()
 		case <-ticker.C:
