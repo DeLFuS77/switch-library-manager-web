@@ -360,6 +360,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	initHistoryCharts();
 	initIssueDelete();
 	initIssueKeep();
+	initIssueIgnore();
 	initUpdateKeep();
 	initDLCKeep();
 	initPlay();

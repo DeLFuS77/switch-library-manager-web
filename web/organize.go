@@ -410,6 +410,7 @@ func (web *Web) runOrganizeGroups(action string, paths []string, groups []string
 	operations, err = web.organizeGroups(action, paths, groups, false)
 	web.verifications().follow(operations)
 	web.uncompressible().follow(operations)
+	web.ignoredIssues().follow(operations)
 	web.moves.record(operations)
 	web.followKeptChoices(operations)
 	// what it moved and renamed can be put back (see organizeundo.go)
@@ -509,6 +510,7 @@ func (web *Web) removeFilesAsTask(files []db.ExtendedFileInfo, reasons []string)
 	}
 	web.verifications().follow(removed)
 	web.uncompressible().follow(removed)
+	web.ignoredIssues().follow(removed)
 	for i, op := range removed {
 		if op.Error == "" {
 			deleted++
@@ -722,6 +724,8 @@ func (web *Web) failedFiles(localDB *db.LocalSwitchFilesDB, options settings.Org
 		}
 	}
 	found := map[string]string{}
+	// a file the user looked at and lets be (see ignoredissues.go) is organized with the others
+	ignored := web.ignoredIssues()
 	add := func(file db.ExtendedFileInfo) {
 		path := filepath.Join(file.BaseFolder, file.FileName)
 		whole := switchfs.WholeFile(path)
@@ -733,12 +737,15 @@ func (web *Web) failedFiles(localDB *db.LocalSwitchFilesDB, options settings.Org
 		}
 		for _, key := range []string{path, whole} {
 			if _, ok := damaged[key]; ok {
+				if ignored.has(key, ISSUE_DAMAGED) {
+					return
+				}
 				found[whole] = QUARANTINE_FAILED
 				return
 			}
 		}
 		for _, key := range []string{path, whole} {
-			if len(unsigned[key]) > 0 {
+			if len(unsigned[key]) > 0 && !ignored.has(key, ISSUE_UNSIGNED) {
 				found[whole] = QUARANTINE_MODIFIED
 				return
 			}

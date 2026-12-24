@@ -568,6 +568,44 @@ function initIssueKeep() {
 	}));
 }
 
+const ISSUE_IGNORED_KEY = 'slm_issue_ignored';
+
+// Issues: an issue let be, or listed again (#266): its row leaves, the page counts again without
+// it, and a notice offers to undo it
+function initIssueIgnore() {
+	const fold = document.querySelector('[data-issues-ignored]');
+	const send = (path, kind, ignore) => postForm('/issues/ignore', { path, kind, ignore });
+	const again = entry => {
+		// read once the page is drawn again
+		sessionStorage.setItem(ISSUE_IGNORED_KEY, JSON.stringify({ ...entry, at: Date.now() }));
+		window.location.reload();
+	};
+	const last = JSON.parse(sessionStorage.getItem(ISSUE_IGNORED_KEY) || 'null');
+	sessionStorage.removeItem(ISSUE_IGNORED_KEY);
+	if (last && Date.now() - last.at < 10000) {
+		if (fold && last.open) {
+			fold.open = true;
+		}
+		if (last.path) {
+			const undo = () => send(last.path, last.kind, 'false').then(() => again({ open: last.open }))
+				.catch(error => showFailure(t('Could not show it again'), error.message, undo));
+			showToast('alert-success', 'bi-eye-slash', t('Issue ignored'), '', { action: { label: t('Undo'), run: undo } });
+		}
+	}
+	document.querySelectorAll('[data-issue-ignore]').forEach(button => button.addEventListener('click', () => {
+		const ignore = button.dataset.ignore !== 'false';
+		setButtonBusy(button, true);
+		send(button.dataset.issueIgnore, button.dataset.kind, String(ignore)).then(() => {
+			button.closest('.item-row').classList.add('is-leaving');
+			const entry = ignore ? { path: button.dataset.issueIgnore, kind: button.dataset.kind } : {};
+			setTimeout(() => again({ ...entry, open: Boolean(fold?.open) }), reducedMotion() ? 0 : 260);
+		}).catch(error => {
+			setButtonBusy(button, false);
+			showFailure(ignore ? t('Could not ignore the issue') : t('Could not show it again'), error.message, () => button.click());
+		});
+	}));
+}
+
 // an old update kept on purpose, or let go (the page of a game, Issues, Space): the page shows it
 // again as it is now (#193)
 function initUpdateKeep() {

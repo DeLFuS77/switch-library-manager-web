@@ -576,6 +576,24 @@
 	overflow-wrap: anywhere;
 }
 
+// letting an issue be: a quiet button at the end of its row, only its icon on a phone
+.issue-ignore {
+	display: inline-flex;
+	align-items: center;
+	gap: .35rem;
+	align-self: start;
+
+	@include media-breakpoint-down(sm) {
+		.issue-ignore-label {
+			display: none;
+		}
+	}
+}
+
+.issues-ignored summary {
+	cursor: pointer;
+}
+
 .issue-size {
 	font-variant-numeric: tabular-nums;
 	white-space: nowrap;

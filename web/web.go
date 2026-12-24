@@ -172,6 +172,9 @@ type Web struct {
 	// files that could not be compressed (see uncompressible.go)
 	uncompressibleStore *uncompressibleStore
 	uncompressibleOnce  sync.Once
+	// the issues the user lets be (see ignoredissues.go)
+	ignoredIssuesStore *ignoredIssueStore
+	ignoredIssuesOnce  sync.Once
 	// the files checked for their title key (see titlekeys.go)
 	titleKeysStore *titleKeyStore
 	titleKeysOnce  sync.Once

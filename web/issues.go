@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -46,6 +47,16 @@ type Issue struct {
 	GameName string
 }
 
+// Name is the title of the kind of the issue, to translate.
+func (issue Issue) Name() string {
+	return issueKindLooks[issue.kind()].Title
+}
+
+// KindName is the kind of the issue, as a request names it.
+func (issue Issue) KindName() string {
+	return issue.kind()
+}
+
 // Verdict is what a check of the file ended in, for the chip of its row: failed (its data does
 // not match its hashes) or modified (an NCA not signed by Nintendo, nothing damaged); empty for
 // the issues of the scan.
@@ -77,6 +88,8 @@ type IssuesPageData struct {
 	Kind      string
 	// a file deleted goes to the quarantine first
 	Quarantine bool
+	// the issues the user lets be, listed apart
+	Ignored []Issue
 }
 
 // unsupportedTypes counts the files of the issues that are of a type the app does not read,
@@ -109,6 +122,10 @@ func (web *Web) HandleIssues() {
 				if known == filter.IssueKind {
 					kind = known
 				}
+			}
+			// the last one of its kind was solved or ignored: the others are listed
+			if !slices.ContainsFunc(all, func(issue Issue) bool { return issue.kind() == kind }) {
+				kind = ""
 			}
 			filter.IssueKind = kind
 		}
@@ -161,6 +178,7 @@ func (web *Web) HandleIssues() {
 			GlobalPageData:   web.globalPageData("issues"),
 			Quarantine:       quarantineOn(settings.ReadSettings(web.dataFolder).Quarantine),
 			Issues:           shown,
+			Ignored:          web.issueLists().ignored,
 			Total:            len(all),
 			Filter:           filter,
 			Pagination:       p,
@@ -241,6 +259,7 @@ func (web *Web) HandleIssues() {
 
 	web.handleKeepUpdates()
 	web.handleNonGameFiles()
+	web.handleIgnoreIssue()
 
 	// keep this copy of a duplicate: the other one becomes the duplicate, and the library is
 	// scanned again
@@ -492,12 +511,7 @@ func sortedKeysOf(set map[string]bool) []string {
 	return keys
 }
 
-// getIssues lists the problems of the library, sorted by file. The result is shared, it
-// must not be modified.
-func (web *Web) getIssues() []Issue {
-	return web.derived("issues", func() any { return web.buildIssues() }).([]Issue)
-}
-
+// buildIssues lists the problems of the library, sorted by file (see getIssues).
 func (web *Web) buildIssues() []Issue {
 	issues := []Issue{}
 	_, localDB := web.state.get()

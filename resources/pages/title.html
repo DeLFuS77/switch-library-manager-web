@@ -935,9 +935,10 @@
 	the title is in without knowing in which of its titles, with a help that says so */}}
 {{define "checkMark"}}
 	{{- if .State}}<span class="check-mark" data-hover-help>
-	{{- if eq .State "corrupted"}}<span class="chip chip-danger{{if .InFile}} help-name{{end}}"><span class="bi bi-x-circle" aria-hidden="true"></span>{{t "Corrupted"}}</span>
-	{{- else}}<span class="chip chip-warning{{if .InFile}} help-name{{end}}"><span class="bi bi-patch-exclamation" aria-hidden="true"></span>{{t "Modified"}}</span>{{end}}
-	{{- if .InFile}}<span class="form-text">{{t "Found in the file this title is in, without knowing in which of its titles."}}</span>{{end -}}
+	{{- $help := or .InFile .Ignored}}
+	{{- if eq .State "corrupted"}}<span class="chip {{if .Ignored}}chip-warning{{else}}chip-danger{{end}}{{if $help}} help-name{{end}}"><span class="bi bi-x-circle" aria-hidden="true"></span>{{t "Corrupted"}}</span>
+	{{- else}}<span class="chip chip-warning{{if $help}} help-name{{end}}"><span class="bi bi-patch-exclamation" aria-hidden="true"></span>{{t "Modified"}}</span>{{end}}
+	{{- if $help}}<span class="form-text">{{if .Ignored}}{{t "Ignored in Issues."}} {{end}}{{if .InFile}}{{t "Found in the file this title is in, without knowing in which of its titles."}}{{end}}</span>{{end -}}
 	</span>{{end -}}
 {{end}}
 
