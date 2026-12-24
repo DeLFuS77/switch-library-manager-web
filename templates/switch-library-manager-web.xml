@@ -22,7 +22,12 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.59
+  <Changes>### 2.0.60
+- The page of a game renames and deletes its files
+- The inbox can be the top of a drive, and its games go to the folder chosen in the library
+- Any issue can be ignored
+- Smaller covers and screenshots on the disk, and the size of each game on its card
+### 2.0.59
 - Organize no longer gives a false warning with a file that has several DLC
 ### 2.0.58
 - An inbox for the new games in Organize, names in another language, sort by players and games asked for from NXDock

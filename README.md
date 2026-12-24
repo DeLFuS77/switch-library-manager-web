@@ -127,7 +127,9 @@ Linux, Docker, NAS and Raspberry Pi.
 **Keep it tidy**
 - Issues: unsupported, duplicate, old, damaged or unidentified files
 - Organize files in folders and rename them from templates, always with a preview first, and undo any of the last 10 runs
-- An inbox for the new games: see what each one is and what it misses before it goes to the library
+- An inbox for the new games, a folder or the top of a drive: see what each one is and what it misses before it goes to
+  the library
+- Rename or delete the files of a game from its page
 - Delete old updates, duplicates and empty folders, choosing which copy of a duplicate stays: the NSP or NSZ, the XCI
   or XCZ, or the one the app picks (a file with several titles is never deleted while it holds something the
   library keeps)

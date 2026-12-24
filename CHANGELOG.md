@@ -1,24 +1,26 @@
 # Changelog
 
-## Unreleased
+## 2.0.60
+
+Most of this version comes from the ideas of @gosseux (#266), thank you.
 
 ### New
 
-- The files of a game can be renamed from its page, without moving them, or deleted from it: the game, its updates, its DLC or all of it. Thanks to @gosseux for the idea (#266)
-- The inbox can be the top of the drive the library is on: only its loose files count, never the other folders. Thanks to @gosseux for the idea (#266)
-- The games of the inbox can go to a folder of their own in the library. Thanks to @gosseux for the idea (#266)
-- An issue can be ignored: it stops counting until its file changes, and the list of the ignored ones brings it back. Thanks to @gosseux for the idea (#266)
-- Close SLMW in the menu of the gear, when it runs on Windows, macOS or Linux without Docker. Thanks to @gosseux for the idea (#266)
+- The page of a game can rename its files and its folder, without moving them, and delete them: the game, its updates, its DLC or all of it
+- The inbox can be the top of the drive the library is on: only the loose files count, never the other folders
+- The games of the inbox can go to a folder chosen in the library
+- Any issue can be ignored: it stops counting until its file changes, and it can be brought back
+- Close SLMW, in the menu of the gear (not with Docker)
 
 ### Improvements
 
-- The cards of the Library show the size of each game. Thanks to @gosseux for the idea (#266)
-- The covers and screenshots kept take much less space, at the same size on screen. Thanks to @gosseux for the idea (#266)
+- The cards of the Library show the size of each game
+- The covers and screenshots take much less space on the disk and look the same; the ones already downloaded are made smaller in the background
 - A folder just chosen is watched at once
 
 ### Fixes
 
-- The buttons for capitals of the name of a game also change a word written wholly in capitals (GOLDORAK), and leave short initials such as HD. Thanks to @gosseux for the report (#266)
+- The buttons for capitals of the name of a game also change a word written wholly in capitals, and leave short initials such as HD
 - A disk short of space is no longer told twice when several folders are on it
 
 ## 2.0.59
