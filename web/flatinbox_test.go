@@ -259,9 +259,15 @@ func TestChooseTheTopOfTheDrive(t *testing.T) {
 	if code := save(url.Values{"folder": {drive}, "target": {"New"}}); code != http.StatusOK {
 		t.Fatalf("a folder around the library can be the inbox: %d", code)
 	}
-	if _, chosen := saved(); chosen || !inboxOf(settings.ReadSettings(web.dataFolder)).Flat || inboxTarget(settings.ReadSettings(web.dataFolder)) != filepath.Join(library, "New") {
+	if _, stored := saved(); !stored || !inboxOf(settings.ReadSettings(web.dataFolder)).Flat || inboxTarget(settings.ReadSettings(web.dataFolder)) != filepath.Join(library, "New") {
 		t.Fatal("flat by where the library is, with its games going to a folder of it")
 	}
+	// and it stays so with the library moved to another drive: the rest of this one is never its
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.Folder = t.TempDir() })
+	if !inboxOf(settings.ReadSettings(web.dataFolder)).Flat {
+		t.Fatal("the whole drive counts once the library left it")
+	}
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.Folder = library })
 	// another folder is flat only when it is chosen
 	other := t.TempDir()
 	for _, flat := range []bool{true, false} {

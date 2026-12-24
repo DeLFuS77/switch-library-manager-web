@@ -510,7 +510,9 @@ func (web *Web) handleInbox() {
 			}
 		}
 		if _, err := settings.TryUpdateSettings(web.dataFolder, func(s *settings.AppSettings) {
-			s.InboxFolder, s.InboxTarget, s.InboxFlat = folder, target, flat && folder != ""
+			// as it counts now, and not only as asked: the top of a drive stays with its loose files
+			// alone once the library in it is moved elsewhere
+			s.InboxFolder, s.InboxTarget, s.InboxFlat = folder, target, inbox.Flat
 		}); err != nil {
 			writeGlobalError(w, http.StatusInternalServerError, lang, i18n.Translatef(lang, "The settings could not be saved: %v", err))
 			return
