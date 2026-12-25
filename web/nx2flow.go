@@ -29,6 +29,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
 	"github.com/dtrunk90/switch-library-manager-web/internal/ttx"
+	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 	"github.com/gorilla/mux"
 	"golang.org/x/text/unicode/norm"
@@ -263,11 +264,8 @@ func nx2flowCardName(name string, titleId string) string {
 	}, extension)
 }
 
-// asciiSpelled are letters and signs that are not a plain letter with marks, written in ASCII;
-// "" drops one.
+// asciiSpelled are the signs written in ASCII, "" drops one; the letters are in process.SpelledLetters.
 var asciiSpelled = map[rune]string{
-	'ß': "ss", 'ẞ': "SS", 'æ': "ae", 'Æ': "AE", 'œ': "oe", 'Œ': "OE", 'ø': "o", 'Ø': "O", 'đ': "d", 'Đ': "D",
-	'ð': "d", 'Ð': "D", 'þ': "th", 'Þ': "Th", 'ł': "l", 'Ł': "L", 'ı': "i", 'ĸ': "k",
 	'‘': "'", '’': "'", '‚': "'", '‛': "'", '“': "\"", '”': "\"", '„': "\"", '«': "\"", '»': "\"",
 	'‐': "-", '‑': "-", '‒': "-", '–': "-", '—': "-", '―': "-", '−': "-", '…': "...", '·': "-", '•': "-",
 	'×': "x", '™': "", '®': "", '©': "", '℗': "", '℠': "",
@@ -279,7 +277,9 @@ var asciiSpelled = map[rune]string{
 func asciiName(name string) string {
 	var spelled strings.Builder
 	for _, r := range name {
-		if s, ok := asciiSpelled[r]; ok {
+		if s, ok := process.SpelledLetters[r]; ok {
+			spelled.WriteString(s)
+		} else if s, ok := asciiSpelled[r]; ok {
 			spelled.WriteString(s)
 		} else {
 			spelled.WriteRune(r)

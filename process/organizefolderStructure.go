@@ -2188,11 +2188,12 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 	return avoidReserved(result)
 }
 
-// safeName is a name as the names for the Switch write it: in romaji and in ASCII only, without
+// safeName is a name as the names for the Switch write it: in romaji and in ASCII only (á, é, í, ó and
+// ú stay, any other letter goes without its accent), without
 // the spaces the kanji it drops leave inside brackets, nor the brackets they leave empty
 // ("( serekushon 1)" is "(serekushon 1)", "( )" goes).
 func safeName(name string) string {
-	name = strings.ReplaceAll(romaji(name), "ō", "o")
+	name = plainLetters(romaji(name))
 	name = strings.Join(nonAscii.FindAllString(name, -1), "")
 	for {
 		tidy := emptyBrackets.ReplaceAllString(bracketInnerSpace.ReplaceAllString(name, "$1$2"), "")

@@ -226,6 +226,9 @@
 
 // the parts of a long page one at a time, like the tabs of a folder: the one shown joins the
 // page below it, with the blue of what is chosen on its top; on phones the row scrolls sideways
+// a field a link opens its tab at (see initPageTabs), with what is above it in sight
+[role="tabpanel"] :is(input, select, textarea):target { scroll-margin-top: 30vh; }
+
 .page-tabs {
 	display: flex;
 	gap: .25rem;

@@ -154,11 +154,11 @@ func TestWizardChecksTheAdministratorFirst(t *testing.T) {
 	}
 }
 
-// The folder browser lists the subfolders of a folder of the server, the hidden ones left out,
-// with the way up and the places to start from.
+// The folder browser lists the subfolders of a folder of the server, the ones with a dot last (#266)
+// and without the ones of Windows or the quarantine, with the way up and the places to start from.
 func TestWizardBrowsesTheFoldersOfTheServer(t *testing.T) {
 	folder := t.TempDir()
-	for _, name := range []string{"Switch", "backups", ".hidden", "$RECYCLE.BIN"} {
+	for _, name := range []string{"Switch", "backups", ".new games", ".Archive", QUARANTINE_FOLDER, "$RECYCLE.BIN"} {
 		os.Mkdir(filepath.Join(folder, name), 0o755)
 	}
 	os.WriteFile(filepath.Join(folder, "game.nsp"), []byte("x"), 0o644)
@@ -166,8 +166,8 @@ func TestWizardBrowsesTheFoldersOfTheServer(t *testing.T) {
 	if got.Error != "" || got.Path != filepath.Clean(folder) || got.Parent != filepath.Dir(filepath.Clean(folder)) {
 		t.Fatalf("browse: %+v", got)
 	}
-	if !reflect.DeepEqual(got.Folders, []string{"backups", "Switch"}) {
-		t.Fatalf("the subfolders, in order and without hidden ones or files: %v", got.Folders)
+	if !reflect.DeepEqual(got.Folders, []string{"backups", "Switch", ".Archive", ".new games"}) {
+		t.Fatalf("the subfolders, in order and without the ones of the system or files: %v", got.Folders)
 	}
 	if len(got.Places) == 0 {
 		t.Fatal("places to start from")

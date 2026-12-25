@@ -250,7 +250,9 @@ type TitlePageData struct {
 	// some file of the game, or its folder, has another name than Organize would write, and what
 	// can be deleted of it: for an administrator (see titlefiles.go)
 	CanRename bool
-	Removal   TitleRemoval
+	// the language Organize writes the names in, "" for the usual one
+	NamesLanguage string
+	Removal       TitleRemoval
 }
 
 func newTitleFile(info db.SwitchFileInfo, fileType string, downloadUrl string) *TitleFile {
@@ -675,6 +677,7 @@ func (web *Web) HandleTitle() {
 		}
 		if detail.HasFiles() && isAdminRequest(r) {
 			data.CanRename, data.Removal = web.titleNamesDiffer(detail.Id), web.titleRemoval(detail.Id)
+			data.NamesLanguage = settings.ReadSettings(web.dataFolder).OrganizeOptions.NameLanguage
 		}
 		web.render(w, r, templates, data)
 	}).Methods("GET")

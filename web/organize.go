@@ -364,6 +364,8 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 			return nil, errors.New("there is no inbox folder")
 		}
 		options.TakeInbox = true
+		// the inbox has its own say in the names and the folders (#266)
+		options.RenameFiles, options.CreateFolderPerGame = settingsObj.InboxOptions()
 		return process.OrganizeNewFiles(settingsObj.Folder, scanFolders(settingsObj), paths, localDB, switchDB, options, dryRun, progress)
 	case ORGANIZE_ACTION_CLEANUP:
 		// of two copies the compressed one stays, when it was checked and is sound

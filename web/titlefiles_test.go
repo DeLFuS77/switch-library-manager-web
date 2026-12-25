@@ -123,6 +123,36 @@ func TestRenameTitle(t *testing.T) {
 	}
 }
 
+// The rename writes the name the user gave the game, else the one in the language chosen in Organize.
+func TestRenameTitleWithItsOwnName(t *testing.T) {
+	const id = "0100000000010000"
+	web, _ := titleFilesWeb(t)
+	names := func(want string) {
+		t.Helper()
+		if !web.titleNamesDiffer(id) {
+			t.Fatalf("%s: the page offers no rename", want)
+		}
+		rename, err := web.renameTitle(id, true, true)
+		if err != nil || filepath.Base(rename.NewFolder) != want || filepath.Base(rename.Operations[0].To) != want+" [0100000000010000][v0].nsp" {
+			t.Fatalf("%q: %q %+v %v", want, rename.NewFolder, rename.Operations, err)
+		}
+	}
+	switchDB, localDB := web.state.get()
+	french := *switchDB
+	french.Localized = map[string]map[string]db.LocalizedTitle{"fr": {id: {Name: "Le Jardin de l'Été"}}}
+	web.state.set(&french, localDB)
+	names("Sky Garden Story")
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.OrganizeOptions.NameLanguage = "fr" })
+	names("Le Jardin de l'Eté")
+	if _, err := web.titleOverrides().set(id, TitleOverride{Name: "My Garden"}); err != nil {
+		t.Fatal(err)
+	}
+	web.applyTitleOverrides()
+	names("My Garden")
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.OrganizeOptions.NameLanguage = "" })
+	names("My Garden")
+}
+
 func TestRenameTitleWithoutItsFolder(t *testing.T) {
 	web, library := titleFilesWeb(t)
 	if _, err := web.renameTitle("0100000000010000", false, false); err != nil {

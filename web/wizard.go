@@ -109,8 +109,9 @@ func browsePlaces() []string {
 	return places
 }
 
-// browseFolders lists the subfolders of a folder of the server, hidden ones left out; an empty
-// path starts at the first place.
+// browseFolders lists the subfolders of a folder of the server, the ones whose name starts with a dot
+// after the others; the ones of Windows ("$RECYCLE.BIN") and the quarantine, which is never part of
+// the library, are left out. An empty path starts at the first place.
 func browseFolders(path string, lang string) WizardFolders {
 	result := WizardFolders{Places: browsePlaces(), Folders: []string{}}
 	path = strings.TrimSpace(path)
@@ -146,9 +147,12 @@ func browseFolders(path string, lang string) WizardFolders {
 		}
 		return result
 	}
+	dotted := func(name string) bool { return strings.HasPrefix(name, ".") }
+	// the ones with a dot last here too: many of them must not take the place of the others
+	sort.SliceStable(entries, func(i, j int) bool { return !dotted(entries[i].Name()) && dotted(entries[j].Name()) })
 	for _, entry := range entries {
 		name := entry.Name()
-		if strings.HasPrefix(name, ".") || strings.HasPrefix(name, "$") {
+		if strings.HasPrefix(name, "$") || name == QUARANTINE_FOLDER {
 			continue
 		}
 		// a link to a folder counts as a folder
@@ -164,6 +168,9 @@ func browseFolders(path string, lang string) WizardFolders {
 		result.Folders = append(result.Folders, name)
 	}
 	sort.Slice(result.Folders, func(i, j int) bool {
+		if a, b := dotted(result.Folders[i]), dotted(result.Folders[j]); a != b {
+			return b
+		}
 		return strings.ToLower(result.Folders[i]) < strings.ToLower(result.Folders[j])
 	})
 	return result

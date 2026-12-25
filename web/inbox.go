@@ -73,7 +73,9 @@ type InboxPage struct {
 	// inside it
 	Flat    bool
 	Library []string
-	Files   []InboxFile
+	// the games are renamed as they go to the library, and each gets a folder of its own
+	Rename, GameFolders bool
+	Files               []InboxFile
 	// the files that can be moved, and the ones not checked yet
 	Ready     int
 	Unchecked int
@@ -175,6 +177,10 @@ func inboxTargetError(target string, inbox process.Inbox, s *settings.AppSetting
 	inside := false
 	for _, folder := range configuredFolders(s) {
 		inside = inside || process.InsideFolder(target, folder)
+	}
+	// the quarantine is in a folder of the library, and never part of it
+	for folder := target; inside && filepath.Dir(folder) != folder; folder = filepath.Dir(folder) {
+		inside = !strings.EqualFold(filepath.Base(folder), QUARANTINE_FOLDER)
 	}
 	if !inside {
 		return i18n.Translatef(lang, "%v is not in the library: choose a folder inside it.", target)
@@ -286,6 +292,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	inbox := inboxOf(appSettings)
 	page.Flat = inbox.Flat
 	page.Library = configuredFolders(appSettings)
+	page.Rename, page.GameFolders = appSettings.InboxOptions()
 	if inbox.Folder == "" {
 		page.Missing, page.Flat = page.Folder != "", appSettings.InboxFlat
 		return page
@@ -510,7 +517,17 @@ func (web *Web) handleInbox() {
 				target = ""
 			}
 		}
+		// one that was not changed goes on as it was: as Organize does, when it was never chosen
+		chosen := func(field string, now bool, saved **bool) {
+			if value := r.PostFormValue(field); value != "" && (value == "true") != now {
+				now = !now
+				*saved = &now
+			}
+		}
 		if _, err := settings.TryUpdateSettings(web.dataFolder, func(s *settings.AppSettings) {
+			rename, gameFolders := s.InboxOptions()
+			chosen("rename", rename, &s.InboxRename)
+			chosen("game_folders", gameFolders, &s.InboxGameFolders)
 			// as it counts now, and not only as asked: the top of a drive stays with its loose files
 			// alone once the library in it is moved elsewhere
 			s.InboxFolder, s.InboxTarget, s.InboxFlat = folder, target, inbox.Flat

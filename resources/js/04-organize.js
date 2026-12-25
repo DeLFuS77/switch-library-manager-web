@@ -320,6 +320,8 @@ function initInbox() {
 	folderBrowser(panel.querySelector('#inboxTargetBrowser'), panel.querySelector('[data-inbox-target-browse]'), () => target.value.trim() || target.placeholder, path => {
 		target.value = path;
 	});
+	const rename = panel.querySelector('#inbox_rename');
+	const gameFolders = panel.querySelector('#inbox_game_folders');
 	const change = panel.querySelector('[data-inbox-change]');
 	change?.addEventListener('click', event => {
 		folderForm.hidden = !folderForm.hidden;
@@ -331,10 +333,19 @@ function initInbox() {
 	});
 	const saveFolder = (folder, button) => {
 		setButtonBusy(button, true);
-		postForm('/organize/inbox/folder', { folder, target: target.value.trim(), flat: String(flat.checked && !flat.disabled) }).then(() => {
+		postForm('/organize/inbox/folder', {
+			folder,
+			target: target.value.trim(),
+			flat: String(flat.checked && !flat.disabled),
+			rename: String(rename.checked),
+			game_folders: String(gameFolders.checked)
+		}).then(() => {
 			// drawn again with it: the scan it starts shows on the page
 			field.defaultValue = field.value;
 			target.defaultValue = target.value;
+			[flat, rename, gameFolders].forEach(box => {
+				box.defaultChecked = box.checked;
+			});
 			history.replaceState(history.state, '', '#inbox');
 			window.location.reload();
 		}).catch(error => {
