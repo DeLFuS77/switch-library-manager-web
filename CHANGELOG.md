@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.61
 
 Thanks to @gosseux for trying 2.0.60 and telling what was missing (#266).
 
@@ -14,7 +14,7 @@ Thanks to @gosseux for trying 2.0.60 and telling what was missing (#266).
 
 ### Fixes
 
-- The names for the Switch (ASCII only) lost the letters with an accent other than á, é, í, ó and ú: "Épée" was "pée", and is "Epée" now. Files named without them get their letter back the next time they are renamed
+- The names for the Switch (ASCII only) lost the letters with an accent other than á, é, í, ó and ú: "Épée" was "pée", and is "Epée" now. If Organize renames, the files and folders that had lost a letter change their name the next time it runs
 - The folders whose name starts with a dot are listed when a folder is chosen
 
 ## 2.0.60

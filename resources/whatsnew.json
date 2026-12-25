@@ -1,4 +1,72 @@
 {
+  "2.0.61": {
+    "en": [
+      "The inbox has its own options to rename the new games and to give each a folder.",
+      "The window to rename a game tells the language of the names, with a link to change it.",
+      "With Switch safe names, \"Épée\" is now \"Epée\" and no longer \"pée\". If Organize renames, the files and folders that had lost a letter change their name the next time it runs.",
+      "Folders whose name starts with a dot are in the list when you choose a folder."
+    ],
+    "es": [
+      "La entrada tiene sus propias opciones para renombrar los juegos nuevos y dar a cada uno una carpeta.",
+      "La ventana de renombrar un juego dice el idioma de los nombres, con un enlace para cambiarlo.",
+      "Con los nombres compatibles con Switch, «Épée» es ahora «Epée» y no «pée». Si Organizar renombra, los archivos y carpetas que habían perdido una letra cambian de nombre la próxima vez.",
+      "Las carpetas cuyo nombre empieza por un punto salen en la lista al elegir una carpeta."
+    ],
+    "de": [
+      "Der Eingang hat eigene Optionen, um die neuen Spiele umzubenennen und jedem einen Ordner zu geben.",
+      "Das Fenster zum Umbenennen eines Spiels zeigt die Sprache der Namen, mit einem Link zum Ändern.",
+      "Mit Switch-sicheren Namen wird aus „Épée“ jetzt „Epée“ und nicht mehr „pée“. Wenn Organisieren umbenennt, ändern Dateien und Ordner, denen ein Buchstabe fehlte, beim nächsten Mal ihren Namen.",
+      "Ordner, deren Name mit einem Punkt beginnt, stehen bei der Ordnerauswahl in der Liste."
+    ],
+    "fr": [
+      "L'arrivée a ses propres options pour renommer les nouveaux jeux et donner un dossier à chacun.",
+      "La fenêtre pour renommer un jeu indique la langue des noms, avec un lien pour la modifier.",
+      "Avec les noms compatibles Switch, « Épée » devient « Epée » et non plus « pée ». Si Organiser renomme, les fichiers et dossiers qui avaient perdu une lettre changent de nom la prochaine fois.",
+      "Les dossiers dont le nom commence par un point figurent dans la liste quand vous choisissez un dossier."
+    ],
+    "it": [
+      "In arrivo ha le proprie opzioni per rinominare i nuovi giochi e dare a ciascuno una cartella.",
+      "La finestra per rinominare un gioco indica la lingua dei nomi, con un link per cambiarla.",
+      "Con i nomi sicuri per Switch, \"Épée\" ora è \"Epée\" e non più \"pée\". Se Organizza rinomina, i file e le cartelle che avevano perso una lettera cambiano nome la prossima volta.",
+      "Le cartelle il cui nome inizia con un punto sono nell'elenco quando scegli una cartella."
+    ],
+    "pt": [
+      "A entrada tem as suas próprias opções para renomear os jogos novos e dar uma pasta a cada um.",
+      "A janela para renomear um jogo mostra o idioma dos nomes, com um link para o alterar.",
+      "Com os nomes seguros para Switch, \"Épée\" passa a \"Epée\" e já não a \"pée\". Se Organizar renomear, os ficheiros e pastas que tinham perdido uma letra mudam de nome da próxima vez.",
+      "As pastas cujo nome começa por um ponto aparecem na lista ao escolher uma pasta."
+    ],
+    "nl": [
+      "De inbox heeft eigen opties om de nieuwe games te hernoemen en elke game een map te geven.",
+      "Het venster om een game te hernoemen toont de taal van de namen, met een link om die te wijzigen.",
+      "Met Switch-veilige namen wordt \"Épée\" nu \"Epée\" en niet meer \"pée\". Als Ordenen hernoemt, krijgen bestanden en mappen die een letter kwijt waren de volgende keer een andere naam.",
+      "Mappen waarvan de naam met een punt begint, staan in de lijst als je een map kiest."
+    ],
+    "ru": [
+      "У папки «Входящие» есть свои настройки: переименовывать новые игры и создавать для каждой папку.",
+      "В окне переименования игры указан язык названий и есть ссылка, чтобы его изменить.",
+      "С безопасными для Switch именами «Épée» теперь превращается в «Epée», а не в «pée». Если «Упорядочить» переименовывает файлы, то файлы и папки, потерявшие букву, в следующий раз сменят имя.",
+      "Папки, имя которых начинается с точки, видны в списке при выборе папки."
+    ],
+    "ja": [
+      "受信フォルダーに専用の設定を追加しました。新しいゲームの名前の変更と、ゲームごとのフォルダー作成を選べます。",
+      "ゲームの名前を変更するウィンドウに名前の言語を表示し、変更用のリンクを付けました。",
+      "Switch対応の名前で「Épée」は「pée」ではなく「Epée」になります。整理で名前を変更する設定の場合、文字が欠けていたファイルとフォルダーの名前は次回の実行時に変わります。",
+      "名前がドットで始まるフォルダーも、フォルダーを選ぶときの一覧に表示されます。"
+    ],
+    "ko": [
+      "받은 폴더에 새 게임의 이름을 바꾸고 게임마다 폴더를 만드는 자체 옵션이 생겼습니다.",
+      "게임 이름 변경 창에 이름의 언어가 표시되고, 바꿀 수 있는 링크가 있습니다.",
+      "Switch 호환 파일명에서 \"Épée\"는 이제 \"pée\"가 아니라 \"Epée\"가 됩니다. 파일 정리가 이름을 바꾸도록 설정되어 있으면, 글자가 빠졌던 파일과 폴더의 이름이 다음 실행 때 바뀝니다.",
+      "이름이 점으로 시작하는 폴더도 폴더를 고를 때 목록에 나옵니다."
+    ],
+    "zh": [
+      "收件夹有自己的选项，可重命名新游戏并为每个游戏建立文件夹。",
+      "重命名游戏的窗口会显示名称的语言，并提供更改链接。",
+      "使用 Switch 安全文件名时，“Épée”现在变为“Epée”，而不再是“pée”。如果“整理”会重命名，曾丢失字母的文件和文件夹会在下次运行时改名。",
+      "选择文件夹时，列表中会显示名称以点开头的文件夹。"
+    ]
+  },
   "2.0.60": {
     "en": [
       "The page of a game can rename its files and its folder, or delete them after a confirmation.",
