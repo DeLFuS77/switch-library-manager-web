@@ -1,5 +1,22 @@
 # Changelog
 
+## Unreleased
+
+Thanks to @gosseux for trying 2.0.60 and telling what was missing (#266).
+
+### New
+
+- The inbox has its own options to rename the new games and to give each a folder, apart from the ones of Organize
+
+### Improvements
+
+- The window to rename a game tells the language of the names, with a link to change it
+
+### Fixes
+
+- The names for the Switch (ASCII only) lost the letters with an accent other than á, é, í, ó and ú: "Épée" was "pée", and is "Epée" now. Files named without them get their letter back the next time they are renamed
+- The folders whose name starts with a dot are listed when a folder is chosen
+
 ## 2.0.60
 
 Most of this version comes from the ideas of @gosseux (#266), thank you.
