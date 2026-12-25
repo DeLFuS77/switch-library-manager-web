@@ -370,7 +370,11 @@ type AppSettings struct {
 	InboxFlat bool `json:"inbox_flat,omitempty"`
 	// where in the library the games of the inbox go: a folder inside one of the library, "" for
 	// the library folder
-	InboxTarget       string          `json:"inbox_target,omitempty"`
+	InboxTarget string `json:"inbox_target,omitempty"`
+	// whether the games that leave the inbox are renamed and get a folder of their own; nil: as
+	// Organize does (see InboxOptions)
+	InboxRename       *bool           `json:"inbox_rename,omitempty"`
+	InboxGameFolders  *bool           `json:"inbox_game_folders,omitempty"`
 	Port              int             `json:"port"`
 	Debug             bool            `json:"debug"`
 	OrganizeOptions   OrganizeOptions `json:"organize_options"`
@@ -625,6 +629,19 @@ func movedRepositoryUrl(url string) string {
 		return url
 	}
 	return prefix + REPOSITORY_OWNER + rest[slash:]
+}
+
+// InboxOptions tells whether the games that leave the inbox are renamed, and whether each gets a
+// folder of its own: as chosen for the inbox, else as Organize does.
+func (s *AppSettings) InboxOptions() (rename bool, gameFolders bool) {
+	rename, gameFolders = s.OrganizeOptions.RenameFiles, s.OrganizeOptions.CreateFolderPerGame
+	if s.InboxRename != nil {
+		rename = *s.InboxRename
+	}
+	if s.InboxGameFolders != nil {
+		gameFolders = *s.InboxGameFolders
+	}
+	return rename, gameFolders
 }
 
 // ExcludedFolder tells a folder left out of the scan by its name, in any case: by its start, its

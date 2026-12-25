@@ -389,6 +389,18 @@
 							<button type="button" class="btn btn-outline-primary" data-inbox-target-browse aria-expanded="false" aria-controls="inboxTargetBrowser"><span class="bi bi-folder2-open me-1" aria-hidden="true"></span>{{t "Browse the server"}}</button>
 						</div>
 						{{- template "folderBrowser" "inboxTargetBrowser"}}
+						<div class="mt-3" role="group" aria-labelledby="inbox_options_label" aria-describedby="inbox_options_help">
+							<div class="form-label fw-semibold mb-1" id="inbox_options_label">{{t "As they go to the library"}}</div>
+							<div class="form-text mb-2" id="inbox_options_help">{{t "For the games of the inbox only. When Organize runs, it treats them as the rest of the library."}}</div>
+							<div class="form-check">
+								<input class="form-check-input" type="checkbox" id="inbox_rename"{{if $inbox.Rename}} checked{{end}}>
+								<label class="form-check-label" for="inbox_rename">{{t "Rename files"}}</label>
+							</div>
+							<div class="form-check">
+								<input class="form-check-input" type="checkbox" id="inbox_game_folders"{{if $inbox.GameFolders}} checked{{end}}>
+								<label class="form-check-label" for="inbox_game_folders">{{t "A folder for each game"}}</label>
+							</div>
+						</div>
 						<div class="d-flex flex-wrap gap-2 mt-3">
 							<button type="button" class="btn btn-primary rounded-pill px-3" data-inbox-save><span class="bi bi-check-lg me-1" aria-hidden="true"></span>{{t "Save"}}</button>
 							{{- if $inbox.Folder}}

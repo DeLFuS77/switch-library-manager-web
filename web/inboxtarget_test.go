@@ -104,7 +104,7 @@ func TestInboxTargetIsSaved(t *testing.T) {
 			t.Fatalf("%q: %d %q", target, code, saved())
 		}
 	}
-	for _, target := range []string{t.TempDir(), filepath.Join(library, ".."), inbox} {
+	for _, target := range []string{t.TempDir(), filepath.Join(library, ".."), inbox, filepath.Join(library, QUARANTINE_FOLDER), filepath.Join(library, QUARANTINE_FOLDER, "New")} {
 		if code := save(target); code != http.StatusBadRequest || saved() != filepath.Join(library, "New") {
 			t.Fatalf("%q is no folder of the library: %d %q", target, code, saved())
 		}
