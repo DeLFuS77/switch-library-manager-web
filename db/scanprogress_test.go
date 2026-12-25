@@ -182,6 +182,20 @@ func TestScanFindsGamesWhoseNameStartsWithADot(t *testing.T) {
 	}
 }
 
+// A folder whose name starts with a dot is one of the library as any other (#266).
+func TestScanReadsFoldersWithADot(t *testing.T) {
+	folder := t.TempDir()
+	os.MkdirAll(filepath.Join(folder, ".new", "Game"), 0o755)
+	os.WriteFile(filepath.Join(folder, ".new", "Game", "Game [0100000000020000][v0].nsp"), []byte("x"), 0o644)
+	files := []ExtendedFileInfo{}
+	if err := scanFolder(folder, true, nil, &files, nil, nil, nil, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	if len(files) != 1 || filepath.Clean(files[0].BaseFolder) != filepath.Join(folder, ".new", "Game") {
+		t.Fatalf("the files: %+v", files)
+	}
+}
+
 // the files deleted that wait in the quarantine are never part of the library
 func TestScanSkipsTheQuarantine(t *testing.T) {
 	folder := t.TempDir()
