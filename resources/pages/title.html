@@ -532,20 +532,21 @@
 			{{- if and $t.Owned (or .Auth.Enabled .Demo)}}{{template "netSend" $t}}{{end}}
 			{{- if $t.CanOptimize}}{{template "titleOptimize" $t}}{{end}}
 			{{- if $t.EmuPackFiles}}{{template "titleEmuPack" $t}}{{end}}
-			{{- if .CanRename}}{{template "titleRename" $t}}{{end}}
+			{{- if .CanRename}}{{template "titleRename" .}}{{end}}
 			{{- if .Removal.Files}}{{template "titleDelete" .}}{{end}}
 {{- end}}
 {{- define "titleRename"}}
 			{{- /* the names Organize would write, for this game only: what changes is asked as the window opens (#266) */}}
 			<div class="modal fade admin-only" id="titleRename" tabindex="-1" aria-labelledby="titleRenameTitle" aria-hidden="true">
 				<div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
-					<form class="modal-content" data-title-rename="{{.Id}}">
+					<form class="modal-content" data-title-rename="{{.Title.Id}}">
 						<div class="modal-header">
 							<h2 class="modal-title fs-5" id="titleRenameTitle"><span class="bi bi-input-cursor-text me-2" aria-hidden="true"></span>{{t "Rename"}}</h2>
 							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{t "Close"}}"></button>
 						</div>
 						<div class="modal-body">
-							<p class="small text-body-secondary">{{t "With the names of Organize."}} {{t "Nothing changes its place."}}</p>
+							<p class="small text-body-secondary mb-1">{{t "With the names of Organize."}} {{t "Nothing changes its place."}}</p>
+							<p class="small text-body-secondary">{{t "Language of the names"}}: <strong class="fw-semibold">{{with .NamesLanguage}}{{languageName .}}{{else}}{{t "The usual one (mostly English)"}}{{end}}</strong> <a class="ms-1" href="/organize.html#name_language">{{t "Change"}}</a></p>
 							<div class="rename-list" data-rename-list aria-live="polite"></div>
 						</div>
 						<div class="modal-footer">

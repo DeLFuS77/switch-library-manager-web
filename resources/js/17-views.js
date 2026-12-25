@@ -285,7 +285,8 @@ function linkRememberedFilters() {
 
 // Page tabs: the parts of a long page (Organize, Compress) one at a time, like the tabs of a
 // folder, instead of one under the other. The tab shown is in the address (#name), so a reload
-// or a link opens it again. A panel shown tells it (slm:tab-shown), for what it loads then.
+// or a link opens it again; a link to a field of a tab (#its id) opens its tab, at the field. A
+// panel shown tells it (slm:tab-shown), for what it loads then.
 function initPageTabs() {
 	document.querySelectorAll('[data-page-tabs]').forEach(list => {
 		const tabs = [...list.querySelectorAll('[role="tab"]')];
@@ -319,7 +320,13 @@ function initPageTabs() {
 			}
 		};
 		const named = tabs.find(tab => '#' + tab.dataset.tab === window.location.hash);
-		show(named || tabs.find(tab => tab.getAttribute('aria-selected') === 'true') || tabs[0], false, false);
+		const field = !named && window.location.hash.length > 1 && document.getElementById(window.location.hash.slice(1));
+		const holder = field && tabs.find(tab => document.getElementById(tab.getAttribute('aria-controls'))?.contains(field));
+		show(named || holder || tabs.find(tab => tab.getAttribute('aria-selected') === 'true') || tabs[0], false, false);
+		if (holder) {
+			field.scrollIntoView();
+			field.focus({ preventScroll: true });
+		}
 		tabs.forEach((tab, i) => {
 			tab.addEventListener('click', () => show(tab, false, true));
 			// the arrows go from tab to tab, as in the tabs of the system
