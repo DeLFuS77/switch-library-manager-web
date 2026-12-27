@@ -6,11 +6,10 @@ Thanks to @gosseux for trying 2.0.61 and telling what was wrong (#266).
 
 ### Fixes
 
-- The file of a DLC no longer has the name of its game twice when the DLC writes it in another case or with other signs, or when the game was given a name by hand
-- With a language chosen for the names, Organize and Rename write the name the page of the game shows, also the one written in the game itself: with "Names from the game files" on, or when the titles database only has it in Japanese, Chinese or Korean
-- If Organize renames, the files and folders these two change get their name the next time it runs
-- On Windows, with the folders watched, Rename gives its name to the folder of a game with more folders in it, and Organize changes the case of one: both were refused with "Access is denied"
-- On Windows, many files changed while the folders were being checked no longer leave them unwatched until the next start
+- The file of a DLC no longer repeats the name of its game
+- With a language chosen for the names, Organize and Rename write the name shown on the page of the game. If Organize renames, the files with another one change the next time it runs
+- On Windows, Rename and Organize can rename the folder of a game with other folders in it while the folders are watched
+- On Windows, the folder watcher no longer stops when many files change at once
 
 ## 2.0.61
 
