@@ -50,6 +50,7 @@ func TestDlcFileNamesTellTheGameOnce(t *testing.T) {
 		{"another game, with a long dash", "Sky Garden Story", "", "Sky Racing – Pack –", "Sky Garden Story (Sky Racing - Pack -)"},
 		{"with other signs and other spaces", "Sky Garden’s Story", "", "Sky Garden's Story\u00a0– Bees", "Sky Garden's Story (Bees)"},
 		{"after a mark and a long dash", "Sky Garden Story", "", "Sky Garden Story™ – Bees", "Sky Garden Story (Bees)"},
+		{"the game was given a name with a long dash", "Sky Garden Story", "Le jardin – L’été", "Sky Garden Story – Bees", "Le jardin - L'été (Bees)"},
 		{"in Korean", "Sky Garden – Story", "", "큐브 – 아케이드", "Sky Garden - Story "},
 		{"in Japanese", "Sky Garden – Story", "", "スターラスタ―", "Sky Garden - Story (suta rasuta)"},
 		{"a long dash in the game", "Sky Garden – Story", "", "Sky Garden – Story – Bees", "Sky Garden - Story (Bees)"},
