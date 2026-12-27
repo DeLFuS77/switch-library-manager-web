@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+Thanks to @gosseux for trying 2.0.62 (#266).
+
+### Improvements
+
+- The inbox can also delete a file whose name is taken in the library, when the one there is a copy of it that was checked and is sound
+
+### Fixes
+
+- The file of a DLC tells the word DLC once when the template writes it too: "Game DLC (Deluxe Edition)" instead of "Game DLC (Deluxe Edition DLC)". If Organize renames, those files change the next time it runs
+
 ## 2.0.62
 
 Thanks to @gosseux for trying 2.0.61, and for both ideas of the inbox (#266).

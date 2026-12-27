@@ -3,7 +3,9 @@ package web
 import (
 	"net/http"
 	"path/filepath"
+	"slices"
 	"sort"
+	"strings"
 	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
@@ -48,8 +50,9 @@ type inboxLeftover struct {
 	caution string
 }
 
-// inboxLeftovers are the files of the inbox that are broken or there already, by clean path.
-func (web *Web) inboxLeftovers(localDB *db.LocalSwitchFilesDB, inbox process.Inbox, lang string) map[string]inboxLeftover {
+// inboxLeftovers are the files of the inbox that are broken or there already, by clean path. stays is
+// why Organize leaves files there (see inboxPlan), to know the ones a copy has the name of.
+func (web *Web) inboxLeftovers(localDB *db.LocalSwitchFilesDB, inbox process.Inbox, stays map[string]string, lang string) map[string]inboxLeftover {
 	leftovers := map[string]inboxLeftover{}
 	if localDB == nil || inbox.Folder == "" {
 		return leftovers
@@ -99,13 +102,18 @@ func (web *Web) inboxLeftovers(localDB *db.LocalSwitchFilesDB, inbox process.Inb
 		}
 		leftovers[path] = damaged(file, found)
 	}
+	copies := inboxCopies(localDB, inbox)
 	for _, title := range localDB.TitlesMap {
 		for _, file := range process.TitleFiles(title) {
 			path := checkPath(file)
 			if _, known := leftovers[path]; known || title.IsSplit || !inbox.HasFile(path) {
 				continue
 			}
-			if found := damaged(file, inboxLeftover{}); found.stays {
+			found := inboxLeftover{}
+			if reason := stays[path]; reason == process.REASON_DUPLICATE_AT_DESTINATION || reason == process.REASON_NAME_TAKEN_AT_DESTINATION {
+				found = web.inboxNameTaken(file, copies[path], inbox, library, lang)
+			}
+			if found = damaged(file, found); found.stays {
 				leftovers[path] = found
 			}
 		}
@@ -254,6 +262,42 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 	return found
 }
 
+// inboxNameTaken is a file of the inbox the scan keeps instead of a copy of the library, as the
+// smaller one for example (see db.PreferDuplicate), that cannot go there: a file has its name. It is
+// one the library has already when one of those copies holds everything it does, by the rules of any
+// other copy (#266).
+func (web *Web) inboxNameTaken(file db.ExtendedFileInfo, copies []string, inbox process.Inbox, library string, lang string) inboxLeftover {
+	found := inboxLeftover{}
+	for _, other := range copies {
+		if !web.holdsAllOf(other, checkPath(file)) {
+			continue
+		}
+		found = web.inboxRepeat(file, db.SkippedFile{ReasonCode: db.REASON_DUPLICATE, ReasonText: "duplicate file (" + other + ")"}, inbox, library, true, lang)
+		if found.why != "" {
+			break
+		}
+	}
+	return found
+}
+
+// holdsAllOf tells whether a file holds every title another one does, of the same version; not when
+// one of them cannot be read.
+func (web *Web) holdsAllOf(path string, other string) bool {
+	theirs, read := web.heldTitles(other)
+	if !read || len(theirs) == 0 {
+		return false
+	}
+	held, read := web.heldTitles(path)
+	for _, title := range theirs {
+		if !read || !slices.ContainsFunc(held, func(own heldTitle) bool {
+			return own.version == title.version && strings.EqualFold(own.id, title.id)
+		}) {
+			return false
+		}
+	}
+	return true
+}
+
 // keptWithoutErrors tells whether every copy that stays for a duplicate was checked without errors,
 // though not whole: an update needs its game for that. The user may delete the duplicate then, as on
 // the Space page.
@@ -297,20 +341,42 @@ func inboxRivals(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) map[string
 	}
 	for file, skipped := range localDB.Skipped {
 		path := checkPath(file)
-		if (skipped.ReasonCode != db.REASON_DUPLICATE && skipped.ReasonCode != db.REASON_OLD_UPDATE) || inbox.HasFile(path) || older[path] {
-			continue
+		if kept := keptInInbox(file, skipped, inbox); kept != "" && !older[path] {
+			rivals[kept] = append(rivals[kept], path)
 		}
-		kept := keptBy(skipped.ReasonText)
-		if kept == "" || !inbox.HasFile(kept) || skipped.OtherVersion || db.OtherFormat(path, kept) {
-			continue
-		}
-		kept = filepath.Clean(kept)
-		rivals[kept] = append(rivals[kept], path)
 	}
 	for _, paths := range rivals {
 		sort.Strings(paths)
 	}
 	return rivals
+}
+
+// keptInInbox is the file of the inbox the scan keeps instead of a file of the library, its copy or
+// an older version of it, by its clean path; "" when there is none.
+func keptInInbox(file db.ExtendedFileInfo, skipped db.SkippedFile, inbox process.Inbox) string {
+	if (skipped.ReasonCode != db.REASON_DUPLICATE && skipped.ReasonCode != db.REASON_OLD_UPDATE) || inbox.HasFile(checkPath(file)) {
+		return ""
+	}
+	kept := keptBy(skipped.ReasonText)
+	if kept == "" || !inbox.HasFile(kept) || skipped.OtherVersion || db.OtherFormat(checkPath(file), kept) {
+		return ""
+	}
+	return filepath.Clean(kept)
+}
+
+// inboxCopies are the copies of the library, of the same version, of each file of the inbox the scan
+// keeps instead, by its clean path.
+func inboxCopies(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) map[string][]string {
+	copies := map[string][]string{}
+	for file, skipped := range localDB.Skipped {
+		if kept := keptInInbox(file, skipped, inbox); kept != "" && skipped.ReasonCode == db.REASON_DUPLICATE {
+			copies[kept] = append(copies[kept], checkPath(file))
+		}
+	}
+	for _, paths := range copies {
+		sort.Strings(paths)
+	}
+	return copies
 }
 
 // modifiedOnes are the files of paths a check found with an NCA not signed by Nintendo, as they are
@@ -368,6 +434,17 @@ func (web *Web) inboxChecks(localDB *db.LocalSwitchFilesDB, inbox process.Inbox)
 	return own, others
 }
 
+// inboxDeletable are the files of the inbox that can be deleted, by the key of their path.
+func (web *Web) inboxDeletable(localDB *db.LocalSwitchFilesDB, inbox process.Inbox, stays map[string]string) map[string]inboxLeftover {
+	byKey := map[string]inboxLeftover{}
+	for path, found := range web.inboxLeftovers(localDB, inbox, stays, "") {
+		if found.stays && found.why != "" {
+			byKey[process.PathKey(path)] = found
+		}
+	}
+	return byKey
+}
+
 // deleteFromInbox deletes the files of the inbox chosen, each only if it is still broken or there
 // already, and the folders of the inbox they leave empty. warned are the ones the user was told
 // something of before choosing them.
@@ -375,10 +452,14 @@ func (web *Web) deleteFromInbox(paths []string, warned []string, forGood bool) (
 	settingsObj := settings.ReadSettings(web.dataFolder)
 	_, localDB := web.state.get()
 	inbox := inboxOf(settingsObj)
-	byKey := map[string]inboxLeftover{}
-	for path, found := range web.inboxLeftovers(localDB, inbox, "") {
-		if found.stays && found.why != "" {
-			byKey[process.PathKey(path)] = found
+	byKey := web.inboxDeletable(localDB, inbox, nil)
+	for _, path := range paths {
+		if _, ok := byKey[process.PathKey(path)]; !ok && localDB != nil && inbox.Folder != "" {
+			// a copy may have its name in the library, which only Organize tells
+			if _, stays, planErr := web.inboxPlan(inbox.Files(localDB)); planErr == nil {
+				byKey = web.inboxDeletable(localDB, inbox, stays)
+			}
+			break
 		}
 	}
 	chosen, told := map[string]bool{}, pathKeys(warned)
