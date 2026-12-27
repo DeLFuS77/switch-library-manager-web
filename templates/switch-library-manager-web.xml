@@ -22,7 +22,12 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.62
+  <Changes>### 2.0.63
+- With the names for the Switch, a long dash is written "-" and a curved apostrophe "'", instead of being removed
+- The files of DLC have the word DLC only once
+- The inbox can also delete a file whose name is taken in the library by a sound copy of it
+- NXDock can show how many cheats each game of the console has
+### 2.0.62
 - The inbox can delete the files that stay in it, and tells when a new file takes the place of a modified one
 - The files of DLC no longer repeat the name of their game
 - Organize and Rename write the name shown on the page of the game, in the language chosen for the names
