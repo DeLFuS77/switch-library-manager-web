@@ -11,6 +11,7 @@ Thanks to @gosseux for trying 2.0.62 (#266).
 ### Fixes
 
 - The file of a DLC tells the word DLC once when the template writes it too: "Game DLC (Deluxe Edition)" instead of "Game DLC (Deluxe Edition DLC)". If Organize renames, those files change the next time it runs
+- The names for the Switch (ASCII only) lost the long dashes, the curved apostrophes and the non-breaking spaces: "Bee’s Hive – Honey" was "Bees Hive Honey", and is "Bee's Hive - Honey" now. If Organize renames, those files and folders change the next time it runs
 
 ## 2.0.62
 

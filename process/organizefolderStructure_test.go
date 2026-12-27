@@ -475,8 +475,8 @@ func TestApplyTemplate(t *testing.T) {
 		settings.TEMPLATE_DLC_NAME:   "",
 	}
 	got := applyTemplate(data, nameStyle{safe: true}, "{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}][v{VERSION}]", 0)
-	// unsafe characters (™ ’ ! :) are dropped and the empty "()" is removed
-	if got != "Pokémon Lets Go, Eevee [0100187003A36000][v0]" {
+	// unsafe characters (™ ! :) are dropped, ’ is ' and the empty "()" is removed
+	if got != "Pokémon Let's Go, Eevee [0100187003A36000][v0]" {
 		t.Fatalf("unexpected safe name %q", got)
 	}
 	if strings.ContainsAny(got, `/\?%*:;=|"<>`) || strings.Contains(got, "  ") {

@@ -41,6 +41,18 @@ func TestDlcFileNamesTellTheGameOnce(t *testing.T) {
 		{"the game was given a name, in capitals", "Sky Garden Story", "My Garden", "SKY GARDEN STORY DLC 1", "My Garden (DLC 1)"},
 		{"another game", "Sky Garden Story", "", "Sky Racing Pack", "Sky Garden Story (Sky Racing Pack)"},
 		{"without a name", "Sky Garden Story", "", "", "Sky Garden Story "},
+		{"after a long dash", "Sky Garden Story", "", "Sky Garden Story – Bees", "Sky Garden Story (Bees)"},
+		{"after a long dash and other spaces", "Sky Garden Story", "", "Sky Garden Story\u00a0—\u00a0Bees", "Sky Garden Story (Bees)"},
+		{"before a long dash", "Sky Garden Story", "", "Bees – Sky Garden Story", "Sky Garden Story (Bees)"},
+		{"with nothing but a long dash", "Sky Garden Story", "", "Sky Garden Story –", "Sky Garden Story "},
+		{"between long dashes", "Sky Garden Story", "", "Sky Garden Story –Bees–", "Sky Garden Story (Bees)"},
+		{"closed by a long dash", "Sky Garden Story", "", "Sky Garden Story - Pack – Bees –", "Sky Garden Story (Pack - Bees -)"},
+		{"another game, with a long dash", "Sky Garden Story", "", "Sky Racing – Pack –", "Sky Garden Story (Sky Racing - Pack -)"},
+		{"with other signs and other spaces", "Sky Garden’s Story", "", "Sky Garden's Story\u00a0– Bees", "Sky Garden's Story (Bees)"},
+		{"after a mark and a long dash", "Sky Garden Story", "", "Sky Garden Story™ – Bees", "Sky Garden Story (Bees)"},
+		{"in Korean", "Sky Garden – Story", "", "큐브 – 아케이드", "Sky Garden - Story "},
+		{"in Japanese", "Sky Garden – Story", "", "スターラスタ―", "Sky Garden - Story (suta rasuta)"},
+		{"a long dash in the game", "Sky Garden – Story", "", "Sky Garden – Story – Bees", "Sky Garden - Story (Bees)"},
 	} {
 		local, remote := fixtureLibrary(t, t.TempDir())
 		title := remote.TitlesMap[groupID]
@@ -193,5 +205,17 @@ func TestDlcFileNamesTellTheWordDlcOnce(t *testing.T) {
 	options.FileNameTemplate = settings.DEFAULT_FILE_NAME_TEMPLATE
 	if got, want := dlcNames(t, local, remote, options)[dlcOneID], "Sky Garden Story (Bees Edition DLC)["+strings.ToUpper(dlcOneID)+"][v0].nsp"; got != want {
 		t.Errorf("the usual template: %q, want %q", got, want)
+	}
+}
+
+// Without the names for the Switch the long dash of a DLC stays as it was.
+func TestDlcFileNameKeepsLongDashNotForTheSwitch(t *testing.T) {
+	data := map[string]string{settings.TEMPLATE_TITLE_NAME: "Sky Garden", settings.TEMPLATE_DLC_NAME: "Sky Garden – Bees – Honey"}
+	if got := applyTemplate(data, nameStyle{}, "{TITLE_NAME} ({DLC_NAME})", 0); got != "Sky Garden (– Bees – Honey)" {
+		t.Errorf("%q", got)
+	}
+	// the one of a template is written as the ones of the names
+	if got := applyTemplate(data, nameStyle{safe: true}, "{TITLE_NAME} – {DLC_NAME}", 0); got != "Sky Garden - Bees - Honey" {
+		t.Errorf("%q", got)
 	}
 }

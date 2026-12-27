@@ -2301,7 +2301,12 @@ func (s nameStyle) keepsColons() bool {
 const modifierColon = "\uA789"
 
 func applyTemplate(templateData map[string]string, style nameStyle, template string, nameTry int) string {
-	result := strings.ReplaceAll(template, "{"+settings.TEMPLATE_TITLE_NAME+"}", templateData[settings.TEMPLATE_TITLE_NAME])
+	titleName := templateData[settings.TEMPLATE_TITLE_NAME]
+	if style.safe {
+		// each on its own: a DLC in Japanese takes no dash away from the name of its game
+		template, titleName = plainDashes(template), plainDashes(titleName)
+	}
+	result := strings.ReplaceAll(template, "{"+settings.TEMPLATE_TITLE_NAME+"}", titleName)
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_TITLE_ID+"}", strings.ToUpper(templateData[settings.TEMPLATE_TITLE_ID]))
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_VERSION+"}", templateData[settings.TEMPLATE_VERSION])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_TYPE+"}", templateData[settings.TEMPLATE_TYPE])
@@ -2316,6 +2321,9 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 
 	//remove title name from dlc name
 	dlcName := strings.Replace(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME], "", 1)
+	if style.safe {
+		dlcName = withoutGameName(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME])
+	}
 	dlcName = strings.TrimSpace(dlcName)
 	dlcName = strings.TrimPrefix(dlcName, "-")
 	dlcName = strings.TrimSpace(dlcName)
@@ -2333,6 +2341,9 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 		if hasLetter(written) || !words.MatchString(written) {
 			dlcName = short
 		}
+	}
+	if style.safe {
+		dlcName = plainDashes(dlcName)
 	}
 
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_DLC_NAME+"}", dlcName)
@@ -2364,12 +2375,44 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 	return avoidReserved(result)
 }
 
+// withoutGameName is the name of a DLC without the one of its game nor the long dash between both,
+// which the names for the Switch would write as a loose "-": "Game – Pack" and "Pack – Game" are
+// "Pack". The dashes around a name go together ("Game –Pack–"), the ones of the DLC itself stay.
+func withoutGameName(dlcName string, gameName string) string {
+	before, after, found := strings.Cut(dlcName, gameName)
+	if gameName == "" || !found {
+		before, after, found = "", dlcName, false
+	}
+	// the names for the Switch leave the marks out: "Game™ – Pack"
+	first, last := strings.TrimSpace(before), strings.TrimSpace(strings.TrimLeft(after, "™®©"))
+	if first != "" && last != "" {
+		return before + after
+	}
+	if first != "" {
+		if name := strings.TrimRight(first, LongDashes); strings.TrimSpace(name) != name {
+			return strings.TrimSpace(name)
+		}
+		return first
+	}
+	name := strings.TrimLeft(last, LongDashes)
+	if spaced := strings.TrimSpace(name); name == last || spaced != name {
+		return spaced
+	}
+	if !found {
+		return last
+	}
+	if open := strings.TrimRight(name, LongDashes); strings.TrimSpace(open) == open {
+		return open
+	}
+	return name
+}
+
 // safeName is a name as the names for the Switch write it: in romaji and in ASCII only (á, é, í, ó and
 // ú stay, any other letter goes without its accent), without
 // the spaces the kanji it drops leave inside brackets, nor the brackets they leave empty
 // ("( serekushon 1)" is "(serekushon 1)", "( )" goes).
 func safeName(name string) string {
-	name = plainLetters(romaji(name))
+	name = plainLetters(romaji(plainDashes(name)))
 	name = strings.Join(nonAscii.FindAllString(name, -1), "")
 	for {
 		tidy := emptyBrackets.ReplaceAllString(bracketInnerSpace.ReplaceAllString(name, "$1$2"), "")
