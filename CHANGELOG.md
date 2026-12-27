@@ -1,5 +1,25 @@
 # Changelog
 
+## 2.0.62
+
+Thanks to @gosseux for trying 2.0.61, and for both ideas of the inbox (#266).
+
+### New
+
+- The inbox can delete the files that stay in it: the broken ones, and the ones the library already has once its copy was checked and is sound
+- The inbox tells when a new file takes the place of a modified one of the library, with mods for example, before it is moved
+
+### Improvements
+
+- An update older than the one of the library stays in the inbox, unless it is kept with "Keep this update"
+
+### Fixes
+
+- The file of a DLC no longer repeats the name of its game
+- With a language chosen for the names, Organize and Rename write the name shown on the page of the game. If Organize renames, the files with another one change the next time it runs
+- On Windows, Rename and Organize can rename the folder of a game with other folders in it while the folders are watched
+- On Windows, the folder watcher no longer stops when many files change at once
+
 ## 2.0.61
 
 Thanks to @gosseux for trying 2.0.60 and telling what was missing (#266).

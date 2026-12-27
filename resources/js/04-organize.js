@@ -271,8 +271,23 @@ function organizeProgress(box) {
 	};
 }
 
+// what was done in the inbox, told once more when a quick scan draws the page again before it can
+// be read
+const INBOX_DONE_KEY = 'slm-inbox-done';
+function rememberInbox(done) {
+	sessionStorage.setItem(INBOX_DONE_KEY, JSON.stringify({ ...done, at: Date.now() }));
+}
+
+// tellDeleted says how many files of the inbox were deleted
+function tellDeleted({ deleted, failed, freed }) {
+	if (failed) {
+		showToast('alert-warning', 'bi-exclamation-triangle-fill', t('%v files could not be deleted', failed), t('Tasks tells why.'));
+	} else {
+		showToast('alert-success', 'bi-check-circle-fill', t('Deleted'), deleted === 1 ? t('1 file deleted, %v freed', formatSize(freed)) : t('%v files deleted, %v freed', deleted, formatSize(freed)));
+	}
+}
+
 // tellMoved says how many files left the inbox, and why others stay
-const INBOX_MOVED_KEY = 'slm-inbox-moved';
 function tellMoved({ moved, failed }) {
 	const text = moved ? (moved === 1 ? t('1 file moved to the library.') : t('%v files moved to the library.', moved)) : '';
 	if (failed?.length) {
@@ -288,10 +303,10 @@ function initInbox() {
 	if (!panel) {
 		return;
 	}
-	const last = JSON.parse(sessionStorage.getItem(INBOX_MOVED_KEY) || 'null');
-	sessionStorage.removeItem(INBOX_MOVED_KEY);
+	const last = JSON.parse(sessionStorage.getItem(INBOX_DONE_KEY) || 'null');
+	sessionStorage.removeItem(INBOX_DONE_KEY);
 	if (last && Date.now() - last.at < 10000) {
-		tellMoved(last);
+		('deleted' in last ? tellDeleted : tellMoved)(last);
 	}
 	const field = panel.querySelector('#inbox_folder');
 	const folderForm = panel.querySelector('[data-inbox-folder-form]');
@@ -401,10 +416,13 @@ function initInbox() {
 	slideRowsIn(rows);
 	document.getElementById('tabInbox').addEventListener('click', () => slideRowsIn(rows));
 	const chosen = () => files.filter(file => file.checked);
+	// one that takes the place of a modified file is only chosen by itself, never with all of them
+	const safe = files.filter(file => !file.dataset.replaces);
+	all.disabled = safe.length === 0;
 	const update = () => {
 		const count = chosen().length;
-		all.checked = count > 0 && count === files.length;
-		all.indeterminate = count > 0 && count < files.length;
+		all.checked = safe.length > 0 && safe.every(file => file.checked);
+		all.indeterminate = count > 0 && !all.checked;
 		move.disabled = count === 0;
 		text.textContent = count === 0 ? nothing : (count === 1 ? t('Move 1 file to the library') : t('Move %v files to the library', count));
 		// what is ticked is not a change to lose: the list is drawn again after each scan
@@ -413,7 +431,7 @@ function initInbox() {
 		});
 	};
 	all.addEventListener('change', () => {
-		files.forEach(file => {
+		(all.checked ? safe : files).forEach(file => {
 			file.checked = all.checked;
 		});
 		update();
@@ -429,15 +447,23 @@ function initInbox() {
 	const progress = organizeProgress(panel.querySelector('[data-organize-progress]'));
 	move.addEventListener('click', async () => {
 		const picked = chosen();
+		const taking = picked.filter(file => file.dataset.replaces);
 		if (!await confirmDialog({
 			title: text.textContent,
 			body: t('They get the names and folders shown. No file is written over, and you can undo it from Actions.'),
+			warning: taking.length === 0 ? null : {
+				title: taking.length === 1 ? t('1 takes the place of a modified file') : t('%v take the place of a modified file', taking.length),
+				items: taking.flatMap(file => file.dataset.replaces.split('\n')),
+				text: t('What is modified stays on the disk, as an old version: Space and the automatic cleanup may delete it.')
+			},
 			confirmLabel: t('Move')
 		})) {
 			return;
 		}
 		const params = new URLSearchParams();
 		picked.forEach(file => params.append('path', file.value));
+		// the ones told of: the server refuses any other that takes the place of a modified file
+		taking.forEach(file => params.append('warned', file.value));
 		setButtonBusy(move, true);
 		list.inert = true;
 		progress.start();
@@ -451,8 +477,7 @@ function initInbox() {
 				});
 			}
 			tellMoved(json);
-			// a quick scan draws the page again before it can be read: told once more then
-			sessionStorage.setItem(INBOX_MOVED_KEY, JSON.stringify({ ...json, at: Date.now() }));
+			rememberInbox(json);
 			showSyncAlert();
 			watchSync();
 		}).catch(error => {
@@ -461,6 +486,74 @@ function initInbox() {
 		}).finally(() => {
 			progress.stop();
 			setButtonBusy(move, false);
+		});
+	});
+}
+
+// The files that stay in the inbox, deleted from their window: all of them, or the one of a row. One
+// with something to know first is never ticked by itself, and for good only once it is ticked too
+function initInboxDelete() {
+	const form = document.querySelector('[data-inbox-delete-form]');
+	if (!form) {
+		return;
+	}
+	const modal = form.closest('.modal');
+	const submit = form.querySelector('[type="submit"]');
+	const label = form.querySelector('[data-remove-label]');
+	const rows = [...form.querySelectorAll('[data-inbox-leftover]')].map(row => ({ row, box: row.querySelector('input') }));
+	const chosen = () => rows.filter(({ box }) => box.checked).map(({ box }) => box);
+	const update = () => {
+		const files = chosen();
+		const size = files.reduce((sum, box) => sum + Number(box.dataset.size), 0);
+		label.textContent = files.length === 0 ? t('Delete') : files.length === 1 ? t('Delete 1 file (%v)', formatSize(size)) : t('Delete %v files (%v)', files.length, formatSize(size));
+		submit.disabled = files.length === 0 || (form.elements.forever && !form.elements.forever.checked);
+	};
+	// the window as it opens: every file, or only the one of path; what is ticked then is no change
+	// to lose, and what is changed in it is one until it closes
+	const show = path => {
+		rows.forEach(({ row, box }) => {
+			row.hidden = Boolean(path) && box.value !== path;
+			box.checked = box.defaultChecked = !row.hidden && !('caution' in box.dataset);
+		});
+		if (form.elements.forever) {
+			form.elements.forever.checked = false;
+		}
+		update();
+	};
+	document.querySelectorAll('[data-inbox-delete]').forEach(button => button.addEventListener('click', () => {
+		show(button.dataset.inboxDelete);
+		Modal.getOrCreateInstance(modal).show(button);
+	}));
+	modal.addEventListener('hidden.bs.modal', () => show(''));
+	form.addEventListener('change', update);
+	form.addEventListener('submit', e => {
+		e.preventDefault();
+		const files = chosen();
+		const params = new URLSearchParams({ forever: Boolean(form.elements.forever?.checked) });
+		files.forEach(box => params.append('path', box.value));
+		// the ones told something of: the server refuses any other it has something to tell of
+		files.filter(box => 'caution' in box.dataset).forEach(box => params.append('warned', box.value));
+		setButtonBusy(submit, true);
+		runAsTask(() => postForm('/organize/inbox/delete', params)).then(result => {
+			setButtonBusy(submit, false);
+			Modal.getOrCreateInstance(modal).hide();
+			if (!result.failed) {
+				const gone = new Set(files.map(box => box.value));
+				document.querySelectorAll('.inbox-trash').forEach(button => {
+					if (gone.has(button.dataset.inboxDelete)) {
+						const row = button.closest('[data-inbox-row]');
+						row.classList.add('is-gone');
+						row.inert = true;
+					}
+				});
+			}
+			tellDeleted(result);
+			rememberInbox(result);
+			watchSync();
+		}).catch(error => {
+			setButtonBusy(submit, false);
+			update();
+			showFailure(t('Could not delete the files'), error.message);
 		});
 	});
 }

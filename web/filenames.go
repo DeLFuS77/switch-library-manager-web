@@ -2,10 +2,12 @@ package web
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 	"sync/atomic"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
+	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
 
@@ -22,29 +24,13 @@ func fitsLanguage(lang string, name string) bool {
 	return !cjkScript.MatchString(name)
 }
 
-// nacpLanguages are the languages of the names a game gives itself, for each interface
-// language, the closest first.
-var nacpLanguages = map[string][]string{
-	"en": {"AmericanEnglish", "BritishEnglish"},
-	"es": {"Spanish", "LatinAmericanSpanish"},
-	"fr": {"French", "CanadianFrench"},
-	"de": {"German"},
-	"it": {"Italian"},
-	"pt": {"Portuguese", "BrazilianPortuguese"},
-	"nl": {"Dutch"},
-	"ru": {"Russian"},
-	"ja": {"Japanese"},
-	"ko": {"Korean"},
-	"zh": {"Chinese", "Taiwanese"},
-}
-
 // nacpName is the name a game gives itself in the interface language, else in English, if
 // it can be read in that language.
 func nacpName(nacp *switchfs.Nacp, lang string) string {
 	if nacp == nil {
 		return ""
 	}
-	for _, language := range append(append([]string{}, nacpLanguages[lang]...), nacpLanguages["en"]...) {
+	for _, language := range slices.Concat(switchfs.TitleLanguages(lang), switchfs.TitleLanguages("en")) {
 		if name := strings.TrimSpace(nacp.TitleName[language].Title); usableName(name) && fitsLanguage(lang, name) {
 			return name
 		}
@@ -58,7 +44,7 @@ func nacpNameInLanguage(nacp *switchfs.Nacp, lang string) string {
 	if nacp == nil || lang == "en" {
 		return ""
 	}
-	for _, language := range nacpLanguages[lang] {
+	for _, language := range switchfs.TitleLanguages(lang) {
 		if name := strings.TrimSpace(nacp.TitleName[language].Title); usableName(name) && fitsLanguage(lang, name) {
 			return name
 		}
@@ -82,17 +68,12 @@ func (web *Web) libraryNacp(titleId string) *switchfs.Nacp {
 		if localDB == nil {
 			return names
 		}
-		for _, local := range localDB.TitlesMap {
+		for key, local := range localDB.TitlesMap {
 			addNacp(names, local.File)
-			for _, update := range local.Updates {
-				// an update names the game too, often in more languages than an old base
-				if update.Metadata != nil && update.Metadata.Ncap != nil {
-					if prefix, err := db.TitleIDPrefix(update.Metadata.TitleId); err == nil {
-						id := strings.ToUpper(prefix) + "000"
-						if names[id] == nil {
-							names[id] = update.Metadata.Ncap
-						}
-					}
+			// an update names the game too; the same one Organize takes the names from
+			if id := strings.ToUpper(key) + "000"; names[id] == nil {
+				if nacp := process.GameNacp(local); nacp != nil {
+					names[id] = nacp
 				}
 			}
 		}

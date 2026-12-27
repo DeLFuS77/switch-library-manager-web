@@ -331,7 +331,8 @@ function setButtonBusy(button, busy) {
 // folded. It resolves true when the action is confirmed. Esc and the backdrop cancel; for an
 // action that deletes (danger), the focus starts on the safe button.
 //   list: texts, or { name, detail } (the size, the disk...)
-function confirmDialog({ title, body = '', list = [], danger = false, confirmLabel = '', icon = '' }) {
+//   warning: { title, items, text }, what must be read first, in sight: the files it names, and why
+function confirmDialog({ title, body = '', list = [], warning = null, danger = false, confirmLabel = '', icon = '' }) {
 	return new Promise(resolve => {
 		const element = document.createElement('div');
 		element.className = 'modal fade confirm-dialog';
@@ -388,6 +389,31 @@ function confirmDialog({ title, body = '', list = [], danger = false, confirmLab
 			});
 			fold.append(summary, items);
 			text.append(fold);
+		}
+		if (warning) {
+			const box = document.createElement('div');
+			box.className = 'confirm-dialog-warning mt-3';
+			box.id = id + 'Warning';
+			const name = document.createElement('div');
+			name.className = 'fw-semibold confirm-dialog-warning-title';
+			const sign = document.createElement('span');
+			sign.className = 'bi bi-exclamation-triangle me-1';
+			sign.setAttribute('aria-hidden', 'true');
+			name.append(sign, warning.title);
+			const named = document.createElement('ul');
+			named.className = 'list-unstyled mb-0';
+			warning.items.forEach(entry => {
+				const item = document.createElement('li');
+				item.className = 'text-break';
+				item.textContent = entry;
+				named.append(item);
+			});
+			const why = document.createElement('div');
+			why.className = 'text-body-secondary';
+			why.textContent = warning.text;
+			box.append(name, named, why);
+			element.setAttribute('aria-describedby', [element.getAttribute('aria-describedby'), box.id].filter(Boolean).join(' '));
+			text.append(box);
 		}
 		main.append(mark, text);
 		const footer = document.createElement('div');

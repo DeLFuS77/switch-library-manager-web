@@ -522,10 +522,33 @@ main:has(#panelInbox:not([hidden])) .organize-context {
 }
 
 .inbox-divider {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: .75rem;
+	min-height: 2.25rem;
 	padding: 1.1rem 0 .25rem;
 	color: var(--bs-secondary-color);
 	font-size: var(--slm-text-sm);
 	font-weight: 600;
+}
+
+// the button that deletes a file that stays, and the row it leaves faded until the list is read again
+.inbox-trash {
+	flex-shrink: 0;
+	align-self: center;
+	min-width: 2.25rem;
+	min-height: 2.25rem;
+}
+
+.inbox-row.is-gone {
+	opacity: .35;
+}
+
+// the window that deletes them: a long list scrolls on its own, with the tick and the button in sight
+.inbox-remove-list {
+	max-height: min(24rem, 50vh);
+	overflow-y: auto;
 }
 
 .inbox-lock {
@@ -568,6 +591,10 @@ main:has(#panelInbox:not([hidden])) .organize-context {
 	.inbox-row.is-leaving {
 		animation: inbox-leave .45s cubic-bezier(.5, 0, .8, .4) both;
 		animation-delay: calc(var(--row-i, 0) * 45ms);
+	}
+
+	.inbox-row.is-gone {
+		transition: opacity .3s ease;
 	}
 
 	.inbox-bar .is-bumping {

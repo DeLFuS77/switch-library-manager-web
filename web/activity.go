@@ -51,6 +51,9 @@ var recordedActions = map[string]func(r *http.Request) (string, string){
 	"/organize/inbox/move": func(r *http.Request) (string, string) {
 		return activity.ACTION_ORGANIZE, ORGANIZE_ACTION_INBOX
 	},
+	"/organize/inbox/delete": func(r *http.Request) (string, string) {
+		return activity.ACTION_INBOX, strconv.Itoa(len(r.Form["path"])) + " files"
+	},
 	"/organize/undo/run": func(r *http.Request) (string, string) {
 		// how many went back, which the handler adds to the form (see handleOrganizeUndo)
 		return activity.ACTION_UNDO_ORGANIZE, r.FormValue(undoActivityFiles) + " files"
