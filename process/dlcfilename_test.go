@@ -41,6 +41,19 @@ func TestDlcFileNamesTellTheGameOnce(t *testing.T) {
 		{"the game was given a name, in capitals", "Sky Garden Story", "My Garden", "SKY GARDEN STORY DLC 1", "My Garden (DLC 1)"},
 		{"another game", "Sky Garden Story", "", "Sky Racing Pack", "Sky Garden Story (Sky Racing Pack)"},
 		{"without a name", "Sky Garden Story", "", "", "Sky Garden Story "},
+		{"after a long dash", "Sky Garden Story", "", "Sky Garden Story – Bees", "Sky Garden Story (Bees)"},
+		{"after a long dash and other spaces", "Sky Garden Story", "", "Sky Garden Story\u00a0—\u00a0Bees", "Sky Garden Story (Bees)"},
+		{"before a long dash", "Sky Garden Story", "", "Bees – Sky Garden Story", "Sky Garden Story (Bees)"},
+		{"with nothing but a long dash", "Sky Garden Story", "", "Sky Garden Story –", "Sky Garden Story "},
+		{"between long dashes", "Sky Garden Story", "", "Sky Garden Story –Bees–", "Sky Garden Story (Bees)"},
+		{"closed by a long dash", "Sky Garden Story", "", "Sky Garden Story - Pack – Bees –", "Sky Garden Story (Pack - Bees -)"},
+		{"another game, with a long dash", "Sky Garden Story", "", "Sky Racing – Pack –", "Sky Garden Story (Sky Racing - Pack -)"},
+		{"with other signs and other spaces", "Sky Garden’s Story", "", "Sky Garden's Story\u00a0– Bees", "Sky Garden's Story (Bees)"},
+		{"after a mark and a long dash", "Sky Garden Story", "", "Sky Garden Story™ – Bees", "Sky Garden Story (Bees)"},
+		{"the game was given a name with a long dash", "Sky Garden Story", "Le jardin – L’été", "Sky Garden Story – Bees", "Le jardin - L'été (Bees)"},
+		{"in Korean", "Sky Garden – Story", "", "큐브 – 아케이드", "Sky Garden - Story "},
+		{"in Japanese", "Sky Garden – Story", "", "スターラスタ―", "Sky Garden - Story (suta rasuta)"},
+		{"a long dash in the game", "Sky Garden – Story", "", "Sky Garden – Story – Bees", "Sky Garden - Story (Bees)"},
 	} {
 		local, remote := fixtureLibrary(t, t.TempDir())
 		title := remote.TitlesMap[groupID]
@@ -132,5 +145,78 @@ func TestOrganizeWithTheNameOfTheGameFile(t *testing.T) {
 		if !found {
 			t.Errorf("%s: nothing organized: %+v", c.name, ops)
 		}
+	}
+}
+
+// The word DLC is written once in the name of a DLC file, when the template writes it too (#266).
+func TestDlcFileNamesTellTheWordDlcOnce(t *testing.T) {
+	const withType = "{TITLE_NAME} {TYPE} ({DLC_NAME})[{TITLE_ID}]"
+	for _, c := range []struct{ dlc, want string }{
+		{"Sky Garden Story - Bees DLC", "Sky Garden Story DLC (Bees)"},
+		{"SKY GARDEN STORY Bees Edition DLC", "Sky Garden Story DLC (Bees Edition)"},
+		{"Bees Edition dlc", "Sky Garden Story DLC (Bees Edition)"},
+		{"Bees Edition (DLC)", "Sky Garden Story DLC (Bees Edition)"},
+		{"Bees Edition - DLC", "Sky Garden Story DLC (Bees Edition)"},
+		{"Bees Edition [DLC] - DLC", "Sky Garden Story DLC (Bees Edition)"},
+		{"Sky Garden Story: DLC", "Sky Garden Story DLC"},
+		{"DLC", "Sky Garden Story DLC"},
+		{"DLC Bees Pack 1", "Sky Garden Story DLC (Bees Pack 1)"},
+		{"DLC - Bees", "Sky Garden Story DLC (Bees)"},
+		{"DLC #3 - Bees", "Sky Garden Story DLC (#3 - Bees)"},
+		{"DLC [Bees]", "Sky Garden Story DLC ([Bees])"},
+		{"Extra DLC Pack 2", "Sky Garden Story DLC (Extra Pack 2)"},
+		{"Bees DLC, the pack", "Sky Garden Story DLC (Bees, the pack)"},
+		{"Character DLC - Bees", "Sky Garden Story DLC (Character - Bees)"},
+		{"Sky Garden Story DLC of Bees", "Sky Garden Story DLC (DLC of Bees)"},
+		// the names for the Switch write no kanji
+		{"養蜂場 DLC", "Sky Garden Story DLC"},
+		{"養蜂場 DLC 2", "Sky Garden Story DLC (DLC 2)"},
+		// it goes with the words next to it, or nothing is told without it
+		{"Personnage de DLC Abeille", "Sky Garden Story DLC (Personnage de DLC Abeille)"},
+		{"DLC de personnages", "Sky Garden Story DLC (DLC de personnages)"},
+		{"DLC-Paket 2", "Sky Garden Story DLC (DLC-Paket 2)"},
+		{"Geschichts-DLC", "Sky Garden Story DLC (Geschichts-DLC)"},
+		{"DLC 1", "Sky Garden Story DLC (DLC 1)"},
+		{"DLC#2", "Sky Garden Story DLC (DLC#2)"},
+		{"DLCs of the Bees", "Sky Garden Story DLC (DLCs of the Bees)"},
+		{"Bees", "Sky Garden Story DLC (Bees)"},
+	} {
+		local, remote := fixtureLibrary(t, t.TempDir())
+		remote.TitlesMap[groupID].Attributes.Name = "Sky Garden Story"
+		remote.TitlesMap[groupID].Dlc[dlcOneID] = db.TitleAttributes{Id: dlcOneID, Name: c.dlc}
+		id := "[" + strings.ToUpper(dlcOneID) + "]"
+		name := func(template string, own string) string {
+			options := organizeOptions()
+			options.FileNameTemplate, options.DlcFileNameTemplate = template, own
+			return strings.TrimSpace(strings.TrimSuffix(dlcNames(t, local, remote, options)[dlcOneID], id+".nsp"))
+		}
+		if got := name(withType, ""); got != c.want {
+			t.Errorf("%q: %q, want %q", c.dlc, got, c.want)
+		}
+		// written by hand in the template of the DLC
+		if got := name("{TITLE_NAME} [{TITLE_ID}]", "{TITLE_NAME} DLC ({DLC_NAME})[{TITLE_ID}]"); got != c.want {
+			t.Errorf("%q, with DLC in the template: %q, want %q", c.dlc, got, c.want)
+		}
+	}
+	// a template that does not write it leaves the name as it is
+	local, remote := fixtureLibrary(t, t.TempDir())
+	remote.TitlesMap[groupID].Attributes.Name = "Sky Garden Story"
+	remote.TitlesMap[groupID].Dlc[dlcOneID] = db.TitleAttributes{Id: dlcOneID, Name: "Bees Edition DLC"}
+	options := organizeOptions()
+	options.FileNameTemplate = settings.DEFAULT_FILE_NAME_TEMPLATE
+	if got, want := dlcNames(t, local, remote, options)[dlcOneID], "Sky Garden Story (Bees Edition DLC)["+strings.ToUpper(dlcOneID)+"][v0].nsp"; got != want {
+		t.Errorf("the usual template: %q, want %q", got, want)
+	}
+}
+
+// Without the names for the Switch the long dash of a DLC stays as it was.
+func TestDlcFileNameKeepsLongDashNotForTheSwitch(t *testing.T) {
+	data := map[string]string{settings.TEMPLATE_TITLE_NAME: "Sky Garden", settings.TEMPLATE_DLC_NAME: "Sky Garden – Bees – Honey"}
+	if got := applyTemplate(data, nameStyle{}, "{TITLE_NAME} ({DLC_NAME})", 0); got != "Sky Garden (– Bees – Honey)" {
+		t.Errorf("%q", got)
+	}
+	// the one of a template is written as the ones of the names
+	if got := applyTemplate(data, nameStyle{safe: true}, "{TITLE_NAME} – {DLC_NAME}", 0); got != "Sky Garden - Bees - Honey" {
+		t.Errorf("%q", got)
 	}
 }

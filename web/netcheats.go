@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"net/http"
 	"path/filepath"
 	"regexp"
@@ -17,6 +18,31 @@ import (
 // or 404 {"error": "no cheats"}. Without a version or a build, the version the library has.
 
 const netInstallCheats = NET_INSTALL_PREFIX + "cheats/"
+
+// How many cheats the games of a console have, all asked at once: POST /install/cheats with each
+// game and the version installed. Only the games with cheats are answered: with how many for that
+// version, or, without any, with the versions there are cheats for.
+
+const (
+	netInstallCheatsList = NET_INSTALL_PREFIX + "cheats"
+	netCheatsListMax     = 5000
+	netCheatsListMaxBody = 1 << 20
+)
+
+// netCheatsAsked is a game of the console and the version installed there.
+type netCheatsAsked struct {
+	TitleId string `json:"titleId"`
+	Version int    `json:"version"`
+}
+
+// netCheatsCount is what the list of games of the console says of one.
+type netCheatsCount struct {
+	TitleId string `json:"titleId"`
+	// the switches the console shows for the version installed
+	Cheats int `json:"cheats"`
+	// without any, the versions with cheats, oldest first
+	Others []int `json:"others,omitempty"`
+}
 
 var netBuildIdPattern = regexp.MustCompile(`^[0-9A-F]{16}$`)
 
@@ -116,6 +142,67 @@ func (web *Web) handleNetCheats(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, answer)
 }
 
+// cheatSwitches is how many cheats of a text file are turned on and off one by one, as the console
+// counts them: neither the master code nor the line that names the game is one.
+func cheatSwitches(text string) int {
+	count := 0
+	for _, line := range strings.Split(text, "\n") {
+		line = strings.TrimSpace(line)
+		if !strings.HasPrefix(line, "[") {
+			continue
+		}
+		name, _, closed := strings.Cut(line[1:], "]")
+		upper := strings.ToUpper(name)
+		if closed && name != "" && !strings.Contains(upper, "BID:") && !strings.Contains(upper, "TID:") {
+			count++
+		}
+	}
+	return count
+}
+
+// handleNetCheatsList tells how many cheats the games of a console have.
+func (web *Web) handleNetCheatsList(w http.ResponseWriter, r *http.Request) {
+	if _, ok := web.netInstallGate(w, r); !ok {
+		return
+	}
+	var body struct {
+		Games []netCheatsAsked `json:"games"`
+	}
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, netCheatsListMaxBody)).Decode(&body); err != nil {
+		writeJSON(w, http.StatusBadRequest, map[string]string{"error": "the games of the console, as JSON"})
+		return
+	}
+	if len(body.Games) > netCheatsListMax {
+		writeJSON(w, http.StatusRequestEntityTooLarge, map[string]string{"error": "at most 5000 games"})
+		return
+	}
+	cheats := web.cheats()
+	games, seen := []netCheatsCount{}, map[string]bool{}
+	for _, asked := range body.Games {
+		if !netTitleIdPattern.MatchString(strings.ToUpper(asked.TitleId)) {
+			continue
+		}
+		id := netCheatsGame(asked.TitleId)
+		if seen[id] || !cheats.hasAny(id) {
+			continue
+		}
+		seen[id] = true
+		game := netCheatsCount{TitleId: id}
+		if build := cheats.buildID(id, asked.Version); build != "" {
+			text, _ := cheats.text(id, build)
+			game.Cheats = cheatSwitches(text)
+		}
+		if game.Cheats == 0 {
+			if game.Others = cheats.versionsWithCheats(id); len(game.Others) == 0 {
+				continue
+			}
+		}
+		games = append(games, game)
+	}
+	w.Header().Set("Cache-Control", "no-store")
+	writeJSON(w, http.StatusOK, map[string]any{"games": games})
+}
+
 // netBuildFromFile is the build ID of a version of a game read from the file the library has of
 // it (the game, or that update), when the database of versions does not know it; "" when there
 // is no such file or it cannot be read (the keys are needed).
@@ -143,7 +230,8 @@ func (web *Web) netBuildFromFile(titleId string, version int) string {
 	return build
 }
 
-// handleNetCheatsPaths adds the path of the cheats for the console.
+// handleNetCheatsPaths adds the paths of the cheats for the console.
 func (web *Web) handleNetCheatsPaths() {
+	web.router.HandleFunc(netInstallCheatsList, web.handleNetCheatsList).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallCheats+"{titleId:[0-9A-Fa-f]{16}}", web.handleNetCheats).Methods(http.MethodGet)
 }

@@ -1,4 +1,72 @@
 {
+  "2.0.63": {
+    "en": [
+      "With Switch safe names, a long dash is now written \"-\" and a curved apostrophe \"'\", instead of being removed.",
+      "The file of a DLC has the word DLC only once when the template writes it too. If Organize renames, the files and folders with either change get their new name the next time it runs.",
+      "The inbox can also delete a file whose name is taken in the library, when the one there is a sound copy of it.",
+      "NXDock 1.0.11 can show how many cheats each game of the console has."
+    ],
+    "es": [
+      "Con los nombres compatibles con Switch, un guion largo se escribe ahora «-» y un apóstrofo curvo «'», en vez de quitarse.",
+      "El archivo de un DLC lleva la palabra DLC una sola vez cuando la plantilla también la escribe. Si Organizar renombra, los archivos y carpetas con cualquiera de los dos cambios toman su nombre nuevo la próxima vez.",
+      "La entrada también puede borrar un archivo cuyo nombre está ocupado en la biblioteca, cuando el que hay allí es una copia suya sin daños.",
+      "NXDock 1.0.11 puede enseñar cuántos trucos tiene cada juego de la consola."
+    ],
+    "de": [
+      "Mit Switch-sicheren Namen wird ein langer Strich jetzt „-“ und ein geschwungener Apostroph „'“ geschrieben, statt entfernt zu werden.",
+      "Die Datei eines DLC enthält das Wort DLC nur einmal, wenn die Vorlage es auch schreibt. Wenn Organisieren umbenennt, bekommen die betroffenen Dateien und Ordner beim nächsten Mal ihren neuen Namen.",
+      "Der Eingang kann auch eine Datei löschen, deren Name in der Bibliothek vergeben ist, wenn dort eine unbeschädigte Kopie von ihr liegt.",
+      "NXDock 1.0.11 kann zeigen, wie viele Cheats jedes Spiel der Konsole hat."
+    ],
+    "fr": [
+      "Avec les noms compatibles Switch, un tiret long s'écrit maintenant « - » et une apostrophe courbe « ' », au lieu d'être supprimés.",
+      "Le fichier d'un DLC ne contient le mot DLC qu'une fois quand le modèle l'écrit aussi. Si Organiser renomme, les fichiers et dossiers concernés prennent leur nouveau nom la prochaine fois.",
+      "L'arrivée peut aussi supprimer un fichier dont le nom est déjà pris dans la bibliothèque, quand celui qui s'y trouve en est une copie en bon état.",
+      "NXDock 1.0.11 peut montrer combien de codes de triche a chaque jeu de la console."
+    ],
+    "it": [
+      "Con i nomi sicuri per Switch, un trattino lungo ora si scrive \"-\" e un apostrofo curvo \"'\", invece di essere rimossi.",
+      "Il file di un DLC contiene la parola DLC una sola volta quando anche il modello la scrive. Se Organizza rinomina, i file e le cartelle interessati prendono il nuovo nome la prossima volta.",
+      "In arrivo può eliminare anche un file il cui nome è già occupato nella libreria, quando quello presente ne è una copia integra.",
+      "NXDock 1.0.11 può mostrare quanti trucchi ha ogni gioco della console."
+    ],
+    "pt": [
+      "Com os nomes seguros para Switch, um travessão passa a escrever-se \"-\" e um apóstrofo curvo \"'\", em vez de serem removidos.",
+      "O ficheiro de um DLC tem a palavra DLC uma só vez quando o modelo também a escreve. Se Organizar renomear, os ficheiros e pastas afetados ficam com o novo nome da próxima vez.",
+      "A entrada também pode eliminar um ficheiro cujo nome está ocupado na biblioteca, quando o que lá está é uma cópia sua em bom estado.",
+      "O NXDock 1.0.11 pode mostrar quantos truques tem cada jogo da consola."
+    ],
+    "nl": [
+      "Met Switch-veilige namen wordt een lang streepje nu als \"-\" geschreven en een gebogen apostrof als \"'\", in plaats van te verdwijnen.",
+      "Het bestand van een DLC bevat het woord DLC maar één keer als het sjabloon het ook schrijft. Als Ordenen hernoemt, krijgen de betreffende bestanden en mappen de volgende keer hun nieuwe naam.",
+      "De inbox kan ook een bestand verwijderen waarvan de naam in de bibliotheek bezet is, als het bestand daar een onbeschadigde kopie ervan is.",
+      "NXDock 1.0.11 kan laten zien hoeveel cheats elke game op de console heeft."
+    ],
+    "ru": [
+      "С безопасными для Switch именами длинное тире теперь пишется как «-», а изогнутый апостроф — как «'», а не удаляются.",
+      "В имени файла DLC слово DLC стоит только один раз, если его пишет и шаблон. Если «Упорядочить» переименовывает файлы, затронутые файлы и папки получат новое имя в следующий раз.",
+      "Из папки «Входящие» можно удалить и файл, имя которого занято в библиотеке, если там лежит его исправная копия.",
+      "NXDock 1.0.11 может показать, сколько читов есть для каждой игры на консоли."
+    ],
+    "ja": [
+      "Switch対応の名前で、長いダッシュは「-」、曲がったアポストロフィは「'」と書かれるようになり、削除されなくなりました。",
+      "テンプレートにもDLCと書かれている場合、DLCのファイル名の「DLC」は1回だけになります。整理で名前を変更する設定の場合、対象のファイルとフォルダーの名前は次回の実行時に変わります。",
+      "ライブラリで同じ名前がすでに使われているファイルも、そこにあるものが破損のないコピーであれば、受信フォルダーから削除できます。",
+      "NXDock 1.0.11で、本体の各ゲームにチートがいくつあるかを表示できます。"
+    ],
+    "ko": [
+      "Switch 호환 파일명에서 긴 줄표는 이제 \"-\"로, 굽은 아포스트로피는 \"'\"로 쓰이며 더 이상 지워지지 않습니다.",
+      "템플릿에도 DLC가 들어 있으면 DLC 파일 이름에 DLC라는 단어가 한 번만 들어갑니다. 파일 정리가 이름을 바꾸도록 설정되어 있으면, 해당 파일과 폴더의 이름이 다음 실행 때 바뀝니다.",
+      "라이브러리에 이미 같은 이름이 있는 파일도, 그곳의 파일이 손상되지 않은 사본이면 받은 폴더에서 삭제할 수 있습니다.",
+      "NXDock 1.0.11에서 콘솔의 각 게임에 치트가 몇 개 있는지 볼 수 있습니다."
+    ],
+    "zh": [
+      "使用 Switch 安全文件名时，长破折号现在写作“-”，弯撇号写作“'”，而不再被删除。",
+      "当模板也写了 DLC 时，DLC 文件名中只出现一次“DLC”。如果“整理”会重命名，相关文件和文件夹会在下次运行时改名。",
+      "如果文件名在游戏库中已被占用，而那里的文件是它的完好副本，收件夹也可以删除该文件。",
+      "NXDock 1.0.11 可以显示主机上每个游戏有多少个金手指。"
+    ]
+  },
   "2.0.62": {
     "en": [
       "The inbox can delete the files that stay in it: the broken ones, and the ones the library already has.",
