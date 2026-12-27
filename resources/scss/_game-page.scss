@@ -1239,3 +1239,14 @@
 	color: var(--bs-secondary-color);
 	font-variant-numeric: tabular-nums;
 }
+
+// why a file of the inbox goes, or what to know before it does
+.remove-why {
+	flex-basis: 100%;
+	color: var(--bs-secondary-color);
+	font-size: var(--slm-text-sm);
+
+	&.is-warning {
+		color: var(--bs-warning-text-emphasis);
+	}
+}

@@ -1,0 +1,445 @@
+package web
+
+import (
+	"net/http"
+	"path/filepath"
+	"sort"
+	"time"
+
+	"github.com/dtrunk90/switch-library-manager-web/db"
+	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
+	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
+	"github.com/dtrunk90/switch-library-manager-web/process"
+	"github.com/dtrunk90/switch-library-manager-web/settings"
+)
+
+// The files that stay in the inbox (#266): the ones that are broken, and the ones the library has
+// already. They can be deleted from there, by the rules of the Space page: a copy only once the one
+// that stays was checked and is sound, and a NUP and an NSP or XCI never for each other. A file
+// ready to go to the library is never one of them, nor any file out of the inbox.
+
+// why a file of the inbox is deleted, in its task and in the quarantine
+const (
+	INBOX_DELETED_DAMAGED    = "deleted from the inbox: damaged"
+	INBOX_DELETED_UNREADABLE = "deleted from the inbox: it cannot be read"
+	INBOX_DELETED_DUPLICATE  = "deleted from the inbox: duplicate"
+	INBOX_DELETED_OLD        = "deleted from the inbox: old update"
+)
+
+// a file the scan could not read is of no use only once it is not being written any more
+const inboxQuiet = 10 * time.Minute
+
+var (
+	errInboxStale    = errorString("The files of the inbox have changed: open the page again.")
+	errInboxInUse    = errorString("One of the files cannot be opened now: it may be in use.")
+	errInboxModified = errorString("One of these files takes the place of a modified one: open the page again.")
+)
+
+// inboxLeftover is what is known of a file of the inbox that is broken, or that is there already.
+type inboxLeftover struct {
+	file db.ExtendedFileInfo
+	note InboxNote
+	// it does not go to the library
+	stays bool
+	// why it can be deleted, translated, "" when it cannot; and the reason of its task
+	why    string
+	reason string
+	// what to know before it is deleted, translated: it is not chosen with the others
+	caution string
+}
+
+// inboxLeftovers are the files of the inbox that are broken or there already, by clean path.
+func (web *Web) inboxLeftovers(localDB *db.LocalSwitchFilesDB, inbox process.Inbox, lang string) map[string]inboxLeftover {
+	leftovers := map[string]inboxLeftover{}
+	if localDB == nil || inbox.Folder == "" {
+		return leftovers
+	}
+	store := web.verifications()
+	library := settings.ReadSettings(web.dataFolder).Folder
+	inUse := process.FilesInUse(localDB)
+	listed, _ := inboxGames(localDB, inbox)
+	damaged := func(file db.ExtendedFileInfo, found inboxLeftover) inboxLeftover {
+		// whatever else is known of it, a file found damaged by its contents is of no use
+		if file.IsDir || !store.stillDamaged(checkPath(file)) {
+			return found
+		}
+		found.file, found.stays, found.caution = file, true, ""
+		found.why, found.reason = i18n.Translate(lang, "Damaged"), INBOX_DELETED_DAMAGED
+		return found
+	}
+	for file, skipped := range localDB.Skipped {
+		path := checkPath(file)
+		if !inbox.HasFile(path) || skipped.ReasonCode == db.REASON_UNSUPPORTED_TYPE {
+			continue
+		}
+		found := inboxLeftover{file: file}
+		switch skipped.ReasonCode {
+		case db.REASON_DUPLICATE, db.REASON_OTHER_FORMAT, db.REASON_OLD_UPDATE:
+			// not one that also holds what the library keeps
+			if inUse[path] {
+				continue
+			}
+			found = web.inboxRepeat(file, skipped, inbox, library, listed[path] != nil, lang)
+		case db.REASON_FILENAME_FALLBACK:
+			// known by its name: only one cut short is broken for sure
+			kind := ISSUE_TRUNCATED
+			if !skipped.CutShort && !db.CutShort(nil, skipped.ReasonText) {
+				if listed[path] != nil {
+					continue
+				}
+				kind = ISSUE_FILENAME
+			}
+			found = inboxUnread(file, kind, skipped, lang)
+		default:
+			kind := ""
+			if skipped.ReasonCode == db.REASON_MALFORMED_FILE {
+				kind = kindOfIssue(skipped.ReasonText, skipped.CutShort)
+			}
+			found = inboxUnread(file, kind, skipped, lang)
+		}
+		leftovers[path] = damaged(file, found)
+	}
+	for _, title := range localDB.TitlesMap {
+		for _, file := range process.TitleFiles(title) {
+			path := checkPath(file)
+			if _, known := leftovers[path]; known || title.IsSplit || !inbox.HasFile(path) {
+				continue
+			}
+			if found := damaged(file, inboxLeftover{}); found.stays {
+				leftovers[path] = found
+			}
+		}
+	}
+	for path, found := range leftovers {
+		if found.why != "" && (found.file.IsDir || linkedOut(path, inbox)) {
+			found.why, found.caution = "", ""
+			leftovers[path] = found
+		}
+	}
+	return leftovers
+}
+
+// linkedOut tells whether a file of the inbox lies in fact out of it, in a folder a link of the inbox
+// leads to: nothing is deleted there.
+func linkedOut(path string, inbox process.Inbox) bool {
+	folder, err := filepath.EvalSymlinks(filepath.Dir(path))
+	if err != nil {
+		return false
+	}
+	root, err := filepath.EvalSymlinks(inbox.Folder)
+	return err == nil && !process.InsideFolder(folder, root)
+}
+
+// inboxUnread is a file the scan could not read. One cut short can go, and so can one that could
+// not be read for another reason once the user looked at it; never one that asks for a key.
+func inboxUnread(file db.ExtendedFileInfo, kind string, skipped db.SkippedFile, lang string) inboxLeftover {
+	found := inboxLeftover{file: file, stays: true, note: InboxNote{Text: i18n.Translate(lang, "It cannot be read"), Help: i18n.TranslateIssue(lang, skipped.ReasonText)}}
+	if kind != ISSUE_TRUNCATED && kind != ISSUE_UNREADABLE {
+		return found
+	}
+	cause := issueCause(kind, skipped.ReasonText, lang)
+	if cause != "" {
+		found.note.Help = cause
+	}
+	if len(settledFiles([]db.ExtendedFileInfo{file}, inboxQuiet)) == 0 {
+		found.note.Help = i18n.Translate(lang, "It changed a moment ago: it may still be being copied.")
+		return found
+	}
+	found.why, found.reason = found.note.Text, INBOX_DELETED_UNREADABLE
+	if cause != "" {
+		found.why = cause
+	}
+	if kind == ISSUE_UNREADABLE {
+		found.caution = i18n.Translate(lang, "It could not be read, but it may not be broken")
+	}
+	return found
+}
+
+// inboxRepeat is a file of the inbox another one stands for: a copy of what the library has, or an
+// older version of it. listed tells that the library lists it, as it does each update of a game: it
+// can go to the library when it is not of no use.
+func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, inbox process.Inbox, library string, listed bool, lang string) inboxLeftover {
+	found := inboxLeftover{file: file, stays: true}
+	kept := keptBy(skipped.ReasonText)
+	// the other one waits in the inbox too
+	here := kept != "" && inbox.HasFile(kept)
+	where := displayPath(library, kept)
+	if here {
+		where = displayPath(inbox.Folder, kept)
+	}
+	tell := func(text string, help string) {
+		found.note = InboxNote{Text: i18n.Translate(lang, text), Help: where}
+		if help != "" {
+			found.note.Help = i18n.Translate(lang, help)
+			if where != "" {
+				found.note.Help += " (" + where + ")"
+			}
+		}
+	}
+	if listed && db.KeptInOtherFormat(file, skipped) {
+		// an update of the other format, older than the one of the library: both stay, and it goes
+		return inboxLeftover{file: file}
+	}
+	if skipped.OtherVersion {
+		tell("The library has another version of it", "")
+		return found
+	}
+	if db.KeptInOtherFormat(file, skipped) {
+		tell("The library has it in another format", "A NUP and an NSP or XCI are never deleted for each other.")
+		return found
+	}
+	refusal := web.cleanupRefusal(file, skipped)
+	copies, _ := web.keptCopiesOf(file)
+	copies = append(copies, kept)
+	for _, other := range copies {
+		if refusal == "" && process.SameFile(checkPath(file), other) {
+			refusal = process.REASON_SAME_FILE
+		}
+	}
+	_, _, unsigned := web.verifications().flaggedNow(checkPath(file))
+	if skipped.ReasonCode == db.REASON_OLD_UPDATE {
+		text := "The library has a newer one"
+		if here {
+			text = "A newer one is here too"
+		}
+		if refusal != "" {
+			// kept on purpose, or the newer one may not do for it: it goes to the library as before
+			tell(text, refusal)
+			found.stays = !listed
+			return found
+		}
+		tell(text, "")
+		if listed && updateKeyOf(file) != "" {
+			tell(text, "To move it anyway, press Keep this update on the page of its game.")
+		}
+		found.why, found.reason = i18n.Translate(lang, text), INBOX_DELETED_OLD
+	} else {
+		text, changed := "The library has it already", false
+		for _, other := range copies {
+			_, _, names := web.verifications().flaggedNow(other)
+			changed = changed || len(names) > 0
+		}
+		switch {
+		case here:
+			text = "It is here twice"
+		case changed:
+			text = "The library has it already, modified"
+		case refusal == NOTE_SPACE_VERIFY_KEPT:
+			text = "The library has it already, not checked"
+		}
+		partial := refusal == NOTE_SPACE_KEPT_PARTIAL && web.keptWithoutErrors(file, kept)
+		if refusal != "" && !partial {
+			if refusal == NOTE_SPACE_VERIFY_KEPT && !here {
+				refusal = "Check the files looks at the copy of the library too: once it is known to be sound, this one can be deleted."
+			}
+			tell(text, refusal)
+			return found
+		}
+		tell(text, "")
+		found.why, found.reason = i18n.Translate(lang, text), INBOX_DELETED_DUPLICATE
+		if text == "The library has it already" && !partial {
+			found.why = i18n.Translate(lang, "The library has it already, checked and sound")
+		}
+		switch {
+		case changed && len(unsigned) == 0:
+			found.caution = i18n.Translate(lang, "The one that stays is modified: this may be the only original")
+			return found
+		case partial:
+			found.caution = i18n.Translate(lang, "The one that stays could not be checked whole")
+		}
+	}
+	if len(unsigned) > 0 {
+		found.caution = i18n.Translate(lang, "This one is modified: the one that stays may not be the same")
+	}
+	return found
+}
+
+// keptWithoutErrors tells whether every copy that stays for a duplicate was checked without errors,
+// though not whole: an update needs its game for that. The user may delete the duplicate then, as on
+// the Space page.
+func (web *Web) keptWithoutErrors(file db.ExtendedFileInfo, kept string) bool {
+	copies, read := web.keptCopiesOf(file)
+	if !read {
+		return false
+	}
+	for _, other := range append(copies, kept) {
+		entry := SpaceFile{Path: checkPath(file), KeptBy: other, Deletable: true}
+		web.requireSoundKeptCopy(&entry)
+		if (!entry.Deletable && !entry.OnRequest) || db.OtherFormat(entry.Path, other) {
+			return false
+		}
+	}
+	return true
+}
+
+// inboxRivals are the files of the library that lose their place to a file of the inbox once it is
+// moved, by its clean path: the copy of the library becomes the duplicate, or the older version. No
+// file is written over, but Space and the cleanups may delete them from then on.
+func inboxRivals(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) map[string][]string {
+	rivals := map[string][]string{}
+	if localDB == nil || inbox.Folder == "" {
+		return rivals
+	}
+	// the updates of the library an own newer one stood for already
+	older := map[string]bool{}
+	for _, title := range localDB.TitlesMap {
+		newest := -1
+		for version, update := range title.Updates {
+			if version > newest && !inbox.HasFile(checkPath(update.ExtendedInfo)) {
+				newest = version
+			}
+		}
+		for version, update := range title.Updates {
+			if version < newest {
+				older[checkPath(update.ExtendedInfo)] = true
+			}
+		}
+	}
+	for file, skipped := range localDB.Skipped {
+		path := checkPath(file)
+		if (skipped.ReasonCode != db.REASON_DUPLICATE && skipped.ReasonCode != db.REASON_OLD_UPDATE) || inbox.HasFile(path) || older[path] {
+			continue
+		}
+		kept := keptBy(skipped.ReasonText)
+		if kept == "" || !inbox.HasFile(kept) || skipped.OtherVersion || db.OtherFormat(path, kept) {
+			continue
+		}
+		kept = filepath.Clean(kept)
+		rivals[kept] = append(rivals[kept], path)
+	}
+	for _, paths := range rivals {
+		sort.Strings(paths)
+	}
+	return rivals
+}
+
+// modifiedOnes are the files of paths a check found with an NCA not signed by Nintendo, as they are
+// now: with mods added, for example.
+func (web *Web) modifiedOnes(paths []string) []string {
+	modified := []string{}
+	for _, path := range paths {
+		if _, _, unsigned := web.verifications().flaggedNow(path); len(unsigned) > 0 {
+			modified = append(modified, path)
+		}
+	}
+	return modified
+}
+
+// inboxChecks are the files the check of the inbox reads: its files, its copies of what the library
+// has, and the files of the library to know before any of them is moved or deleted (others).
+func (web *Web) inboxChecks(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) (own []string, others []string) {
+	if localDB == nil || inbox.Folder == "" {
+		return nil, nil
+	}
+	seen := map[string]bool{}
+	add := func(path string) {
+		if path = filepath.Clean(path); seen[path] {
+			return
+		}
+		seen[path] = true
+		if inbox.HasFile(path) {
+			own = append(own, path)
+		} else {
+			others = append(others, path)
+		}
+	}
+	for _, path := range inbox.Files(localDB) {
+		add(path)
+	}
+	for file, skipped := range localDB.Skipped {
+		if skipped.ReasonCode != db.REASON_DUPLICATE || skipped.OtherVersion || !inbox.HasFile(checkPath(file)) || db.KeptInOtherFormat(file, skipped) {
+			continue
+		}
+		add(checkPath(file))
+		copies, _ := web.keptCopiesOf(file)
+		for _, kept := range append(copies, keptBy(skipped.ReasonText)) {
+			if kept != "" {
+				add(kept)
+			}
+		}
+	}
+	for _, paths := range inboxRivals(localDB, inbox) {
+		for _, path := range paths {
+			add(path)
+		}
+	}
+	sort.Strings(own)
+	sort.Strings(others)
+	return own, others
+}
+
+// deleteFromInbox deletes the files of the inbox chosen, each only if it is still broken or there
+// already, and the folders of the inbox they leave empty. warned are the ones the user was told
+// something of before choosing them.
+func (web *Web) deleteFromInbox(paths []string, warned []string, forGood bool) (deleted int, freed int64, asked int, err error) {
+	settingsObj := settings.ReadSettings(web.dataFolder)
+	_, localDB := web.state.get()
+	inbox := inboxOf(settingsObj)
+	byKey := map[string]inboxLeftover{}
+	for path, found := range web.inboxLeftovers(localDB, inbox, "") {
+		if found.stays && found.why != "" {
+			byKey[process.PathKey(path)] = found
+		}
+	}
+	chosen, told := map[string]bool{}, pathKeys(warned)
+	files, reasons := []db.ExtendedFileInfo{}, []string{}
+	for _, path := range paths {
+		key := process.PathKey(path)
+		if chosen[key] {
+			continue
+		}
+		found, ok := byKey[key]
+		if !ok || (found.caution != "" && !told[key]) {
+			// moved, or found modified, since the page was drawn
+			return 0, 0, 0, errInboxStale
+		}
+		chosen[key] = true
+		files, reasons = append(files, found.file), append(reasons, found.reason)
+	}
+	switch {
+	case len(files) == 0:
+		return 0, 0, 0, errRemoveNone
+	case !quarantineOn(settingsObj.Quarantine) && !forGood:
+		return 0, 0, 0, errRemoveForGood
+	}
+	for _, file := range files {
+		// a disk that dropped, or a file in use, is never taken for a broken one
+		if !readsNow(checkPath(file)) {
+			return 0, 0, 0, errInboxInUse
+		}
+	}
+	sizes := map[string]int64{}
+	for _, file := range files {
+		sizes[checkPath(file)] = file.Size
+	}
+	gone := []string{}
+	_, _, err = web.removeFilesAsTaskThen(files, reasons, func(removed []process.Operation) {
+		for _, op := range removed {
+			if op.Kind == process.OP_DELETE && op.Error == "" {
+				gone = append(gone, op.From)
+				freed += sizes[filepath.Clean(op.From)]
+			}
+		}
+		process.DeleteEmptied(gone, append(scanFolders(settingsObj), settingsObj.InboxTarget))
+	})
+	return len(gone), freed, len(files), err
+}
+
+func (web *Web) handleInboxDelete() {
+	web.router.HandleFunc("/organize/inbox/delete", func(w http.ResponseWriter, r *http.Request) {
+		lang := web.requestLanguage(r)
+		_ = r.ParseForm()
+		deleted, freed, asked, err := web.deleteFromInbox(r.PostForm["path"], r.PostForm["warned"], r.PostFormValue("forever") == "true")
+		if err != nil {
+			status := http.StatusConflict
+			if err == errRemoveNone || err == errRemoveForGood {
+				status = http.StatusBadRequest
+			}
+			writeGlobalError(w, status, lang, err.Error())
+			return
+		}
+		web.sugarLogger.Infof("[Deleted from the inbox: %d files, %d bytes]", deleted, freed)
+		web.Rescan(tasklog.TRIGGER_ORGANIZE)
+		writeJSON(w, http.StatusOK, map[string]any{"deleted": deleted, "failed": asked - deleted, "freed": freed})
+	}).Methods("POST")
+}

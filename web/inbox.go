@@ -21,8 +21,8 @@ import (
 // The inbox (#266): a folder new games are left in. It is scanned as the folders of the library,
 // so its games are known, checked and told what they miss, but Organize, the automations and the
 // cleanup of empty folders leave its files where they are: they go to the library, renamed, only
-// when an administrator chooses them in the tab Inbox of Organize. Nothing in it is ever deleted
-// from there, and a file a check found damaged is not moved.
+// when an administrator chooses them in the tab Inbox of Organize. A file a check found damaged, or
+// one the library has already, is not moved: it can be deleted from there (see inboxdelete.go).
 
 // how the check of a file of the inbox stands
 const (
@@ -58,6 +58,11 @@ type InboxFile struct {
 	NewName   string
 	NewFolder string
 	Ready     bool
+	// the modified files of the library whose place it takes: it is not chosen with the others
+	Replaces []string
+	// why it can be deleted, translated, "" when it cannot; and what to know before it is
+	Delete  string
+	Caution string
 }
 
 // InboxPage is what the tab Inbox shows.
@@ -79,6 +84,12 @@ type InboxPage struct {
 	// the files that can be moved, and the ones not checked yet
 	Ready     int
 	Unchecked int
+	// copies of a same game not checked yet, of the library and of the inbox: to know before any is
+	// moved or deleted
+	UncheckedCopies bool
+	// the files that can be deleted, and whether they can be put back then
+	Deletable  int
+	Quarantine bool
 	// why the files cannot be planned, translated
 	Problem string
 }
@@ -293,6 +304,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	page.Flat = inbox.Flat
 	page.Library = configuredFolders(appSettings)
 	page.Rename, page.GameFolders = appSettings.InboxOptions()
+	page.Quarantine = quarantineOn(appSettings.Quarantine)
 	if inbox.Folder == "" {
 		page.Missing, page.Flat = page.Folder != "", appSettings.InboxFlat
 		return page
@@ -327,6 +339,26 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	}
 	games, kinds := inboxGames(localDB, inbox)
 	names := web.gamesInFiles()
+	leftovers, rivals := web.inboxLeftovers(localDB, inbox, lang), inboxRivals(localDB, inbox)
+	own, copies := web.inboxChecks(localDB, inbox)
+	for _, path := range own {
+		if games[path] == nil {
+			copies = append(copies, path)
+		}
+	}
+	if len(copies) > 0 {
+		page.UncheckedCopies = !web.nothingToVerify(copies, tasklog.VERIFY_LEVEL_BOTH)
+	}
+	// what is told of a file that is broken or there already
+	leftover := func(file *InboxFile, found inboxLeftover) {
+		if found.note.Text != "" {
+			file.Notes = append(file.Notes, found.note)
+		}
+		if found.stays {
+			file.Ready, file.NewName, file.NewFolder = false, "", ""
+			file.Delete, file.Caution = found.why, found.caution
+		}
+	}
 	for path, keys := range games {
 		sort.Strings(keys)
 		size := int64(0)
@@ -339,6 +371,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 				file.Kinds = append(file.Kinds, i18n.Translate(lang, kind))
 			}
 		}
+		found, known := leftovers[path]
 		if len(keys) == 1 {
 			item := look(&file, keys[0])
 			local := localDB.TitlesMap[keys[0]]
@@ -375,6 +408,21 @@ func (web *Web) inboxPage(lang string) InboxPage {
 			}
 		}
 		file.Ready = moves && file.Check != INBOX_DAMAGED
+		if known {
+			if found.stays && file.Check != INBOX_DAMAGED {
+				// what it lacks says nothing of a file that does not go to the library
+				file.Notes = nil
+			}
+			leftover(&file, found)
+		}
+		if file.Ready {
+			for _, modified := range web.modifiedOnes(rivals[path]) {
+				file.Replaces = append(file.Replaces, displayPath(appSettings.Folder, modified))
+			}
+			if len(file.Replaces) > 0 {
+				file.Notes = append([]InboxNote{{Text: i18n.Translate(lang, "Takes the place of a modified file"), Help: strings.Join(file.Replaces, " · ")}}, file.Notes...)
+			}
+		}
 		page.Files = append(page.Files, file)
 	}
 	// what the scan left out: a copy of a game the library has, an old update, a file it cannot read
@@ -388,17 +436,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 		if prefix := issueGamePrefix(prefixes, path); prefix != "" {
 			look(&file, prefix)
 		}
-		note := InboxNote{Text: i18n.Translate(lang, "It cannot be read"), Help: i18n.TranslateIssue(lang, why.ReasonText)}
-		switch why.ReasonCode {
-		case db.REASON_DUPLICATE, db.REASON_OTHER_FORMAT:
-			note = InboxNote{Text: i18n.Translate(lang, "The library has it already")}
-			if kept := keptBy(why.ReasonText); kept != "" {
-				note.Help = displayPath(appSettings.Folder, kept)
-			}
-		case db.REASON_OLD_UPDATE:
-			note = InboxNote{Text: i18n.Translate(lang, "The library has a newer one")}
-		}
-		file.Notes = append(file.Notes, note)
+		leftover(&file, leftovers[path])
 		page.Files = append(page.Files, file)
 	}
 	for i := range page.Files {
@@ -407,6 +445,9 @@ func (web *Web) inboxPage(lang string) InboxPage {
 		}
 		if page.Files[i].Ready {
 			page.Ready++
+		}
+		if page.Files[i].Delete != "" {
+			page.Deletable++
 		}
 		if page.Files[i].Check == INBOX_UNCHECKED && len(page.Files[i].Kinds) > 0 {
 			page.Unchecked++
@@ -427,21 +468,19 @@ func (web *Web) inboxPage(lang string) InboxPage {
 }
 
 // chosenInboxFiles are the files of paths that wait in the inbox and can leave it: never a path of
-// the request that is not one of them, nor a damaged file.
+// the request that is not one of them, nor a damaged file or one the library has already.
 func (web *Web) chosenInboxFiles(paths []string) []string {
 	_, localDB := web.state.get()
 	inbox := inboxOf(settings.ReadSettings(web.dataFolder))
 	if localDB == nil || inbox.Folder == "" {
 		return nil
 	}
-	wanted := map[string]bool{}
-	for _, path := range paths {
-		wanted[process.PathKey(path)] = true
-	}
+	wanted := pathKeys(paths)
 	store := web.verifications()
+	leftovers := web.inboxLeftovers(localDB, inbox, "")
 	chosen := []string{}
 	for _, path := range inbox.Files(localDB) {
-		if wanted[process.PathKey(path)] && inboxCheck(path, store) != INBOX_DAMAGED {
+		if wanted[process.PathKey(path)] && inboxCheck(path, store) != INBOX_DAMAGED && !leftovers[path].stays {
 			chosen = append(chosen, path)
 		}
 	}
@@ -565,6 +604,10 @@ func (web *Web) handleInbox() {
 		if err == nil && !inboxHasRoom(targets) {
 			err = errInboxNoRoom
 		}
+		if err == nil && web.inboxTakesPlaces(paths, r.PostForm["warned"]) {
+			// found modified since the page was drawn: told before it is moved
+			err = errInboxModified
+		}
 		if err != nil {
 			web.releaseScan("")
 			writeGlobalError(w, http.StatusConflict, lang, err.Error())
@@ -580,6 +623,30 @@ func (web *Web) handleInbox() {
 		moved, failed := inboxResult(operations, paths, lang)
 		writeJSON(w, http.StatusOK, map[string]any{"moved": moved, "failed": failed})
 	}).Methods("POST")
+	web.handleInboxDelete()
+}
+
+// inboxTakesPlaces tells whether a file of paths takes the place of a modified one of the library
+// and the user was not told so: warned are the ones they were told of.
+func (web *Web) inboxTakesPlaces(paths []string, warned []string) bool {
+	_, localDB := web.state.get()
+	rivals := inboxRivals(localDB, inboxOf(settings.ReadSettings(web.dataFolder)))
+	told := pathKeys(warned)
+	for _, path := range paths {
+		if !told[process.PathKey(path)] && len(web.modifiedOnes(rivals[filepath.Clean(path)])) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// pathKeys are the keys of some paths of a request, to look them up.
+func pathKeys(paths []string) map[string]bool {
+	keys := map[string]bool{}
+	for _, path := range paths {
+		keys[process.PathKey(path)] = true
+	}
+	return keys
 }
 
 // errInboxNoRoom is returned before a move that would fill the disk of the library.
