@@ -79,10 +79,12 @@ var allowedWatchIntervals = map[int]struct{}{0: {}, 2: {}, 10: {}, 30: {}, 60: {
 // folderWatcher rescans the library when the files in the library folders change.
 type folderWatcher struct {
 	// ends run once closed; nil in the app, where it goes on until the end
-	stop      chan struct{}
-	web       *Web
-	tree      *dirTree
-	notify    *fsnotify.Watcher
+	stop   chan struct{}
+	web    *Web
+	tree   *dirTree
+	notify *fsnotify.Watcher
+	// what notify tells, read all the time (see listen)
+	events    <-chan fsnotify.Event
 	watched   map[string]struct{}
 	scanned   uint64
 	lastCheck uint64
@@ -138,6 +140,7 @@ func (web *Web) StartFolderWatcher() {
 	}
 
 	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, watched: map[string]struct{}{}}
+	w.listen()
 	// the first look at the folders walks every file of the library, which takes minutes on
 	// a NAS: it is done in the background, so the app opens meanwhile
 	go func() {
@@ -172,6 +175,47 @@ func (w *folderWatcher) foreign(path string) bool {
 	return w.flatInbox != "" && process.Inbox{Folder: w.flatInbox, Flat: true}.HasFile(path) && !db.IsLooseGame(filepath.Base(path))
 }
 
+// listen reads what notify tells from now on, whatever the watcher is doing, and keeps it for it.
+// On Windows notify takes no folder in or out while something it tells waits to be read: with many
+// files changed during a check of the folders, the watcher waited for itself, and stopped for good.
+func (w *folderWatcher) listen() {
+	if w.notify == nil || w.events != nil {
+		return
+	}
+	events := make(chan fsnotify.Event)
+	w.events = events
+	go func() {
+		defer close(events)
+		unread := []fsnotify.Event{}
+		for {
+			var next fsnotify.Event
+			var out chan<- fsnotify.Event
+			if len(unread) > 0 {
+				next, out = unread[0], events
+			}
+			select {
+			case event, ok := <-w.notify.Events:
+				if !ok {
+					return
+				}
+				// a file being copied tells the same again and again
+				if last := len(unread) - 1; last < 0 || unread[last] != event {
+					unread = append(unread, event)
+				}
+			case err, ok := <-w.notify.Errors:
+				if !ok {
+					return
+				}
+				w.web.sugarLogger.Debugf("Folder watcher error: %v", err)
+			case out <- next:
+				unread = unread[1:]
+			case <-w.stop:
+				return
+			}
+		}
+	}()
+}
+
 func (w *folderWatcher) run() {
 	interval := watchInterval(settings.ReadSettings(w.web.dataFolder))
 	ticker := time.NewTicker(interval)
@@ -180,13 +224,8 @@ func (w *folderWatcher) run() {
 	quiet := time.NewTimer(time.Hour)
 	quiet.Stop()
 
-	var events chan fsnotify.Event
-	var errs chan error
-	if w.notify != nil {
-		events = w.notify.Events
-		errs = w.notify.Errors
-	}
-
+	w.listen()
+	events := w.events
 	for {
 		select {
 		case event, ok := <-events:
@@ -205,12 +244,6 @@ func (w *folderWatcher) run() {
 			}
 			w.lastEvent = time.Now()
 			quiet.Reset(watchQuietPeriod)
-		case err, ok := <-errs:
-			if !ok {
-				errs = nil
-				continue
-			}
-			w.web.sugarLogger.Debugf("Folder watcher error: %v", err)
 		case <-w.stop:
 			return
 		case <-w.web.foldersChosen:

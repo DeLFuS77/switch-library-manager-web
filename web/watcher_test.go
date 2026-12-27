@@ -3,6 +3,7 @@ package web
 import (
 	"os"
 	"path/filepath"
+	"strconv"
 	"testing"
 	"time"
 
@@ -269,5 +270,59 @@ func TestWatcherLeavesTheScanOfAShortTask(t *testing.T) {
 	web.noteAppScan(tasklog.TRIGGER_MANUAL)
 	if asked := web.appScan.Load(); asked == nil || !asked.at.Equal(w.appScanAt) {
 		t.Fatal("only the scans after the changes of the app")
+	}
+}
+
+// within runs what must end soon, and tells whether it did.
+func within(limit time.Duration, run func()) bool {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		run()
+	}()
+	select {
+	case <-done:
+		return true
+	case <-time.After(limit):
+		return false
+	}
+}
+
+// Many files changing while the watcher does something else (it checks the folders, which takes
+// minutes with a large library) never stop it: on Windows fsnotify takes no folder in or out
+// until what it tells is read.
+func TestManyChangesDoNotStopTheWatcher(t *testing.T) {
+	web := newTestWeb(t)
+	folder := t.TempDir()
+	later := filepath.Join(folder, "later")
+	os.Mkdir(later, 0o755)
+	notify, err := fsnotify.NewWatcher()
+	if err != nil {
+		t.Skip("no notifications of changes here")
+	}
+	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, watched: map[string]struct{}{}, stop: make(chan struct{})}
+	w.listen()
+	w.add(folder)
+	const files = 300
+	for i := range files {
+		os.WriteFile(filepath.Join(folder, strconv.Itoa(i)+".nsp"), []byte("game"), 0o644)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if !within(5*time.Second, func() { w.add(later) }) {
+		t.Fatal("the watcher stopped with the changes unread")
+	}
+	t.Cleanup(func() {
+		close(w.stop)
+		notify.Close()
+	})
+	// and none of them is lost
+	told := map[string]bool{}
+	for deadline := time.After(10 * time.Second); len(told) < files; {
+		select {
+		case event := <-w.events:
+			told[event.Name] = true
+		case <-deadline:
+			t.Fatalf("%d of %d files told", len(told), files)
+		}
 	}
 }
