@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
+	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
@@ -151,6 +152,64 @@ func TestRenameTitleWithItsOwnName(t *testing.T) {
 	names("My Garden")
 	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.OrganizeOptions.NameLanguage = "" })
 	names("My Garden")
+}
+
+// With the setting of the names of the game files, the rename writes the name the page shows, the one
+// the game gives itself in the language, and the name of the game once in its DLC; then nothing is
+// left to rename or to organize (#266).
+func TestRenameTitleWithTheNameOfItsFile(t *testing.T) {
+	const id = "0100000000010000"
+	web, library := titleFilesWeb(t)
+	switchDB, localDB := web.state.get()
+	switchDB.Localized = map[string]map[string]db.LocalizedTitle{"fr": {}}
+	switchDB.TitlesMap["0100000000010"].Dlc["0100000000011001"] = db.TitleAttributes{Id: "0100000000011001", Name: "SKY GARDEN STORY - Bees"}
+	localDB.TitlesMap["0100000000010"].File.Metadata.Ncap = &switchfs.Nacp{TitleName: map[string]switchfs.NacpTitle{
+		"AmericanEnglish": {Title: "Sky Garden Story"}, "French": {Title: "Histoire du jardin"}}}
+	lookup, previous := web.libraryNacp, fileNacp.Load()
+	fileNacp.Store(&lookup)
+	t.Cleanup(func() { fileNacp.Store(previous); nacpNamesFirst.Store(false) })
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) {
+		s.OrganizeOptions.NameLanguage, s.OrganizeOptions.RenameFiles = "fr", true
+		s.OrganizeOptions.FileNameTemplate = "{TITLE_NAME} ({DLC_NAME}) [{TITLE_ID}][v{VERSION}]"
+	})
+	for _, setting := range []bool{false, true} {
+		settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.NacpNamesFirst = setting })
+		nacpNamesFirst.Store(setting)
+		shown := titleName(switchDB, "fr", id, "Sky Garden Story")
+		if rename, err := web.renameTitle(id, true, true); err != nil || filepath.Base(rename.NewFolder) != shown {
+			t.Fatalf("setting %v: the page shows %q: %q %v", setting, shown, rename.NewFolder, err)
+		}
+	}
+	if _, err := web.renameTitle(id, true, false); err != nil {
+		t.Fatal(err)
+	}
+	if now := tree(t, library); !strings.Contains(now, "Histoire du jardin/Histoire du jardin (Bees) [0100000000011001][v0].nsp") {
+		t.Fatalf("the name of the game once:\n%s", now)
+	}
+	waitForBackgroundWork(web)
+	_, localDB = web.state.get()
+	local := localDB.TitlesMap["0100000000010"]
+	folder := filepath.Join(library, "Histoire du jardin")
+	place := func(file db.SwitchFileInfo, folder string, name string) db.SwitchFileInfo {
+		file.ExtendedInfo.BaseFolder, file.ExtendedInfo.FileName = folder, name
+		return file
+	}
+	local.File = place(local.File, folder, "Histoire du jardin [0100000000010000][v0].nsp")
+	local.Updates[65536] = place(local.Updates[65536], filepath.Join(folder, "upd"), "Histoire du jardin [0100000000010800][v65536].nsp")
+	local.Dlc["0100000000011001"] = place(local.Dlc["0100000000011001"], folder, "Histoire du jardin (Bees) [0100000000011001][v0].nsp")
+	web.invalidateDerived()
+	if web.titleNamesDiffer(id) {
+		t.Error("the page offers the rename again")
+	}
+	operations, err := web.organize(ORGANIZE_ACTION_ORGANIZE, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, op := range operations {
+		if op.Kind == process.OP_MOVE && filepath.Base(op.From) != filepath.Base(op.To) {
+			t.Errorf("Organize renames it again: %+v", op)
+		}
+	}
 }
 
 func TestRenameTitleWithoutItsFolder(t *testing.T) {

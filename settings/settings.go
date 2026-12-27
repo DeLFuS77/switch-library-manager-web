@@ -127,6 +127,9 @@ type OrganizeOptions struct {
 	// empty, the names of the titles database, mostly in English. A name with no translation keeps
 	// that one, and the name given to a game by hand is always used (#266)
 	NameLanguage string `json:"name_language,omitempty"`
+	// a game with no name in that language in the titles database takes the one it gives itself in
+	// it, as its page does (AppSettings.NacpNamesFirst), given when organizing; never saved
+	NamesOfFiles bool `json:"-"`
 	// each update and DLC goes to a folder named with its own ID, and the game folder has its
 	// ID too: Game [ID] › Update [ID of the update], DLC › name [ID of the DLC]
 	FoldersWithIds bool `json:"folders_with_ids,omitempty"`

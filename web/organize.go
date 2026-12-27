@@ -299,6 +299,8 @@ func (web *Web) organizeFiles(action string, paths []string, dryRun bool) ([]pro
 func (web *Web) organizeOptions(settingsObj *settings.AppSettings, inbox process.Inbox, target string) (settings.OrganizeOptions, error) {
 	options := settingsObj.OrganizeOptions
 	options.ExcludeFolders = settingsObj.ExcludeFolders
+	// the names the pages show: the ones of the game files too, with their setting (#266)
+	options.NamesOfFiles = settingsObj.NacpNamesFirst
 	// the files of the inbox stay in it until they are chosen there
 	options.Inbox, options.InboxFlat, options.InboxTarget = inbox.Folder, inbox.Flat, target
 	// the files the last check found modified, for {MODIFIED} (#255)

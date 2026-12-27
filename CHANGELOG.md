@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+Thanks to @gosseux for trying 2.0.61 and telling what was wrong (#266).
+
+### Fixes
+
+- The file of a DLC no longer has the name of its game twice when the DLC writes it in another case or with other signs, or when the game was given a name by hand
+- With a language chosen for the names, Organize and Rename write the name the page of the game shows, also the one written in the game itself: with "Names from the game files" on, or when the titles database only has it in Japanese, Chinese or Korean
+- If Organize renames, the files and folders these two change get their name the next time it runs
+
 ## 2.0.61
 
 Thanks to @gosseux for trying 2.0.60 and telling what was missing (#266).

@@ -80,6 +80,28 @@ func LanguageCodes(tags []string) string {
 	return strings.Join(codes, ",")
 }
 
+// titleLanguages are the languages of the names a game gives itself, for each language of the
+// interface, the closest first.
+var titleLanguages = map[string][]string{
+	"en": {"AmericanEnglish", "BritishEnglish"},
+	"es": {"Spanish", "LatinAmericanSpanish"},
+	"fr": {"French", "CanadianFrench"},
+	"de": {"German"},
+	"it": {"Italian"},
+	"pt": {"Portuguese", "BrazilianPortuguese"},
+	"nl": {"Dutch"},
+	"ru": {"Russian"},
+	"ja": {"Japanese"},
+	"ko": {"Korean"},
+	"zh": {"Chinese", "Taiwanese"},
+}
+
+// TitleLanguages are the languages of the names of a NACP that a language of the interface (fr)
+// takes, the closest first (French, then CanadianFrench).
+func TitleLanguages(lang string) []string {
+	return titleLanguages[lang]
+}
+
 // LanguageTags are the languages a NACP tells its game comes in, tagged en-US, ja, zh-Hant.
 func (n *Nacp) LanguageTags() []string {
 	if n == nil {

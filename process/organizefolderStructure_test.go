@@ -644,11 +644,12 @@ func TestOrganizeNamesACartridgeWithSeveralGames(t *testing.T) {
 	// a Japanese name that loses its letters is not used, unless the English one is known
 	japanese := &db.SwitchTitlesDB{TitlesMap: map[string]*db.SwitchTitle{"0100e8b01eb54": {Attributes: db.TitleAttributes{Name: "ファミコン探偵倶楽部"}}},
 		Localized: map[string]map[string]db.LocalizedTitle{}}
-	if got := collectionGameName(japanese, "0100e8b01eb54", nil, true, ""); got != "" {
+	safe := settings.OrganizeOptions{SwitchSafeFileNames: true}
+	if got := collectionGameName(japanese, "0100e8b01eb54", nil, safe); got != "" {
 		t.Fatalf("a name that loses its letters: %q", got)
 	}
 	japanese.Localized["en"] = map[string]db.LocalizedTitle{"0100E8B01EB54000": {Name: "Famicom Detective Club"}}
-	if got := collectionGameName(japanese, "0100e8b01eb54", nil, true, ""); got != "Famicom Detective Club" {
+	if got := collectionGameName(japanese, "0100e8b01eb54", nil, safe); got != "Famicom Detective Club" {
 		t.Fatalf("the English name: %q", got)
 	}
 }

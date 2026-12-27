@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -1236,7 +1237,7 @@ func (o *libraryOrganizer) moveCollections() {
 		named_ := []named{}
 		unnamed := 0
 		for _, key := range games {
-			if name := collectionGameName(o.titlesDB, key, o.localDB.TitlesMap[key], options.SwitchSafeFileNames, options.NameLanguage); name != "" {
+			if name := collectionGameName(o.titlesDB, key, o.localDB.TitlesMap[key], options); name != "" {
 				named_ = append(named_, named{name, key})
 			} else {
 				unnamed++
@@ -1291,7 +1292,7 @@ func (o *libraryOrganizer) skipWithoutGame(v *db.SwitchGameFiles) {
 func (o *libraryOrganizer) titleName(k string, title *db.SwitchTitle, v *db.SwitchGameFiles) string {
 	titleName := gameName(o.titlesDB, k, title, v)
 	// not one the names for the Switch would leave without letters: the usual one then
-	if own := localizedName(o.titlesDB, o.options.NameLanguage, k+"000"); own != "" && (!o.options.SwitchSafeFileNames || hasLetter(safeName(own))) {
+	if own := nameInLanguage(o.titlesDB, o.options, k, title, v); own != "" && (!o.options.SwitchSafeFileNames || hasLetter(safeName(own))) {
 		titleName = own
 	}
 	// a name in Chinese or Korean is left with no letter by the names for the Switch: the
@@ -1504,6 +1505,7 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 	options := o.options
 	existingDlcs := map[string]string{}
 	placed := map[string]bool{}
+	otherNames := otherGameNames(o.titlesDB, options.NameLanguage, title, v)
 	for _, id := range sortedKeys(v.Dlc) {
 		dlc := v.Dlc[id]
 		// if the current title is multi content and the dlc is contained in the main file, skip
@@ -1545,6 +1547,7 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 			templateData[settings.TEMPLATE_DLC_NAME] = name
 		}
 		folder := o.targetFolder(destinationPath, dlc.ExtendedInfo, dlcFolder)
+		templateData[settings.TEMPLATE_DLC_NAME] = dlcFileName(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME], otherNames)
 
 		// DLC with different IDs can share a name, number them instead of colliding
 		var to string
@@ -1735,13 +1738,14 @@ func collectionName(names []string, unnamed int) string {
 // collectionGameName is the name of a game in the name of a collection: its English name
 // when the titles database has one, and with names for the Switch only one without kanji or
 // hangul, which they would cut to pieces, else "" (the game counts in "N more").
-func collectionGameName(titlesDB *db.SwitchTitlesDB, key string, local *db.SwitchGameFiles, safe bool, language string) string {
+func collectionGameName(titlesDB *db.SwitchTitlesDB, key string, local *db.SwitchGameFiles, options settings.OrganizeOptions) string {
+	safe := options.SwitchSafeFileNames
 	var title *db.SwitchTitle
 	if titlesDB != nil {
 		title = titlesDB.TitlesMap[key]
 	}
 	name := gameName(titlesDB, key, title, local)
-	if own := localizedName(titlesDB, language, key+"000"); own != "" && (!safe || readableAscii(own)) {
+	if own := nameInLanguage(titlesDB, options, key, title, local); own != "" && (!safe || readableAscii(own)) {
 		return pieceName(safeOr(own, safe))
 	}
 	if !safe {
@@ -1885,6 +1889,44 @@ func dlcFolderName(dlcName string, gameName string) string {
 	return dlcName
 }
 
+// dlcFileName is the name of a DLC in the name of its file, next to the one of its game: without the
+// name of the game in front, also written in another case or with other signs, or when it is another
+// name of the game (others), as for a game named by hand; "" when nothing else is left (#266).
+// The name written exactly as the one of the game is left to applyTemplate, which takes it away.
+func dlcFileName(dlcName string, gameName string, others []string) string {
+	dlcName = strings.TrimSpace(dlcName)
+	if dlcName == "" || gameName != "" && strings.Contains(dlcName, gameName) {
+		return dlcName
+	}
+	dlcWords := words.FindAllString(dlcName, -1)
+	for _, name := range append([]string{gameName}, others...) {
+		gameWords := words.FindAllString(name, -1)
+		if len(gameWords) == 0 {
+			continue
+		}
+		if slices.EqualFunc(dlcWords, gameWords, strings.EqualFold) {
+			return ""
+		}
+		if short := dlcFolderName(dlcName, name); short != dlcName {
+			return short
+		}
+	}
+	return dlcName
+}
+
+// otherGameNames are the names a DLC may call its game by, whatever the one its files take: the one
+// of the titles database, and the ones in the language of the names.
+func otherGameNames(titlesDB *db.SwitchTitlesDB, language string, title *db.SwitchTitle, v *db.SwitchGameFiles) []string {
+	names := []string{}
+	if title != nil {
+		names = append(names, title.Attributes.Name)
+		if titlesDB != nil {
+			names = append(names, titlesDB.Localized[language][strings.ToUpper(title.Attributes.Id)].Name)
+		}
+	}
+	return append(names, nameOfFile(v, language))
+}
+
 func getDlcName(switchTitle *db.SwitchTitle, file db.SwitchFileInfo) string {
 	if switchTitle == nil || file.Metadata == nil {
 		return ""
@@ -1930,6 +1972,63 @@ func localizedName(titlesDB *db.SwitchTitlesDB, language string, titleId string)
 		return ""
 	}
 	return strings.Join(strings.Fields(title.Name), " ")
+}
+
+// nameInLanguage is the name of a game in the language Organize writes the names in, the one its page
+// shows in that language: given by hand, of the titles database, or else the one the game gives itself
+// in it, when the names of the game files are asked for or the usual one is in Asian characters.
+// "" with no language chosen or no name in it.
+func nameInLanguage(titlesDB *db.SwitchTitlesDB, options settings.OrganizeOptions, key string, title *db.SwitchTitle, v *db.SwitchGameFiles) string {
+	language := options.NameLanguage
+	if name := localizedName(titlesDB, language, key+"000"); name != "" || language == "" {
+		return name
+	}
+	if options.NamesOfFiles || title != nil && !fitsLanguage(language, title.Attributes.Name) {
+		return nameOfFile(v, language)
+	}
+	return ""
+}
+
+// fitsLanguage tells whether a name can be read in a language: one in Asian characters only in
+// Japanese, Korean and Chinese.
+func fitsLanguage(language string, name string) bool {
+	switch language {
+	case "ja", "ko", "zh":
+		return true
+	}
+	return !cjk.MatchString(name)
+}
+
+// nameOfFile is the name a game gives itself in a language of the interface, "" when it has none.
+func nameOfFile(v *db.SwitchGameFiles, language string) string {
+	nacp := GameNacp(v)
+	if nacp == nil {
+		return ""
+	}
+	for _, titleLanguage := range switchfs.TitleLanguages(language) {
+		if name := nacp.TitleName[titleLanguage].Title; realName(name) && fitsLanguage(language, name) {
+			return strings.Join(strings.Fields(name), " ")
+		}
+	}
+	return ""
+}
+
+// GameNacp is the control data of a game, with the names it gives itself: the one of its file, or
+// of its newest update that has one.
+func GameNacp(v *db.SwitchGameFiles) *switchfs.Nacp {
+	if v == nil {
+		return nil
+	}
+	if v.File.Metadata != nil && v.File.Metadata.Ncap != nil {
+		return v.File.Metadata.Ncap
+	}
+	versions := sortedIntKeys(v.Updates)
+	for i := len(versions) - 1; i >= 0; i-- {
+		if metadata := v.Updates[versions[i]].Metadata; metadata != nil && metadata.Ncap != nil {
+			return metadata.Ncap
+		}
+	}
+	return nil
 }
 
 func getTitleName(switchTitle *db.SwitchTitle, v *db.SwitchGameFiles) string {
