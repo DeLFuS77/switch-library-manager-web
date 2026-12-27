@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+Thanks to @gosseux for trying 2.0.61 and telling what was wrong (#266).
+
+### Fixes
+
+- The file of a DLC no longer repeats the name of its game
+- With a language chosen for the names, Organize and Rename write the name shown on the page of the game. If Organize renames, the files with another one change the next time it runs
+- On Windows, Rename and Organize can rename the folder of a game with other folders in it while the folders are watched
+- On Windows, the folder watcher no longer stops when many files change at once
+
 ## 2.0.61
 
 Thanks to @gosseux for trying 2.0.60 and telling what was missing (#266).

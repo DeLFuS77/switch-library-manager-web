@@ -3,6 +3,8 @@ package web
 import (
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -269,5 +271,133 @@ func TestWatcherLeavesTheScanOfAShortTask(t *testing.T) {
 	web.noteAppScan(tasklog.TRIGGER_MANUAL)
 	if asked := web.appScan.Load(); asked == nil || !asked.at.Equal(w.appScanAt) {
 		t.Fatal("only the scans after the changes of the app")
+	}
+}
+
+// within runs what must end soon, and tells whether it did.
+func within(limit time.Duration, run func()) bool {
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		run()
+	}()
+	select {
+	case <-done:
+		return true
+	case <-time.After(limit):
+		return false
+	}
+}
+
+// Many files changing while the watcher does something else (it checks the folders, which takes
+// minutes with a large library) never stop it: on Windows fsnotify takes no folder in or out
+// until what it tells is read.
+func TestManyChangesDoNotStopTheWatcher(t *testing.T) {
+	web := newTestWeb(t)
+	folder := t.TempDir()
+	later := filepath.Join(folder, "later")
+	os.Mkdir(later, 0o755)
+	notify, err := fsnotify.NewWatcher()
+	if err != nil {
+		t.Skip("no notifications of changes here")
+	}
+	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, watched: map[string]struct{}{}, stop: make(chan struct{})}
+	w.listen()
+	w.add(folder)
+	const files = 300
+	for i := range files {
+		os.WriteFile(filepath.Join(folder, strconv.Itoa(i)+".nsp"), []byte("game"), 0o644)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if !within(5*time.Second, func() { w.add(later) }) {
+		t.Fatal("the watcher stopped with the changes unread")
+	}
+	t.Cleanup(func() {
+		close(w.stop)
+		notify.Close()
+	})
+	// and none of them is lost
+	told := map[string]bool{}
+	for deadline := time.After(10 * time.Second); len(told) < files; {
+		select {
+		case event := <-w.events:
+			told[event.Name] = true
+		case <-deadline:
+			t.Fatalf("%d of %d files told", len(told), files)
+		}
+	}
+}
+
+// The folder of a game with folders in it changes its name while the watcher has them open, which
+// Windows refuses until it lets go of them (#266), and is watched again with its new name.
+func TestRenameTitleWithItsFolderWatched(t *testing.T) {
+	web, library := titleFilesWeb(t)
+	web.foldersChosen = make(chan struct{}, 1)
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.WatchFolders = true })
+	notify, err := fsnotify.NewWatcher()
+	if err != nil {
+		t.Skip("no notifications of changes here")
+	}
+	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, watched: map[string]struct{}{}, stop: make(chan struct{})}
+	w.listen()
+	w.fingerprint()
+	w.updateWatches()
+	web.watcher.Store(w)
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		w.run()
+	}()
+	t.Cleanup(func() {
+		close(w.stop)
+		<-ended
+		notify.Close()
+	})
+	watched := func(parts ...string) bool {
+		return slices.Contains(notify.WatchList(), filepath.Join(append([]string{library}, parts...)...))
+	}
+	if !watched("sky garden", "upd") {
+		t.Fatalf("not watched: %v", notify.WatchList())
+	}
+	rename, err := web.renameTitle("0100000000010000", true, false)
+	if err != nil || rename.FolderError != "" {
+		t.Fatalf("the folder keeps its name: %v %s", err, rename.FolderError)
+	}
+	if now := tree(t, library); now != renamedTree {
+		t.Fatalf("renamed:\n%s", now)
+	}
+	for deadline := time.Now().Add(10 * time.Second); !watched("Sky Garden Story", "upd") || !watched("Sky Garden Story", "notes"); time.Sleep(20 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("not watched again: %v", notify.WatchList())
+		}
+	}
+	if watched("sky garden") || watched("sky garden", "upd") {
+		t.Fatalf("its old name is watched: %v", notify.WatchList())
+	}
+	waitForBackgroundWork(web)
+}
+
+// A watcher that does not answer never holds a rename back: it goes on, and fails as it may.
+func TestReleaseDoesNotWaitForAStoppedWatcher(t *testing.T) {
+	defer func(wait time.Duration) { watchReleaseWait = wait }(watchReleaseWait)
+	watchReleaseWait = 100 * time.Millisecond
+	folder := t.TempDir()
+	notify, err := fsnotify.NewWatcher()
+	if err != nil {
+		t.Skip("no notifications of changes here")
+	}
+	t.Cleanup(func() { notify.Close() })
+	w := &folderWatcher{web: newTestWeb(t), tree: newDirTree(), notify: notify, watched: map[string]struct{}{}}
+	below := filepath.Join(folder, "below")
+	os.Mkdir(below, 0o755)
+	w.add(folder)
+	w.add(below)
+	// nobody reads what it tells
+	for i := range 300 {
+		os.WriteFile(filepath.Join(folder, strconv.Itoa(i)+".nsp"), []byte("game"), 0o644)
+	}
+	time.Sleep(200 * time.Millisecond)
+	if !within(5*time.Second, func() { w.release(folder) }) {
+		t.Fatal("the rename waits for good")
 	}
 }
