@@ -2,6 +2,7 @@ package web
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -386,5 +387,146 @@ func TestInboxLeavesWhatALinkLeadsTo(t *testing.T) {
 	localDB.Skipped[db.ExtendedFileInfo{FileName: "cut.nsp", BaseFolder: filepath.Join(inbox, "link"), Size: 7}] = db.SkippedFile{ReasonCode: db.REASON_MALFORMED_FILE, ReasonText: "failed to read NSP [reason: unexpected EOF]", CutShort: true}
 	if code, _ := deleteInbox(web, "", "true", path); code == http.StatusOK || !exists(path) {
 		t.Fatal("deleted out of the inbox")
+	}
+}
+
+// takenWeb is the library of inboxWeb with an update that waits in the inbox and that the scan keeps
+// instead of the same one of the library, as the smaller one: its name is taken where it would go (#266).
+func takenWeb(t *testing.T) (web *Web, mine string, waiting string) {
+	web, library, inbox := inboxWeb(t)
+	waiting = filepath.Join(inbox, "u1.nsp")
+	name := inboxFile(t, web, "u1.nsp").NewName
+	held := leftIn(t, filepath.Join(library, "My own name"), name)
+	mine = held.Path()
+	_, localDB := web.state.get()
+	localDB.Skipped[held] = db.SkippedFile{ReasonCode: db.REASON_DUPLICATE, ReasonText: "duplicate update file (" + waiting + ")"}
+	update := heldTitle{id: "0100000000010800", version: 65536}
+	holdsTitles(web, mine, update)
+	holdsTitles(web, waiting, update)
+	web.invalidateDerived()
+	return web, mine, waiting
+}
+
+// holdsTitles keeps the titles a file holds, with their versions, as if it had been read.
+func holdsTitles(web *Web, path string, held ...heldTitle) {
+	info, _ := os.Stat(path)
+	web.titlesHeld.Store(fmt.Sprintf("%s|%d|%d", path, info.Size(), info.ModTime().UnixNano()), held)
+}
+
+func TestInboxDeletesWhatHasItsNameTaken(t *testing.T) {
+	web, mine, waiting := takenWeb(t)
+	// not known to be sound: told, with what to do
+	file := inboxFile(t, web, "u1.nsp")
+	if file.Ready || file.Delete != "" || len(file.Notes) != 1 || file.Notes[0].Text != "The library has it already, not checked" || !strings.Contains(file.Notes[0].Help, filepath.Base(mine)) {
+		t.Fatalf("the library's one is not checked: %+v", file)
+	}
+	if page := web.inboxPage("en"); !page.UncheckedCopies {
+		t.Fatal("the check of the inbox is offered, for the copy of the library")
+	}
+	if code, _ := deleteInbox(web, "", "true", waiting); code != http.StatusConflict || !exists(waiting) {
+		t.Fatalf("deleted before the library's one was checked: %d", code)
+	}
+	// damaged: the one of the inbox is the good one
+	checkedAs(t, web, mine, false)
+	if file := inboxFile(t, web, "u1.nsp"); file.Ready || file.Delete != "" || len(file.Notes) != 1 || !strings.Contains(file.Notes[0].Help, "The copy that is kept is damaged") {
+		t.Fatalf("the library's one is damaged: %+v", file)
+	}
+	if code, _ := deleteInbox(web, "", "true", waiting); code != http.StatusConflict || !exists(waiting) {
+		t.Fatalf("deleted with the library's one damaged: %d", code)
+	}
+	// sound, and modified: told before it is chosen
+	checkedAs(t, web, mine, true, "a.nca")
+	if file := inboxFile(t, web, "u1.nsp"); file.Delete == "" || file.Caution != "The one that stays is modified: this may be the only original" {
+		t.Fatalf("the library's one is modified: %+v", file)
+	}
+	if code, _ := deleteInbox(web, "", "true", waiting); code != http.StatusConflict || !exists(waiting) {
+		t.Fatalf("deleted without a word: %d", code)
+	}
+	// sound
+	checkedAs(t, web, mine, true)
+	file = inboxFile(t, web, "u1.nsp")
+	if file.Ready || file.Delete != "The library has it already, checked and sound" || file.Caution != "" || file.Notes[0].Text != "The library has it already" {
+		t.Fatalf("the library's one is sound: %+v", file)
+	}
+	code, result := deleteInbox(web, "", "true", waiting)
+	if code != http.StatusOK || result["deleted"] != float64(1) || exists(waiting) || !exists(mine) {
+		t.Fatalf("it goes, and the library's one stays: %d %v", code, result)
+	}
+}
+
+// What has its name taken by something else is not a copy of it.
+func TestInboxKeepsWhatIsNotACopy(t *testing.T) {
+	kept := func(why string, change func(web *Web, localDB *db.LocalSwitchFilesDB, mine string, waiting string)) {
+		t.Helper()
+		web, mine, waiting := takenWeb(t)
+		checkedAs(t, web, mine, true)
+		_, localDB := web.state.get()
+		change(web, localDB, mine, waiting)
+		web.invalidateDerived()
+		if file := inboxFile(t, web, filepath.Base(waiting)); file.Delete != "" {
+			t.Errorf("%s: %+v", why, file)
+		}
+		if code, _ := deleteInbox(web, waiting, "true", waiting); code == http.StatusOK || !exists(waiting) {
+			t.Errorf("%s: deleted", why)
+		}
+	}
+	entry := func(localDB *db.LocalSwitchFilesDB, mine string) db.ExtendedFileInfo {
+		for file := range localDB.Skipped {
+			if file.Path() == mine {
+				return file
+			}
+		}
+		t.Fatal("the library's one is not in the list")
+		return db.ExtendedFileInfo{}
+	}
+	kept("a file the scan does not know as a copy", func(_ *Web, localDB *db.LocalSwitchFilesDB, mine string, _ string) {
+		delete(localDB.Skipped, entry(localDB, mine))
+	})
+	kept("an older version with the same name", func(_ *Web, localDB *db.LocalSwitchFilesDB, mine string, waiting string) {
+		localDB.Skipped[entry(localDB, mine)] = db.SkippedFile{ReasonCode: db.REASON_OLD_UPDATE, ReasonText: "old update file, newer update exist locally (" + waiting + ")"}
+	})
+	kept("the game as it was, or with its update", func(_ *Web, localDB *db.LocalSwitchFilesDB, mine string, waiting string) {
+		localDB.Skipped[entry(localDB, mine)] = db.SkippedFile{ReasonCode: db.REASON_DUPLICATE, OtherVersion: true, ReasonText: "base file of another version (" + waiting + ")"}
+	})
+	kept("it holds something else too", func(web *Web, _ *db.LocalSwitchFilesDB, _ string, waiting string) {
+		holdsTitles(web, waiting, heldTitle{id: "0100000000010800", version: 65536}, heldTitle{id: "0100000000011001"})
+	})
+	kept("the library's one is older than its name tells", func(web *Web, _ *db.LocalSwitchFilesDB, mine string, _ string) {
+		holdsTitles(web, mine, heldTitle{id: "0100000000010800", version: 1})
+	})
+	kept("the same file by another way", func(web *Web, _ *db.LocalSwitchFilesDB, mine string, waiting string) {
+		os.Remove(mine)
+		if err := os.Link(waiting, mine); err != nil {
+			t.Skip("no links here: ", err)
+		}
+		checkedAs(t, web, mine, true)
+		holdsTitles(web, mine, heldTitle{id: "0100000000010800", version: 65536})
+	})
+}
+
+// A smaller copy with a name of its own goes to the library, as before: nothing is taken there.
+func TestInboxMovesASmallerCopyWithItsOwnName(t *testing.T) {
+	web, mine, waiting := takenWeb(t)
+	checkedAs(t, web, mine, true)
+	_, localDB := web.state.get()
+	other := filepath.Join(filepath.Dir(mine), "another name.nsp")
+	if err := os.Rename(mine, other); err != nil {
+		t.Fatal(err)
+	}
+	for file, skipped := range localDB.Skipped {
+		if file.Path() == mine {
+			delete(localDB.Skipped, file)
+			file.FileName = filepath.Base(other)
+			localDB.Skipped[file] = skipped
+			break
+		}
+	}
+	holdsTitles(web, other, heldTitle{id: "0100000000010800", version: 65536})
+	web.invalidateDerived()
+	if file := inboxFile(t, web, "u1.nsp"); !file.Ready || file.Delete != "" {
+		t.Fatalf("it can be moved: %+v", file)
+	}
+	if code, _ := deleteInbox(web, waiting, "true", waiting); code != http.StatusConflict || !exists(waiting) {
+		t.Fatalf("deleted while it can be moved: %d", code)
 	}
 }

@@ -339,7 +339,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	}
 	games, kinds := inboxGames(localDB, inbox)
 	names := web.gamesInFiles()
-	leftovers, rivals := web.inboxLeftovers(localDB, inbox, lang), inboxRivals(localDB, inbox)
+	leftovers, rivals := web.inboxLeftovers(localDB, inbox, stays, lang), inboxRivals(localDB, inbox)
 	own, copies := web.inboxChecks(localDB, inbox)
 	for _, path := range own {
 		if games[path] == nil {
@@ -477,7 +477,7 @@ func (web *Web) chosenInboxFiles(paths []string) []string {
 	}
 	wanted := pathKeys(paths)
 	store := web.verifications()
-	leftovers := web.inboxLeftovers(localDB, inbox, "")
+	leftovers := web.inboxLeftovers(localDB, inbox, nil, "")
 	chosen := []string{}
 	for _, path := range inbox.Files(localDB) {
 		if wanted[process.PathKey(path)] && inboxCheck(path, store) != INBOX_DAMAGED && !leftovers[path].stays {

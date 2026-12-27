@@ -1920,6 +1920,66 @@ func dlcFileName(dlcName string, gameName string, others []string) string {
 	return dlcName
 }
 
+// saidWithDlc are words the word DLC is said with: without it, "Personnage de DLC" would be
+// "Personnage de".
+var saidWithDlc = func() map[string]bool {
+	said := map[string]bool{}
+	for _, word := range strings.Fields("a an and the of for from in with to " +
+		"de del du des di da do dos das en y e et le la les el los las il lo gli un una une con para por per pour avec " +
+		"von vom für mit und der die das dem den ein eine im aus van voor met het een и в с к из для") {
+		said[word] = true
+	}
+	return said
+}()
+
+// withoutDlcWord is the name of a DLC without the word DLC, for the name of a file that tells it
+// already: "Deluxe Edition DLC" is "Deluxe Edition" (#266). It stays where it goes with the words next
+// to it ("DLC de personnages", "DLC-Paket").
+func withoutDlcWord(name string) string {
+	found := words.FindAllStringIndex(name, -1)
+	word := func(i int) string { return name[found[i][0]:found[i][1]] }
+	// said tells whether nothing but a space is between two words and one of them is said with DLC
+	said := func(i int, next int) bool {
+		if i < 0 || next >= len(found) || strings.TrimSpace(name[found[i][1]:found[next][0]]) != "" {
+			return false
+		}
+		return saidWithDlc[strings.ToLower(word(i))] || saidWithDlc[strings.ToLower(word(next))]
+	}
+	short := name
+	for i := len(found) - 1; i >= 0; i-- {
+		start, end := found[i][0], found[i][1]
+		joined := strings.HasSuffix(name[:start], "-") || strings.HasPrefix(name[end:], "-")
+		if !strings.EqualFold(word(i), "DLC") || joined || said(i-1, i) || said(i, i+1) {
+			continue
+		}
+		before, after := short[:start], short[end:]
+		if strings.HasPrefix(after, " ") {
+			after = strings.TrimLeft(after, " ")
+		} else {
+			before = strings.TrimRight(before, " ")
+		}
+		short = before + after
+	}
+	if short == name {
+		return name
+	}
+	return strings.Trim(emptyBrackets.ReplaceAllString(short, ""), " -–—:|,·~+&")
+}
+
+var templateFields = regexp.MustCompile(`\{[A-Z_]+\}`)
+
+// writesDlc tells whether a template of the names of the DLC writes the word DLC itself, by its type
+// or as text.
+func writesDlc(template string) bool {
+	text := strings.ReplaceAll(template, "{"+settings.TEMPLATE_TYPE+"}", "DLC")
+	for _, word := range words.FindAllString(templateFields.ReplaceAllString(text, " "), -1) {
+		if strings.EqualFold(word, "DLC") {
+			return true
+		}
+	}
+	return false
+}
+
 // otherGameNames are the names a DLC may call its game by, whatever the one its files take: the one
 // of the titles database, and the ones in the language of the names.
 func otherGameNames(titlesDB *db.SwitchTitlesDB, language string, title *db.SwitchTitle, v *db.SwitchGameFiles) []string {
@@ -2241,7 +2301,12 @@ func (s nameStyle) keepsColons() bool {
 const modifierColon = "\uA789"
 
 func applyTemplate(templateData map[string]string, style nameStyle, template string, nameTry int) string {
-	result := strings.ReplaceAll(template, "{"+settings.TEMPLATE_TITLE_NAME+"}", templateData[settings.TEMPLATE_TITLE_NAME])
+	titleName := templateData[settings.TEMPLATE_TITLE_NAME]
+	if style.safe {
+		// each on its own: a DLC in Japanese takes no dash away from the name of its game
+		template, titleName = plainDashes(template), plainDashes(titleName)
+	}
+	result := strings.ReplaceAll(template, "{"+settings.TEMPLATE_TITLE_NAME+"}", titleName)
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_TITLE_ID+"}", strings.ToUpper(templateData[settings.TEMPLATE_TITLE_ID]))
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_VERSION+"}", templateData[settings.TEMPLATE_VERSION])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_TYPE+"}", templateData[settings.TEMPLATE_TYPE])
@@ -2256,12 +2321,29 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 
 	//remove title name from dlc name
 	dlcName := strings.Replace(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME], "", 1)
+	if style.safe {
+		dlcName = withoutGameName(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME])
+	}
 	dlcName = strings.TrimSpace(dlcName)
 	dlcName = strings.TrimPrefix(dlcName, "-")
 	dlcName = strings.TrimSpace(dlcName)
 	// "Game: Pack" is "Pack", not "꞉ Pack", when the colons stay
 	if style.keepsColons() {
 		dlcName = strings.TrimSpace(strings.TrimPrefix(dlcName, ":"))
+	}
+	if templateData[settings.TEMPLATE_TYPE] == "DLC" && writesDlc(template) {
+		short := withoutDlcWord(dlcName)
+		written := short
+		if style.safe {
+			written = safeName(short)
+		}
+		// a number alone tells little, and looks like the one of a copy: "DLC 1" stays
+		if hasLetter(written) || !words.MatchString(written) {
+			dlcName = short
+		}
+	}
+	if style.safe {
+		dlcName = plainDashes(dlcName)
 	}
 
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_DLC_NAME+"}", dlcName)
@@ -2293,12 +2375,44 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 	return avoidReserved(result)
 }
 
+// withoutGameName is the name of a DLC without the one of its game nor the long dash between both,
+// which the names for the Switch would write as a loose "-": "Game – Pack" and "Pack – Game" are
+// "Pack". The dashes around a name go together ("Game –Pack–"), the ones of the DLC itself stay.
+func withoutGameName(dlcName string, gameName string) string {
+	before, after, found := strings.Cut(dlcName, gameName)
+	if gameName == "" || !found {
+		before, after, found = "", dlcName, false
+	}
+	// the names for the Switch leave the marks out: "Game™ – Pack"
+	first, last := strings.TrimSpace(before), strings.TrimSpace(strings.TrimLeft(after, "™®©"))
+	if first != "" && last != "" {
+		return before + after
+	}
+	if first != "" {
+		if name := strings.TrimRight(first, LongDashes); strings.TrimSpace(name) != name {
+			return strings.TrimSpace(name)
+		}
+		return first
+	}
+	name := strings.TrimLeft(last, LongDashes)
+	if spaced := strings.TrimSpace(name); name == last || spaced != name {
+		return spaced
+	}
+	if !found {
+		return last
+	}
+	if open := strings.TrimRight(name, LongDashes); strings.TrimSpace(open) == open {
+		return open
+	}
+	return name
+}
+
 // safeName is a name as the names for the Switch write it: in romaji and in ASCII only (á, é, í, ó and
 // ú stay, any other letter goes without its accent), without
 // the spaces the kanji it drops leave inside brackets, nor the brackets they leave empty
 // ("( serekushon 1)" is "(serekushon 1)", "( )" goes).
 func safeName(name string) string {
-	name = plainLetters(romaji(name))
+	name = plainLetters(romaji(plainDashes(name)))
 	name = strings.Join(nonAscii.FindAllString(name, -1), "")
 	for {
 		tidy := emptyBrackets.ReplaceAllString(bracketInnerSpace.ReplaceAllString(name, "$1$2"), "")

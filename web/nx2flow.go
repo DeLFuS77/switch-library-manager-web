@@ -264,11 +264,11 @@ func nx2flowCardName(name string, titleId string) string {
 	}, extension)
 }
 
-// asciiSpelled are the signs written in ASCII, "" drops one; the letters are in process.SpelledLetters.
+// asciiSpelled are the signs written in ASCII, "" drops one; the letters are in process.SpelledLetters,
+// the dashes in process.LongDashes and the apostrophes in process.Apostrophes.
 var asciiSpelled = map[rune]string{
-	'‘': "'", '’': "'", '‚': "'", '‛': "'", '“': "\"", '”': "\"", '„': "\"", '«': "\"", '»': "\"",
-	'‐': "-", '‑': "-", '‒': "-", '–': "-", '—': "-", '―': "-", '−': "-", '…': "...", '·': "-", '•': "-",
-	'×': "x", '™': "", '®': "", '©': "", '℗': "", '℠': "",
+	'“': "\"", '”': "\"", '„': "\"", '«': "\"", '»': "\"",
+	'…': "...", '·': "-", '•': "-", '×': "x", '™': "", '®': "", '©': "", '℗': "", '℠': "",
 }
 
 // asciiName writes a name in ASCII: letters without their accents, roman numerals and full-width
@@ -279,6 +279,10 @@ func asciiName(name string) string {
 	for _, r := range name {
 		if s, ok := process.SpelledLetters[r]; ok {
 			spelled.WriteString(s)
+		} else if strings.ContainsRune(process.LongDashes, r) {
+			spelled.WriteByte('-')
+		} else if strings.ContainsRune(process.Apostrophes, r) {
+			spelled.WriteByte('\'')
 		} else if s, ok := asciiSpelled[r]; ok {
 			spelled.WriteString(s)
 		} else {
