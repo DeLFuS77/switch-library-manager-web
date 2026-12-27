@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- NXDock can ask how many cheats each game of the console has, all at once, for its list of Cheats and mods
+
 ## 2.0.62
 
 Thanks to @gosseux for trying 2.0.61, and for both ideas of the inbox (#266).

@@ -105,7 +105,9 @@ func consoleAllowed(r *http.Request) bool {
 			// and the choices it makes for a game, and how far the check of all its games is
 			r.URL.Path == netInstallPrefs || r.URL.Path == netInstallVerifyResult ||
 			// and a game asked for with its parental controls on
-			r.URL.Path == netInstallAsks
+			r.URL.Path == netInstallAsks ||
+			// and which of its games have cheats: nothing is kept of it
+			r.URL.Path == netInstallCheatsList
 	}
 	if r.Method == http.MethodPut {
 		return netDumpUploadPath(r.URL.Path)

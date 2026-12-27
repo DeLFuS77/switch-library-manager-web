@@ -48,3 +48,51 @@ func TestNetCheatsForTheConsole(t *testing.T) {
 		}
 	}
 }
+
+// The console asks for all its games at once: how many cheats each has for the version installed,
+// or which versions have them. The games without any are left out.
+func TestNetCheatsOfAllTheGames(t *testing.T) {
+	cheatsServer(t)
+	web, _, _, console, auth, _, _ := pushWeb(t)
+	ask := func(body string) (int, string) {
+		got := sendJSON(console, "POST", "/install/cheats", body, "Authorization", auth)
+		return got.Code, strings.TrimSpace(got.Body.String())
+	}
+	games := `{"games":[{"titleId":"0100000000010000","version":65536},{"titleId":"0100000000010000","version":0},
+		{"titleId":"0100000000020000","version":131072},{"titleId":"0100000000030000","version":0},{"titleId":"other","version":-1},{"titleId":"800","version":0},{"version":0}]}`
+	if code, body := ask(games); code != http.StatusOK || body != `{"games":[]}` {
+		t.Errorf("before the cheats are downloaded: %d %s", code, body)
+	}
+	web.downloadCheats()
+	want := `{"games":[{"titleId":"0100000000010000","cheats":2},{"titleId":"0100000000020000","cheats":0,"others":[0]}]}`
+	if code, body := ask(games); code != http.StatusOK || body != want {
+		t.Errorf("the games of the console: %d %s", code, body)
+	}
+	// a version the database does not know has none, and says which has
+	if code, body := ask(`{"games":[{"titleId":"0100000000010000","version":196608}]}`); code != http.StatusOK || !strings.Contains(body, `"cheats":0,"others":[65536]`) {
+		t.Errorf("a version not known: %d %s", code, body)
+	}
+	if code, _ := ask(`games`); code != http.StatusBadRequest {
+		t.Errorf("not JSON: %d", code)
+	}
+	if code, _ := ask(`{"games":[` + strings.TrimSuffix(strings.Repeat(`{},`, netCheatsListMax+1), ",") + `]}`); code != http.StatusRequestEntityTooLarge {
+		t.Errorf("too many games: %d", code)
+	}
+	if got := sendJSON(console, "POST", "/install/cheats", games); got.Code == http.StatusOK {
+		t.Errorf("without a key: %d", got.Code)
+	}
+}
+
+// The count is the one of the switches of the console: not the master code, nor the line that
+// names the game.
+func TestCheatSwitches(t *testing.T) {
+	for text, want := range map[string]int{
+		testCheats: 2,
+		"[Game 1.0.2 TID: 0100000000010000 BID: 2222222222222222]\n{Master}\n04000000 0 1\n [One]\r\n[Two] by someone\n[]\n[open\n": 2,
+		"": 0,
+	} {
+		if got := cheatSwitches(text); got != want {
+			t.Errorf("%q: %d, want %d", text, got, want)
+		}
+	}
+}
