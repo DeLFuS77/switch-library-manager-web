@@ -214,11 +214,13 @@ func (f *fileOperations) renameFolder(from string, to string) error {
 		if f.dryRun {
 			return nil
 		}
+		f.release(from)
 		return renameCase(from, to)
 	}
 	if f.dryRun {
 		return nil
 	}
+	f.release(from)
 	err = renameNoReplace(from, to)
 	if errors.Is(err, os.ErrExist) {
 		return errFolderNameTaken

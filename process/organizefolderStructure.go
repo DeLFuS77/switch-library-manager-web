@@ -97,6 +97,8 @@ type fileOperations struct {
 	extras *gameExtras
 	// told how the copy of a file to another disk goes (see moveFileTelling), or nil
 	copying func(from string, written int64, total int64)
+	// lets go of a folder about to change its name (see settings.OrganizeOptions.ReleaseFolder)
+	release func(folder string)
 }
 
 // pathKey is a path as the list of files to move keeps it: in any case where the disk takes
@@ -156,7 +158,7 @@ func MoveGroup(from string, to string) string {
 }
 
 func newFileOperations(dryRun bool) *fileOperations {
-	return &fileOperations{dryRun: dryRun, plannedDirs: map[string]bool{}, plannedTargets: map[string]string{}, arrived: map[string]bool{}, movedFrom: map[string]string{}, logger: zap.S(), discard: removeFile}
+	return &fileOperations{dryRun: dryRun, plannedDirs: map[string]bool{}, plannedTargets: map[string]string{}, arrived: map[string]bool{}, movedFrom: map[string]string{}, logger: zap.S(), discard: removeFile, release: func(string) {}}
 }
 
 // plan books the destination to of the file from.
@@ -321,7 +323,7 @@ func (f *fileOperations) move(from string, to string) error {
 			// (Windows, macOS, a share of a NAS) a rename leaves its folders as they were, so the
 			// folders whose name only changes its case are renamed first, or the change would be
 			// found again on every run (#179)
-			moved, err := renameFolderCase(from, to)
+			moved, err := f.renameFolderCase(from, to)
 			if err != nil {
 				return err
 			}
@@ -364,7 +366,7 @@ func (f *fileOperations) move(from string, to string) error {
 // folder is the same one with another case, and tells where the file is then. Only the folders
 // whose name differs in its case alone are renamed, from the top down; a path whose folders differ
 // otherwise is left as it is.
-func renameFolderCase(have string, want string) (string, error) {
+func (f *fileOperations) renameFolderCase(have string, want string) (string, error) {
 	sep := string(filepath.Separator)
 	haveDir, wantDir := filepath.Dir(have), filepath.Dir(want)
 	if haveDir == wantDir {
@@ -386,6 +388,7 @@ func renameFolderCase(have string, want string) (string, error) {
 		// the folders above have their new case already
 		oldPath := strings.Join(append(append([]string{}, wp[:i]...), hp[i]), sep)
 		newPath := strings.Join(wp[:i+1], sep)
+		f.release(oldPath)
 		if err := renameCase(oldPath, newPath); err != nil {
 			return have, err
 		}
@@ -1029,6 +1032,9 @@ func newOrganizer(baseFolder string, roots []string, only []string, localDB *db.
 	}
 	o := &libraryOrganizer{baseFolder: baseFolder, roots: roots, localDB: localDB, titlesDB: titlesDB, options: options, inbox: inboxOf(options), ops: newFileOperations(dryRun)}
 	o.ops.inbox = o.inbox
+	if options.ReleaseFolder != nil {
+		o.ops.release = options.ReleaseFolder
+	}
 	// a file moved into a folder the scan leaves out would leave the library
 	o.ops.excluded = excludedFolders(append([]string{baseFolder}, roots...), options.ExcludeFolders)
 	if only != nil {

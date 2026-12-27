@@ -248,6 +248,8 @@ type Web struct {
 	appScan atomic.Pointer[appScanRequest]
 	// the folders of the settings changed (see watchFoldersAgain)
 	foldersChosen chan struct{}
+	// the watcher of the library folders, nil when there is none
+	watcher atomic.Pointer[folderWatcher]
 	// when the scan running or last run started, and a rescan asked while it ran (the files
 	// changed meanwhile, e.g. a compression ended), done once it ends
 	scanStarted   atomic.Int64

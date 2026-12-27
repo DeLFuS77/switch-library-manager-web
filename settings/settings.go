@@ -130,6 +130,9 @@ type OrganizeOptions struct {
 	// a game with no name in that language in the titles database takes the one it gives itself in
 	// it, as its page does (AppSettings.NacpNamesFirst), given when organizing; never saved
 	NamesOfFiles bool `json:"-"`
+	// lets go of a folder, and of all in it, just before it changes its name: Windows refuses the
+	// rename of a folder with something open in one below it. Given when organizing; never saved
+	ReleaseFolder func(folder string) `json:"-"`
 	// each update and DLC goes to a folder named with its own ID, and the game folder has its
 	// ID too: Game [ID] › Update [ID of the update], DLC › name [ID of the DLC]
 	FoldersWithIds bool `json:"folders_with_ids,omitempty"`

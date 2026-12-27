@@ -301,6 +301,10 @@ func (web *Web) organizeOptions(settingsObj *settings.AppSettings, inbox process
 	options.ExcludeFolders = settingsObj.ExcludeFolders
 	// the names the pages show: the ones of the game files too, with their setting (#266)
 	options.NamesOfFiles = settingsObj.NacpNamesFirst
+	// the watcher has the folders open, which keeps Windows from renaming them (#266)
+	if w := web.watcher.Load(); w != nil {
+		options.ReleaseFolder = w.release
+	}
 	// the files of the inbox stay in it until they are chosen there
 	options.Inbox, options.InboxFlat, options.InboxTarget = inbox.Folder, inbox.Flat, target
 	// the files the last check found modified, for {MODIFIED} (#255)
@@ -408,6 +412,7 @@ func (web *Web) runOrganizing(action string, trigger string, run func() ([]proce
 	}
 	defer func() {
 		web.organizing.Store(false)
+		web.watchReleased()
 		// the files are free: the next task of the queue
 		go web.runQueue()
 	}()
