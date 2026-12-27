@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.62
 
 Thanks to @gosseux for trying 2.0.61, and for both ideas of the inbox (#266).
 

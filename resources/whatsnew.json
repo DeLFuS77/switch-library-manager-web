@@ -1,4 +1,72 @@
 {
+  "2.0.62": {
+    "en": [
+      "The inbox can delete the files that stay in it: the broken ones, and the ones the library already has.",
+      "The inbox tells when a new file takes the place of a modified one, before it is moved.",
+      "The files of DLC no longer repeat the name of their game, and Organize and Rename write the name you see on the page of the game, in the language chosen for the names. If Organize renames, the files with another name change the next time it runs.",
+      "On Windows, a game folder with other folders in it can be renamed while the folders are watched."
+    ],
+    "es": [
+      "La entrada puede borrar los archivos que se quedan en ella: los rotos y los que la biblioteca ya tiene.",
+      "La entrada avisa, antes de mover, si un archivo nuevo ocupa el sitio de uno modificado.",
+      "Los archivos de DLC ya no repiten el nombre de su juego, y Organizar y Renombrar escriben el nombre que ves en la página del juego, en el idioma elegido para los nombres. Si Organizar renombra, los archivos con otro nombre cambian la próxima vez.",
+      "En Windows ya se puede renombrar la carpeta de un juego con otras carpetas dentro mientras se vigilan las carpetas."
+    ],
+    "de": [
+      "Der Eingang kann die Dateien löschen, die in ihm bleiben: die beschädigten und die, die die Bibliothek schon hat.",
+      "Der Eingang zeigt vor dem Verschieben, wenn eine neue Datei den Platz einer veränderten einnimmt.",
+      "DLC-Dateien wiederholen den Namen ihres Spiels nicht mehr, und Organisieren und Umbenennen schreiben den Namen, der auf der Seite des Spiels steht, in der für die Namen gewählten Sprache. Wenn Organisieren umbenennt, ändern sich Dateien mit einem anderen Namen beim nächsten Mal.",
+      "Unter Windows lässt sich ein Spielordner mit weiteren Ordnern darin jetzt umbenennen, während die Ordner überwacht werden."
+    ],
+    "fr": [
+      "L'arrivée peut supprimer les fichiers qui y restent : ceux qui sont endommagés et ceux que la bibliothèque a déjà.",
+      "L'arrivée prévient, avant le déplacement, quand un nouveau fichier prend la place d'un fichier modifié.",
+      "Les fichiers de DLC ne répètent plus le nom de leur jeu, et Organiser et Renommer écrivent le nom affiché sur la page du jeu, dans la langue choisie pour les noms. Si Organiser renomme, les fichiers qui portent un autre nom changent la prochaine fois.",
+      "Sous Windows, le dossier d'un jeu qui contient d'autres dossiers peut être renommé pendant que les dossiers sont surveillés."
+    ],
+    "it": [
+      "In arrivo può eliminare i file che vi restano: quelli danneggiati e quelli che la libreria ha già.",
+      "In arrivo avvisa, prima di spostare, quando un nuovo file prende il posto di uno modificato.",
+      "I file dei DLC non ripetono più il nome del loro gioco, e Organizza e Rinomina scrivono il nome che vedi nella pagina del gioco, nella lingua scelta per i nomi. Se Organizza rinomina, i file con un altro nome cambiano la prossima volta.",
+      "Su Windows la cartella di un gioco che contiene altre cartelle si può rinominare mentre le cartelle sono controllate."
+    ],
+    "pt": [
+      "A entrada pode eliminar os ficheiros que ficam nela: os danificados e os que a biblioteca já tem.",
+      "A entrada avisa, antes de mover, quando um ficheiro novo ocupa o lugar de um modificado.",
+      "Os ficheiros de DLC já não repetem o nome do seu jogo, e Organizar e Renomear escrevem o nome que vê na página do jogo, no idioma escolhido para os nomes. Se Organizar renomear, os ficheiros com outro nome mudam da próxima vez.",
+      "No Windows, a pasta de um jogo com outras pastas dentro já pode ser renomeada enquanto as pastas são vigiadas."
+    ],
+    "nl": [
+      "De inbox kan de bestanden verwijderen die erin blijven: de beschadigde en die de bibliotheek al heeft.",
+      "De inbox meldt vóór het verplaatsen wanneer een nieuw bestand de plaats van een gewijzigd bestand inneemt.",
+      "DLC-bestanden herhalen de naam van hun game niet meer, en Ordenen en Hernoemen schrijven de naam die op de pagina van de game staat, in de taal die voor de namen is gekozen. Als Ordenen hernoemt, krijgen bestanden met een andere naam de volgende keer hun nieuwe naam.",
+      "In Windows kan een gamemap met andere mappen erin worden hernoemd terwijl de mappen worden bewaakt."
+    ],
+    "ru": [
+      "Из папки «Входящие» можно удалить файлы, которые в ней остаются: повреждённые и те, что уже есть в библиотеке.",
+      "Перед перемещением «Входящие» предупреждают, если новый файл займёт место изменённого.",
+      "Файлы DLC больше не повторяют название своей игры, а «Упорядочить» и «Переименовать» пишут название со страницы игры на языке, выбранном для названий. Если «Упорядочить» переименовывает файлы, файлы с другим названием изменятся в следующий раз.",
+      "В Windows папку игры с другими папками внутри можно переименовать, пока папки отслеживаются."
+    ],
+    "ja": [
+      "受信フォルダーに残るファイル（壊れたものと、ライブラリにすでにあるもの）を削除できるようになりました。",
+      "新しいファイルが変更ありのファイルに取って代わる場合、移動する前に受信フォルダーで知らせます。",
+      "DLCのファイル名でゲームの名前が重複しなくなり、整理と名前変更は、名前の言語で選んだ言語で、ゲームのページに表示される名前を使います。整理で名前を変更する設定の場合、別の名前のファイルは次回の実行時に変わります。",
+      "Windowsで、フォルダーの監視中でも、中にほかのフォルダーがあるゲームのフォルダーの名前を変更できるようになりました。"
+    ],
+    "ko": [
+      "받은 폴더에 남는 파일(손상된 파일과 라이브러리에 이미 있는 파일)을 삭제할 수 있습니다.",
+      "새 파일이 수정된 파일의 자리를 차지하게 되면, 옮기기 전에 받은 폴더에서 알려 줍니다.",
+      "DLC 파일 이름에 게임 이름이 더 이상 반복되지 않으며, 파일 정리와 이름 변경은 이름의 언어로 고른 언어로 게임 페이지에 보이는 이름을 씁니다. 파일 정리가 이름을 바꾸도록 설정되어 있으면, 이름이 다른 파일은 다음 실행 때 바뀝니다.",
+      "Windows에서 폴더를 감시하는 중에도, 안에 다른 폴더가 있는 게임 폴더의 이름을 바꿀 수 있습니다."
+    ],
+    "zh": [
+      "收件夹可以删除留在其中的文件：已损坏的，以及游戏库中已有的。",
+      "如果新文件会取代已修改的文件，收件夹会在移动之前提示。",
+      "DLC 文件名不再重复游戏名称；“整理”和“重命名”会按名称所选的语言，写入游戏页面上显示的名称。如果“整理”会重命名，名称不同的文件会在下次运行时改名。",
+      "在 Windows 上，监视文件夹时也可以重命名包含其他文件夹的游戏文件夹。"
+    ]
+  },
   "2.0.61": {
     "en": [
       "The inbox has its own options to rename the new games and to give each a folder.",
