@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+Both ideas of @gosseux (#266), thank you.
+
+### New
+
+- The inbox can delete the files that stay in it: the broken ones, and the ones the library already has once its copy was checked and is sound
+- The inbox tells when a new file takes the place of a modified one of the library, with mods for example, before it is moved
+
+### Improvements
+
+- An update older than the one of the library stays in the inbox, unless it is kept with "Keep this update"
+
 ## 2.0.61
 
 Thanks to @gosseux for trying 2.0.60 and telling what was missing (#266).

@@ -424,7 +424,7 @@
 							<label class="form-check-label" for="inboxAll">{{t "All"}}</label>
 						</div>
 						<div class="inbox-bar-buttons">
-							{{- if $inbox.Unchecked}}
+							{{- if or $inbox.Unchecked $inbox.UncheckedCopies}}
 							<button type="button" class="btn btn-outline-primary rounded-pill" data-verify="inbox"><span class="bi bi-shield-check me-1" aria-hidden="true"></span>{{t "Check the files"}}</button>
 							{{- end}}
 							<button type="button" class="btn btn-primary rounded-pill" data-inbox-move disabled><span class="bi bi-box-arrow-in-right me-1" aria-hidden="true"></span><span data-inbox-move-text>{{t "Move to the library"}}</span></button>
@@ -432,12 +432,16 @@
 					</div>
 					<ul class="inbox-list list-unstyled mb-0">
 						{{- range $i, $file := $inbox.Files}}
-						{{- if and (eq $i $inbox.Ready) $inbox.Ready}}
-						<li class="inbox-divider">{{t "They stay here"}}</li>
+						{{- if eq $i $inbox.Ready}}
+						<li class="inbox-divider"><span>{{t "They stay here"}}</span>
+							{{- if $inbox.Deletable}}
+							<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-inbox-delete aria-haspopup="dialog"><span class="bi bi-trash3 me-1" aria-hidden="true"></span>{{t "Delete…"}}</button>
+							{{- end}}
+						</li>
 						{{- end}}
 						<li class="inbox-row{{if not .Ready}} is-stopped{{end}}" data-inbox-row>
 							{{- if .Ready}}
-							<input class="form-check-input inbox-tick" type="checkbox" id="inbox{{$i}}" value="{{.Path}}" data-inbox-file checked aria-label="{{.Name}}">
+							<input class="form-check-input inbox-tick" type="checkbox" id="inbox{{$i}}" value="{{.Path}}" data-inbox-file{{if .Replaces}} data-replaces="{{join .Replaces "\n"}}"{{else}} checked{{end}} aria-label="{{.Name}}">
 							{{- else}}
 							<span class="inbox-tick inbox-lock bi bi-pause-circle" aria-hidden="true"></span>
 							{{- end}}
@@ -469,10 +473,14 @@
 								</div>
 								{{- end}}
 							</div>
+							{{- if .Delete}}
+							<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill inbox-trash" data-inbox-delete="{{.Path}}" aria-haspopup="dialog" aria-label="{{t "Delete %v" .Name}}" title="{{t "Delete"}}"><span class="bi bi-trash3" aria-hidden="true"></span></button>
+							{{- end}}
 						</li>
 						{{- end}}
 					</ul>
 				</section>
+				{{- if $inbox.Deletable}}{{template "inboxDelete" $inbox}}{{end}}
 				{{- else if not $inbox.Problem}}
 				<div class="surface inbox-empty text-center">
 					<span class="bi bi-inbox" aria-hidden="true"></span>
@@ -480,4 +488,44 @@
 				</div>
 				{{- end}}
 				{{- end}}
+{{- end}}
+{{- /* the files that stay in the inbox, to delete them: each by its name, with why it is of no use. One
+with something to know first is not ticked (#266) */}}
+{{define "inboxDelete"}}
+				<div class="modal fade" id="inboxDelete" tabindex="-1" aria-labelledby="inboxDeleteTitle" aria-hidden="true">
+					<div class="modal-dialog modal-dialog-centered">
+						<form class="modal-content" data-inbox-delete-form>
+							<div class="modal-header">
+								<h2 class="modal-title fs-5" id="inboxDeleteTitle"><span class="bi bi-trash3 me-2" aria-hidden="true"></span>{{t "Delete from the inbox"}}</h2>
+								<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{t "Close"}}"></button>
+							</div>
+							<div class="modal-body">
+								<div class="remove-list inbox-remove-list">
+									{{- range $i, $file := .Files}}
+									{{- if .Delete}}
+									<div class="form-check remove-row" data-inbox-leftover>
+										<input class="form-check-input" type="checkbox" id="leftover{{$i}}" name="path" value="{{.Path}}" data-size="{{.Size}}"{{if .Caution}} data-caution{{else}} checked{{end}} aria-describedby="leftoverWhy{{$i}}">
+										<label class="form-check-label text-break" for="leftover{{$i}}">{{if .Folder}}{{.Folder}} / {{end}}{{.Name}}</label>
+										<span class="remove-size">{{formatSize .Size}}</span>
+										<div class="remove-why{{if .Caution}} is-warning{{end}}" id="leftoverWhy{{$i}}">{{if .Caution}}<span class="bi bi-exclamation-triangle me-1" aria-hidden="true"></span>{{.Caution}}{{else}}{{.Delete}}{{end}}</div>
+									</div>
+									{{- end}}
+									{{- end}}
+								</div>
+								{{- if .Quarantine}}
+								<p class="small text-body-secondary mb-0 mt-3"><span class="bi bi-shield-check me-1" aria-hidden="true"></span>{{t "They go to the quarantine, where they can be put back."}}</p>
+								{{- else}}
+								<div class="form-check mt-3 mb-0">
+									<input class="form-check-input" type="checkbox" id="inbox-forever" name="forever" value="true">
+									<label class="form-check-label" for="inbox-forever">{{t "I know they cannot be recovered"}}</label>
+								</div>
+								{{- end}}
+							</div>
+							<div class="modal-footer">
+								<button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">{{t "Cancel"}}</button>
+								<button type="submit" class="btn btn-danger rounded-pill" disabled><span class="bi bi-trash3 me-1" aria-hidden="true"></span><span data-remove-label>{{t "Delete"}}</span></button>
+							</div>
+						</form>
+					</div>
+				</div>
 {{- end}}

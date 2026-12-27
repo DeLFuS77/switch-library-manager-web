@@ -36,6 +36,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	initPageTabs();
 	initOrganize();
 	initInbox();
+	initInboxDelete();
 	initUndoOrganize();
 	initIgnoreButtons();
 	initLibraryBulk();

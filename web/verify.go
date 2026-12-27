@@ -1430,8 +1430,10 @@ func (web *Web) HandleVerify() {
 			// only the files the Space page needs checked before deleting
 			paths = web.spaceVerifyPaths()
 		case "inbox":
+			// and the files of the library they are copies of, or take the place of
 			_, localDB := web.state.get()
-			paths = append([]string{}, inboxOf(settings.ReadSettings(web.dataFolder)).Files(localDB)...)
+			own, others := web.inboxChecks(localDB, inboxOf(settings.ReadSettings(web.dataFolder)))
+			paths = append(own, others...)
 			if len(paths) == 0 {
 				writeJSON(w, http.StatusOK, map[string]any{"nothing": true})
 				return

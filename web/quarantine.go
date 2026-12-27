@@ -56,6 +56,8 @@ const (
 	QUARANTINE_SPLIT        = "split"
 	QUARANTINE_PACK         = "pack"
 	QUARANTINE_DELETED      = "deleted"
+	// a broken file of the inbox, which was never in the library
+	QUARANTINE_INBOX = "inbox"
 	// set aside by Organize as a check found it damaged, or with an NCA not signed by Nintendo
 	// (#248): it waits until put back or deleted by hand
 	QUARANTINE_FAILED   = "failed"
@@ -81,6 +83,7 @@ var quarantineReasons = map[string]string{
 	QUARANTINE_SPLIT:        "Split into parts",
 	QUARANTINE_PACK:         "Joined in a pack",
 	QUARANTINE_DELETED:      "Deleted from the library",
+	QUARANTINE_INBOX:        "Deleted from the inbox",
 	QUARANTINE_FAILED:       "Set aside: damaged",
 	QUARANTINE_MODIFIED:     "Set aside: not signed by Nintendo",
 }
@@ -201,6 +204,8 @@ func quarantineReason(reason string) string {
 		return QUARANTINE_REGION
 	case reason == SPACE_LANGUAGES:
 		return QUARANTINE_LANGUAGE
+	case reason == INBOX_DELETED_DAMAGED || reason == INBOX_DELETED_UNREADABLE:
+		return QUARANTINE_INBOX
 	}
 	return QUARANTINE_DELETED
 }
