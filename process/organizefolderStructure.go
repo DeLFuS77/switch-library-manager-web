@@ -1920,6 +1920,66 @@ func dlcFileName(dlcName string, gameName string, others []string) string {
 	return dlcName
 }
 
+// saidWithDlc are words the word DLC is said with: without it, "Personnage de DLC" would be
+// "Personnage de".
+var saidWithDlc = func() map[string]bool {
+	said := map[string]bool{}
+	for _, word := range strings.Fields("a an and the of for from in with to " +
+		"de del du des di da do dos das en y e et le la les el los las il lo gli un una une con para por per pour avec " +
+		"von vom für mit und der die das dem den ein eine im aus van voor met het een и в с к из для") {
+		said[word] = true
+	}
+	return said
+}()
+
+// withoutDlcWord is the name of a DLC without the word DLC, for the name of a file that tells it
+// already: "Deluxe Edition DLC" is "Deluxe Edition" (#266). It stays where it goes with the words next
+// to it ("DLC de personnages", "DLC-Paket").
+func withoutDlcWord(name string) string {
+	found := words.FindAllStringIndex(name, -1)
+	word := func(i int) string { return name[found[i][0]:found[i][1]] }
+	// said tells whether nothing but a space is between two words and one of them is said with DLC
+	said := func(i int, next int) bool {
+		if i < 0 || next >= len(found) || strings.TrimSpace(name[found[i][1]:found[next][0]]) != "" {
+			return false
+		}
+		return saidWithDlc[strings.ToLower(word(i))] || saidWithDlc[strings.ToLower(word(next))]
+	}
+	short := name
+	for i := len(found) - 1; i >= 0; i-- {
+		start, end := found[i][0], found[i][1]
+		joined := strings.HasSuffix(name[:start], "-") || strings.HasPrefix(name[end:], "-")
+		if !strings.EqualFold(word(i), "DLC") || joined || said(i-1, i) || said(i, i+1) {
+			continue
+		}
+		before, after := short[:start], short[end:]
+		if strings.HasPrefix(after, " ") {
+			after = strings.TrimLeft(after, " ")
+		} else {
+			before = strings.TrimRight(before, " ")
+		}
+		short = before + after
+	}
+	if short == name {
+		return name
+	}
+	return strings.Trim(emptyBrackets.ReplaceAllString(short, ""), " -–—:|,·~+&")
+}
+
+var templateFields = regexp.MustCompile(`\{[A-Z_]+\}`)
+
+// writesDlc tells whether a template of the names of the DLC writes the word DLC itself, by its type
+// or as text.
+func writesDlc(template string) bool {
+	text := strings.ReplaceAll(template, "{"+settings.TEMPLATE_TYPE+"}", "DLC")
+	for _, word := range words.FindAllString(templateFields.ReplaceAllString(text, " "), -1) {
+		if strings.EqualFold(word, "DLC") {
+			return true
+		}
+	}
+	return false
+}
+
 // otherGameNames are the names a DLC may call its game by, whatever the one its files take: the one
 // of the titles database, and the ones in the language of the names.
 func otherGameNames(titlesDB *db.SwitchTitlesDB, language string, title *db.SwitchTitle, v *db.SwitchGameFiles) []string {
@@ -2262,6 +2322,17 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 	// "Game: Pack" is "Pack", not "꞉ Pack", when the colons stay
 	if style.keepsColons() {
 		dlcName = strings.TrimSpace(strings.TrimPrefix(dlcName, ":"))
+	}
+	if templateData[settings.TEMPLATE_TYPE] == "DLC" && writesDlc(template) {
+		short := withoutDlcWord(dlcName)
+		written := short
+		if style.safe {
+			written = safeName(short)
+		}
+		// a number alone tells little, and looks like the one of a copy: "DLC 1" stays
+		if hasLetter(written) || !words.MatchString(written) {
+			dlcName = short
+		}
 	}
 
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_DLC_NAME+"}", dlcName)

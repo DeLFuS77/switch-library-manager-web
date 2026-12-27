@@ -134,3 +134,64 @@ func TestOrganizeWithTheNameOfTheGameFile(t *testing.T) {
 		}
 	}
 }
+
+// The word DLC is written once in the name of a DLC file, when the template writes it too (#266).
+func TestDlcFileNamesTellTheWordDlcOnce(t *testing.T) {
+	const withType = "{TITLE_NAME} {TYPE} ({DLC_NAME})[{TITLE_ID}]"
+	for _, c := range []struct{ dlc, want string }{
+		{"Sky Garden Story - Bees DLC", "Sky Garden Story DLC (Bees)"},
+		{"SKY GARDEN STORY Bees Edition DLC", "Sky Garden Story DLC (Bees Edition)"},
+		{"Bees Edition dlc", "Sky Garden Story DLC (Bees Edition)"},
+		{"Bees Edition (DLC)", "Sky Garden Story DLC (Bees Edition)"},
+		{"Bees Edition - DLC", "Sky Garden Story DLC (Bees Edition)"},
+		{"Bees Edition [DLC] - DLC", "Sky Garden Story DLC (Bees Edition)"},
+		{"Sky Garden Story: DLC", "Sky Garden Story DLC"},
+		{"DLC", "Sky Garden Story DLC"},
+		{"DLC Bees Pack 1", "Sky Garden Story DLC (Bees Pack 1)"},
+		{"DLC - Bees", "Sky Garden Story DLC (Bees)"},
+		{"DLC #3 - Bees", "Sky Garden Story DLC (#3 - Bees)"},
+		{"DLC [Bees]", "Sky Garden Story DLC ([Bees])"},
+		{"Extra DLC Pack 2", "Sky Garden Story DLC (Extra Pack 2)"},
+		{"Bees DLC, the pack", "Sky Garden Story DLC (Bees, the pack)"},
+		{"Character DLC - Bees", "Sky Garden Story DLC (Character - Bees)"},
+		{"Sky Garden Story DLC of Bees", "Sky Garden Story DLC (DLC of Bees)"},
+		// the names for the Switch write no kanji
+		{"養蜂場 DLC", "Sky Garden Story DLC"},
+		{"養蜂場 DLC 2", "Sky Garden Story DLC (DLC 2)"},
+		// it goes with the words next to it, or nothing is told without it
+		{"Personnage de DLC Abeille", "Sky Garden Story DLC (Personnage de DLC Abeille)"},
+		{"DLC de personnages", "Sky Garden Story DLC (DLC de personnages)"},
+		{"DLC-Paket 2", "Sky Garden Story DLC (DLC-Paket 2)"},
+		{"Geschichts-DLC", "Sky Garden Story DLC (Geschichts-DLC)"},
+		{"DLC 1", "Sky Garden Story DLC (DLC 1)"},
+		{"DLC#2", "Sky Garden Story DLC (DLC#2)"},
+		{"DLCs of the Bees", "Sky Garden Story DLC (DLCs of the Bees)"},
+		{"Bees", "Sky Garden Story DLC (Bees)"},
+	} {
+		local, remote := fixtureLibrary(t, t.TempDir())
+		remote.TitlesMap[groupID].Attributes.Name = "Sky Garden Story"
+		remote.TitlesMap[groupID].Dlc[dlcOneID] = db.TitleAttributes{Id: dlcOneID, Name: c.dlc}
+		id := "[" + strings.ToUpper(dlcOneID) + "]"
+		name := func(template string, own string) string {
+			options := organizeOptions()
+			options.FileNameTemplate, options.DlcFileNameTemplate = template, own
+			return strings.TrimSpace(strings.TrimSuffix(dlcNames(t, local, remote, options)[dlcOneID], id+".nsp"))
+		}
+		if got := name(withType, ""); got != c.want {
+			t.Errorf("%q: %q, want %q", c.dlc, got, c.want)
+		}
+		// written by hand in the template of the DLC
+		if got := name("{TITLE_NAME} [{TITLE_ID}]", "{TITLE_NAME} DLC ({DLC_NAME})[{TITLE_ID}]"); got != c.want {
+			t.Errorf("%q, with DLC in the template: %q, want %q", c.dlc, got, c.want)
+		}
+	}
+	// a template that does not write it leaves the name as it is
+	local, remote := fixtureLibrary(t, t.TempDir())
+	remote.TitlesMap[groupID].Attributes.Name = "Sky Garden Story"
+	remote.TitlesMap[groupID].Dlc[dlcOneID] = db.TitleAttributes{Id: dlcOneID, Name: "Bees Edition DLC"}
+	options := organizeOptions()
+	options.FileNameTemplate = settings.DEFAULT_FILE_NAME_TEMPLATE
+	if got, want := dlcNames(t, local, remote, options)[dlcOneID], "Sky Garden Story (Bees Edition DLC)["+strings.ToUpper(dlcOneID)+"][v0].nsp"; got != want {
+		t.Errorf("the usual template: %q, want %q", got, want)
+	}
+}
