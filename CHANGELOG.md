@@ -7,6 +7,7 @@ Thanks to @gosseux for trying 2.0.62 (#266).
 ### Improvements
 
 - The inbox can also delete a file whose name is taken in the library, when the one there is a copy of it that was checked and is sound
+- NXDock can ask how many cheats each game of the console has, all at once, for its list of Cheats and mods
 
 ### Fixes
 
