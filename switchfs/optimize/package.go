@@ -16,7 +16,7 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
 
-// pkgFile is an NSP opened: its files by name.
+// pkgFile is an NSP or an XCI opened: its files by name.
 type pkgFile struct {
 	path    string
 	f       *os.File
@@ -88,46 +88,61 @@ func (p *pkgFile) read(name string) ([]byte, error) {
 	return b, err
 }
 
-// asNsp gives an NSP of a game file: the file itself for an NSP, else one written into work
-// (decompressed, or the secure partition of a game card), which the caller removes.
-func asNsp(ctx context.Context, path string, work string, progress func(done, total int64)) (nsp string, temp []string, err error) {
-	ext := strings.ToLower(filepath.Ext(path))
-	base := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
-	tmp := func(ext string) string {
-		return filepath.Join(work, fmt.Sprintf(".nxpress-optimize-%d-%s%s", os.Getpid(), sanitize(base), ext))
+// openCard opens an XCI: the files of its secure partition, read where they are.
+func openCard(path string) (*pkgFile, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
 	}
-	switch ext {
+	files, err := switchfs.CardFiles(f)
+	if err != nil {
+		f.Close()
+		return nil, fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	p := &pkgFile{path: path, f: f, entries: map[string]pfsEntry{}}
+	for _, file := range files {
+		p.entries[file.Name] = pfsEntry{offset: file.Offset, size: file.Size}
+		p.order = append(p.order, file.Name)
+	}
+	return p, nil
+}
+
+// openGame opens a game file: an NSP or an XCI where it is, an NSZ or an XCZ through the NSP or
+// the XCI it holds, written into work. That one (temp, "" for none) the caller removes, once the
+// package is closed.
+func openGame(ctx context.Context, path string, work string, progress func(done, total int64)) (p *pkgFile, temp string, err error) {
+	open, plain := openNsp, ""
+	switch strings.ToLower(filepath.Ext(path)) {
 	case ".nsp":
-		return path, nil, nil
-	case ".nsz":
-		out := tmp(".nsp")
-		if err := switchfs.DecompressNsz(ctx, path, out, progress); err != nil {
-			os.Remove(out)
-			return "", nil, err
-		}
-		return out, []string{out}, nil
 	case ".xci":
-		out := tmp(".nsp")
-		if err := switchfs.ConvertXciToNsp(ctx, path, out, progress); err != nil {
-			os.Remove(out)
-			return "", nil, err
-		}
-		return out, []string{out}, nil
+		open = openCard
+	case ".nsz":
+		plain = ".nsp"
 	case ".xcz":
-		mid := tmp(".xci")
-		if err := switchfs.DecompressNsz(ctx, path, mid, progress); err != nil {
-			os.Remove(mid)
-			return "", nil, err
-		}
-		defer os.Remove(mid)
-		out := tmp(".nsp")
-		if err := switchfs.ConvertXciToNsp(ctx, mid, out, progress); err != nil {
-			os.Remove(out)
-			return "", nil, err
-		}
-		return out, []string{out}, nil
+		open, plain = openCard, ".xci"
+	default:
+		return nil, "", fmt.Errorf("%s is not an NSP, NSZ, XCI or XCZ", filepath.Base(path))
 	}
-	return "", nil, fmt.Errorf("%s is not an NSP, NSZ, XCI or XCZ", filepath.Base(path))
+	if plain != "" {
+		name := strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
+		temp = filepath.Join(work, fmt.Sprintf(".nxpress-optimize-%d-%s%s", os.Getpid(), sanitize(name), plain))
+		if err := switchfs.DecompressNsz(ctx, path, temp, progress); err != nil {
+			os.Remove(temp)
+			return nil, "", fmt.Errorf("%s: %w", filepath.Base(path), err)
+		}
+		path = temp
+	}
+	p, err = open(path)
+	return p, temp, err
+}
+
+// nspSize is the size of the package as an NSP: a game card is padded, and holds more than its files.
+func (p *pkgFile) nspSize() int64 {
+	size := int64(len(pfsHead(p.order, nil)))
+	for _, e := range p.entries {
+		size += e.size
+	}
+	return size
 }
 
 func sanitize(s string) string {

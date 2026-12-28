@@ -94,7 +94,7 @@ func Run(ctx context.Context, files []string, target string, o Options) (res Res
 	}
 	pkgs := []*pkgFile{}
 	temps := []string{}
-	// closed before the NSP made of each file is removed: Windows does not remove an open file
+	// closed before what was decompressed of each file is removed: Windows does not remove an open file
 	defer func() {
 		for _, p := range pkgs {
 			p.Close()
@@ -104,12 +104,10 @@ func Run(ctx context.Context, files []string, target string, o Options) (res Res
 		}
 	}()
 	for _, file := range files {
-		nsp, temp, err := asNsp(ctx, file, work, func(done, total int64) { o.Progress("Decompressing", done, total) })
-		temps = append(temps, temp...)
-		if err != nil {
-			return res, fmt.Errorf("%s: %w", filepath.Base(file), err)
+		p, temp, err := openGame(ctx, file, work, func(done, total int64) { o.Progress("Decompressing", done, total) })
+		if temp != "" {
+			temps = append(temps, temp)
 		}
-		p, err := openNsp(nsp)
 		if err != nil {
 			return res, err
 		}
