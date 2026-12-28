@@ -407,8 +407,11 @@ func OpenNupGame(ctx context.Context, files []string, work string, progress func
 				continue
 			}
 			files, _, err := romfs(game.ncas[c.id], nil, "romfs/")
+			if errors.Is(err, switchfs.ErrEmptyRomfs) {
+				continue // it only unlocks something of the game: it goes in without files
+			}
 			if err != nil {
-				return g, err
+				return g, fmt.Errorf("the DLC %016X: %w", d.titleID, err)
 			}
 			pkg.Files = append(pkg.Files, files...)
 		}
