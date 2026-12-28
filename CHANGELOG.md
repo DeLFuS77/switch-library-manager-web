@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.0.64
+
+### Improvements
+
+- In Spanish, combine is "combinar" and merge is "unir", instead of "juntar"
+
+### Fixes
+
+- A game with a DLC that holds no files can be made into a NUP, with the DLC in it. A .nx leaves that DLC out, so the original files are kept
+
 ## 2.0.63
 
 Thanks to @gosseux for trying 2.0.62 (#266).

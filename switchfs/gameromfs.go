@@ -16,6 +16,10 @@ import (
 // ErrNoRomfsFiles is told when the RomFS of the base game cannot be listed.
 var ErrNoRomfsFiles = errors.New("the RomFS of the game holds no files that can be read")
 
+// ErrEmptyRomfs is the ErrNoRomfsFiles of a RomFS that was read whole and has no file, as the DLC
+// that only unlock something of their game have it; one that cannot be read is never told as it.
+var ErrEmptyRomfs = fmt.Errorf("%w: it is empty", ErrNoRomfsFiles)
+
 // RomfsFile is one file of a RomFS: its path from the root ("/Sound/Stream/a.bwav") and where
 // its data is in the RomFS.
 type RomfsFile struct {
@@ -71,7 +75,7 @@ func NewGameRomfs(r io.ReaderAt, size uint64, close func() error) (*GameRomfs, e
 func newGameRomfs(r io.ReaderAt, start, size uint64, close func() error) (*GameRomfs, error) {
 	g := &GameRomfs{r: r, start: start, size: size, close: close}
 	if err := g.list(); err != nil {
-		close()
+		g.Close()
 		return nil, err
 	}
 	return g, nil
@@ -126,8 +130,13 @@ func (g *GameRomfs) list() error {
 	header := RomfsHeader{HeaderSize: le.Uint64(head[0:]), DirMetaTableOffset: le.Uint64(head[0x18:]),
 		DirMetaTableSize: le.Uint64(head[0x20:]), FileMetaTableOffset: le.Uint64(head[0x38:]),
 		FileMetaTableSize: le.Uint64(head[0x40:]), DataOffset: le.Uint64(head[0x48:])}
+	// without files, their table and their data have no bytes and can be where the RomFS ends
+	end := g.size
+	if header.FileMetaTableSize == 0 {
+		end++
+	}
 	if header.HeaderSize != 0x50 || header.DirMetaTableSize > maxRomfsTable || header.FileMetaTableSize > maxRomfsTable ||
-		header.DirMetaTableOffset >= g.size || header.FileMetaTableOffset >= g.size || header.DataOffset >= g.size {
+		header.DirMetaTableOffset >= g.size || header.FileMetaTableOffset >= end || header.DataOffset >= end {
 		return ErrNoRomfsFiles
 	}
 	dirs := make([]byte, header.DirMetaTableSize)
@@ -144,6 +153,9 @@ func (g *GameRomfs) list() error {
 		return fmt.Errorf("%w: %v", ErrNoRomfsFiles, err)
 	}
 	if len(list) == 0 {
+		if header.FileMetaTableSize == 0 {
+			return ErrEmptyRomfs
+		}
 		return ErrNoRomfsFiles
 	}
 	g.files = list
