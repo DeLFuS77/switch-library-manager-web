@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Improvements
+
+- A NUP, a .nx or an NSP optimized for install is made from an XCI without writing a copy of the game first, which takes less time. An XCZ writes one copy less
+
 ## 2.0.64
 
 ### Improvements

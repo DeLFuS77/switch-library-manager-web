@@ -39,25 +39,19 @@ func Rebuild(ctx context.Context, file string, target string, o Options) (res Re
 	if work == "" {
 		work = filepath.Dir(target)
 	}
-	nsp, temps, err := asNsp(ctx, file, work, func(done, total int64) { o.Progress("Decompressing", done, total) })
-	var p *pkgFile
+	p, temp, err := openGame(ctx, file, work, func(done, total int64) { o.Progress("Decompressing", done, total) })
 	defer func() {
 		if p != nil {
 			p.Close()
 		}
-		for _, t := range temps {
-			os.Remove(t)
+		if temp != "" {
+			os.Remove(temp)
 		}
 	}()
 	if err != nil {
-		return res, fmt.Errorf("%s: %w", filepath.Base(file), err)
-	}
-	if p, err = openNsp(nsp); err != nil {
 		return res, err
 	}
-	if info, err := os.Stat(nsp); err == nil {
-		res.InputSize = info.Size()
-	}
+	res.InputSize = p.nspSize()
 	g, err := readGame(k, []*pkgFile{p}, readCnmt)
 	if err != nil {
 		return res, err

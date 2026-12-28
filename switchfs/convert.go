@@ -72,12 +72,8 @@ func ConvertAndCheck(ctx context.Context, source string, target string, progress
 	return check, err
 }
 
-func convertXciToNsp(ctx context.Context, source string, target string, progress func(done int64, total int64)) ([]*writtenFile, error) {
-	input, err := os.Open(source)
-	if err != nil {
-		return nil, err
-	}
-	defer input.Close()
+// openCard is openGamePackage of an XCI or XCZ whose secure partition holds files.
+func openCard(input io.ReaderAt) (*gamePackage, error) {
 	pkg, err := openGamePackage(input)
 	if err != nil {
 		return nil, err
@@ -87,6 +83,40 @@ func convertXciToNsp(ctx context.Context, source string, target string, progress
 	}
 	if len(pkg.files) == 0 {
 		return nil, errors.New("the secure partition of the game card is empty")
+	}
+	return pkg, nil
+}
+
+// CardFile is a file of a game card, and where it is in it.
+type CardFile struct {
+	Name   string
+	Offset int64
+	Size   int64
+}
+
+// CardFiles are the files of the secure partition of an XCI or XCZ, in their order: the ones
+// ConvertXciToNsp writes, to read them where they are.
+func CardFiles(input io.ReaderAt) ([]CardFile, error) {
+	pkg, err := openCard(input)
+	if err != nil {
+		return nil, err
+	}
+	files := make([]CardFile, len(pkg.files))
+	for i, file := range pkg.files {
+		files[i] = CardFile{Name: file.name, Offset: file.offset, Size: file.size}
+	}
+	return files, nil
+}
+
+func convertXciToNsp(ctx context.Context, source string, target string, progress func(done int64, total int64)) ([]*writtenFile, error) {
+	input, err := os.Open(source)
+	if err != nil {
+		return nil, err
+	}
+	defer input.Close()
+	pkg, err := openCard(input)
+	if err != nil {
+		return nil, err
 	}
 
 	names := make([]string, len(pkg.files))
