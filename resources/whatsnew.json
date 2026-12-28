@@ -517,7 +517,7 @@
       "Game cards written by Compress, Decompress, Split, Convert and Combine have a correct header, so XCI checking tools no longer warn about them."
     ],
     "es": [
-      "Los cartuchos que escriben Comprimir, Descomprimir, Separar, Convertir y Juntar tienen una cabecera correcta, y las herramientas que revisan XCI ya no avisan."
+      "Los cartuchos que escriben Comprimir, Descomprimir, Separar, Convertir y Combinar tienen una cabecera correcta, y las herramientas que revisan XCI ya no avisan."
     ],
     "de": [
       "Spielkarten aus Komprimieren, Entpacken, Aufteilen, Umwandeln und Zusammenführen haben einen korrekten Header, Prüfwerkzeuge für XCI warnen nicht mehr."
@@ -1058,7 +1058,7 @@
       "New NUP for emulators tab in Compress: puts a game, its update and its DLC into one NUP or .nx."
     ],
     "es": [
-      "Nueva pestaña NUP para emuladores en Comprimir: junta un juego, su actualización y sus DLC en un NUP o .nx."
+      "Nueva pestaña NUP para emuladores en Comprimir: une un juego, su actualización y sus DLC en un NUP o .nx."
     ],
     "de": [
       "Neuer Tab NUP für Emulatoren unter Komprimieren: fasst ein Spiel, sein Update und seine DLC in einer NUP- oder .nx-Datei zusammen."
@@ -1362,7 +1362,7 @@
     ],
     "es": [
       "El chino simplificado y el tradicional ya salen en la página del juego y en el filtro.",
-      "Ajustes nuevos para tomar primero los idiomas de los archivos del juego o juntar los de todas las regiones.",
+      "Ajustes nuevos para tomar primero los idiomas de los archivos del juego o unir los de todas las regiones.",
       "La página del juego y sus DLC enlazan a la Nintendo eShop de cada región.",
       "Para NXDock: opciones por juego y consola, mods y Comprobar todos los juegos en la tarjeta de la consola."
     ],
@@ -2627,7 +2627,7 @@
       "Enviar a la consola: la opción Comprimido (experimental) envía menos datos por la red; NXDock lo descomprime al instalar.",
       "Tareas enseña lo que se envía a cada consola, también con DBI y Tinfoil, y un resumen con la velocidad media al acabar.",
       "Comprimir: los NSZ usan una ventana de 128 MiB, que deja algunos juegos entre un 5 y un 17 % más pequeños.",
-      "Optimizar para instalar: el juego y su actualización se juntan en una sola pasada, en menos tiempo.",
+      "Optimizar para instalar: el juego y su actualización se unen en una sola pasada, en menos tiempo.",
       "Organizar: el campo nuevo {LANGUAGE} escribe los idiomas del juego (En,Ja,Fr)."
     ],
     "de": [
