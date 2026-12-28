@@ -71,7 +71,7 @@ func NewGameRomfs(r io.ReaderAt, size uint64, close func() error) (*GameRomfs, e
 func newGameRomfs(r io.ReaderAt, start, size uint64, close func() error) (*GameRomfs, error) {
 	g := &GameRomfs{r: r, start: start, size: size, close: close}
 	if err := g.list(); err != nil {
-		close()
+		g.Close()
 		return nil, err
 	}
 	return g, nil
