@@ -51,3 +51,43 @@ func TestGameRomfsWithoutFilesCloses(t *testing.T) {
 		t.Fatalf("closed %d times", closed)
 	}
 }
+
+// A sound RomFS that holds no file is told apart from one that cannot be read: only the first can
+// be taken as it is.
+func TestGameRomfsEmptyOrDamaged(t *testing.T) {
+	le := binary.LittleEndian
+	for _, c := range []struct {
+		name  string
+		b     []byte
+		empty bool
+	}{
+		{"its root folder alone", emptyRomfs(), true},
+		{"its table of files, of no bytes, where it ends", func() []byte {
+			b := emptyRomfs()[:0x68]
+			le.PutUint64(b[0x48:], uint64(len(b)))
+			return b
+		}(), true},
+		{"zeros", make([]byte, 0x200), false},
+		{"nothing", nil, false},
+		{"a root of a file not in the table", func() []byte {
+			b := emptyRomfs()
+			le.PutUint32(b[0x50+0xC:], 0)
+			return b
+		}(), false},
+		{"files its root does not have", func() []byte {
+			b := emptyRomfs()
+			le.PutUint64(b[0x40:], 0x20)
+			return b
+		}(), false},
+		{"its tables past its end", func() []byte {
+			b := emptyRomfs()
+			le.PutUint64(b[0x38:], 0x1000)
+			return b
+		}(), false},
+	} {
+		g, err := NewGameRomfs(bytes.NewReader(c.b), uint64(len(c.b)), nil)
+		if g != nil || !errors.Is(err, ErrNoRomfsFiles) || errors.Is(err, ErrEmptyRomfs) != c.empty {
+			t.Errorf("%s: got %v, %v", c.name, g, err)
+		}
+	}
+}

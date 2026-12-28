@@ -7,6 +7,7 @@ import (
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
+	"github.com/dtrunk90/switch-library-manager-web/switchfs/nup"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs/optimize"
 )
 
@@ -48,6 +49,20 @@ func TestEmuPackOfAGame(t *testing.T) {
 	local.File.ExtendedInfo.IsDir = true
 	if emuPackSources(local) != nil {
 		t.Error("a game split in a folder")
+	}
+}
+
+// A .nx leaves out the DLC without files, so the files of the game are kept then; a game in sparse
+// storage without files of its own is in its update.
+func TestEmptyDlcs(t *testing.T) {
+	file := []nup.PackedFile{{Path: "romfs/a.bin"}}
+	packages := []nup.PackedPackage{{Source: nup.Source{Kind: nup.KindBase}}, {Source: nup.Source{Kind: nup.KindUpdate}, Files: file},
+		{Source: nup.Source{Kind: nup.KindAddon}, Files: file}}
+	if got := emptyDlcs(packages); got != 0 {
+		t.Errorf("%d DLC without files, none expected", got)
+	}
+	if got := emptyDlcs(append(packages, nup.PackedPackage{Source: nup.Source{Kind: nup.KindAddon}})); got != 1 {
+		t.Errorf("%d DLC without files, one expected", got)
 	}
 }
 

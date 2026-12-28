@@ -258,7 +258,8 @@ func (web *Web) checkEmuSources(ctx context.Context, sources []string, progress 
 }
 
 // makeEmuPack writes the NUP (or .nx) in a hidden folder beside it, checked whole, and only then
-// gives it its name. The files of the game are deleted last, if asked and all of them were whole.
+// gives it its name. The files of the game are deleted last, if asked, all of them were whole and
+// none is left out of the new file.
 func (web *Web) makeEmuPack(ctx context.Context, sources []string, target string, size int64, nx bool, deleteOriginals bool, report func(step int64) func(int64, int64)) error {
 	if !optimize.Built {
 		return optimize.ErrNotBuilt
@@ -342,6 +343,10 @@ func (web *Web) makeEmuPack(ctx context.Context, sources []string, target string
 			return fmt.Errorf("the new .nx cannot be read back: %w", err)
 		}
 		titles, files, fileSize, modules = len(made.Versions), result.Files, result.FileSize, code.Modules
+		if out := emptyDlcs(game.Packages); out > 0 {
+			whole = false
+			web.sugarLogger.Infof("%s leaves out %d DLC without files: the files of the game are kept", target, out)
+		}
 	} else {
 		result, err := nup.PackFiles(ctx, game.Packages, filepath.Base(sources[0]), written,
 			nup.PackOptions{Level: emuPackLevel, Workers: workers, Readers: workers, RawOver: nup.RawBig}, step("Packaging"))
@@ -379,6 +384,17 @@ func (web *Web) makeEmuPack(ctx context.Context, sources []string, target string
 		}
 	}
 	return nil
+}
+
+// emptyDlcs are the DLC of a game that hold no files: a NUP lists them, a .nx leaves them out.
+func emptyDlcs(packages []nup.PackedPackage) int {
+	count := 0
+	for _, pkg := range packages {
+		if pkg.Source.Kind == nup.KindAddon && len(pkg.Files) == 0 {
+			count++
+		}
+	}
+	return count
 }
 
 // emuPackNote is the note of a NUP that failed.

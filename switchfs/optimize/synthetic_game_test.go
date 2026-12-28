@@ -333,3 +333,69 @@ func TestNupOfSyntheticGame(t *testing.T) {
 		t.Fatal("a changed byte of the NUP not found")
 	}
 }
+
+// A DLC goes into the NUP of its game with its files, and one whose RomFS holds none (it only
+// unlocks something of the game) goes in without them: the NUP verifies, and the library reads the
+// DLC in it.
+func TestNupOfSyntheticGameWithDlc(t *testing.T) {
+	g := syntheticGame(t)
+	for _, c := range []struct {
+		name  string
+		build func(testing.TB, string) *testgame.Title
+	}{{"with files", testgame.BuildDlc}, {"without files", testgame.BuildEmptyDlc}} {
+		t.Run(c.name, func(t *testing.T) {
+			folder := t.TempDir()
+			dlc := c.build(t, folder)
+			game, err := OpenNupGame(context.Background(), []string{g.Base.Path, dlc.Path}, folder, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer game.Close()
+			if game.Dlcs != 1 || len(game.Packages) != 2 || len(game.Packages[1].Files) != len(dlc.Romfs) {
+				t.Fatalf("%d DLC, %d packages", game.Dlcs, len(game.Packages))
+			}
+			out := filepath.Join(folder, "game.nup")
+			if _, err := nup.PackFiles(context.Background(), game.Packages, "Synthetic Game", out, nup.PackOptions{Level: 3, Workers: 2, Readers: 2}, nil); err != nil {
+				t.Fatal(err)
+			}
+			if _, check, err := nup.Verify(context.Background(), out, 2, 2, nil); err != nil || len(check.Damaged) > 0 {
+				t.Fatalf("verify: %v %+v", err, check)
+			}
+			titles, err := switchfs.ReadNupMetadata(out)
+			if err != nil {
+				t.Fatal(err)
+			}
+			found := false
+			for _, title := range titles {
+				found = found || title.Type == "DLC" && title.Version == testgame.DlcVersion && strings.EqualFold(title.TitleId, fmt.Sprintf("%016x", uint64(testgame.DlcID)))
+			}
+			if !found || len(titles) != 2 {
+				t.Fatalf("the DLC is not in the NUP: %+v", titles)
+			}
+		})
+	}
+}
+
+// A DLC whose RomFS cannot be read is not one without files: its game is not packed.
+func TestNupOfSyntheticGameWithDamagedDlc(t *testing.T) {
+	g := syntheticGame(t)
+	dlc := testgame.BuildEmptyDlc(t, t.TempDir())
+	nsp, err := os.ReadFile(dlc.Path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	// the data of the RomFS is the end of its NCA, on a multiple of 0x200
+	at := bytes.Index(nsp, dlc.Files[dlc.Data])
+	if at < 0 {
+		t.Fatal("the NCA of the DLC is not in its NSP")
+	}
+	testgame.Flip(t, dlc.Path, int64(at+len(dlc.Files[dlc.Data])-(len(dlc.RomfsImage)+0x1FF)&^0x1FF))
+	game, err := OpenNupGame(context.Background(), []string{g.Base.Path, dlc.Path}, t.TempDir(), nil)
+	if err == nil {
+		game.Close()
+		t.Fatal("a damaged DLC taken as one without files")
+	}
+	if !strings.Contains(err.Error(), fmt.Sprintf("%016X", uint64(testgame.DlcID))) {
+		t.Fatalf("the error does not tell the DLC: %v", err)
+	}
+}
