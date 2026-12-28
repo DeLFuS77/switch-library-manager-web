@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.63
+  <Changes>### 2.0.64
+- A game with a DLC that holds no files can be made into a NUP
+### 2.0.63
 - With the names for the Switch, a long dash is written "-" and a curved apostrophe "'", instead of being removed
 - The files of DLC have the word DLC only once
 - The inbox can also delete a file whose name is taken in the library by a sound copy of it

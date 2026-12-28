@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.64
+
+### Improvements
+
+- In Spanish, combine is "combinar" and merge is "unir", instead of "juntar"
 
 ### Fixes
 

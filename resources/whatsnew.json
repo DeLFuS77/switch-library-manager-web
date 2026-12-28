@@ -1,4 +1,39 @@
 {
+  "2.0.64": {
+    "en": [
+      "A game with a DLC that holds no files can now be made into a NUP, with the DLC in it. A .nx leaves that DLC out, so the original files are kept."
+    ],
+    "es": [
+      "Un juego con un DLC sin archivos ya se puede convertir en un NUP, con el DLC dentro. Un .nx deja ese DLC fuera, así que se conservan los archivos originales."
+    ],
+    "de": [
+      "Ein Spiel mit einem DLC ohne Dateien kann jetzt in ein NUP umgewandelt werden, mit dem DLC darin. Ein .nx lässt dieses DLC weg, daher bleiben die Originaldateien erhalten."
+    ],
+    "fr": [
+      "Un jeu avec un DLC sans fichiers peut maintenant devenir un NUP, avec le DLC dedans. Un .nx laisse ce DLC de côté, donc les fichiers d'origine sont conservés."
+    ],
+    "it": [
+      "Un gioco con un DLC senza file può ora diventare un NUP, con il DLC al suo interno. Un .nx lascia fuori quel DLC, quindi i file originali vengono conservati."
+    ],
+    "pt": [
+      "Um jogo com um DLC sem ficheiros já pode ser convertido num NUP, com o DLC lá dentro. Um .nx deixa esse DLC de fora, por isso os ficheiros originais são mantidos."
+    ],
+    "nl": [
+      "Van een game met een DLC zonder bestanden kan nu een NUP worden gemaakt, met de DLC erin. Een .nx laat die DLC weg, dus de originele bestanden blijven bewaard."
+    ],
+    "ru": [
+      "Игру с DLC без файлов теперь можно превратить в NUP, и DLC будет внутри. В .nx такое DLC не входит, поэтому исходные файлы сохраняются."
+    ],
+    "ja": [
+      "ファイルのないDLCがあるゲームも、そのDLCを含めてNUPにできるようになりました。.nxにはそのDLCが入らないため、元のファイルは残されます。"
+    ],
+    "ko": [
+      "파일이 없는 DLC가 있는 게임도 이제 그 DLC를 포함해 NUP로 만들 수 있습니다. .nx에는 그 DLC가 빠지므로 원본 파일은 그대로 유지됩니다."
+    ],
+    "zh": [
+      "带有无文件 DLC 的游戏现在也可以制作成 NUP，并包含该 DLC。.nx 会略去该 DLC，因此会保留原始文件。"
+    ]
+  },
   "2.0.63": {
     "en": [
       "With Switch safe names, a long dash is now written \"-\" and a curved apostrophe \"'\", instead of being removed.",
