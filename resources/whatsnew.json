@@ -1,4 +1,39 @@
 {
+  "2.0.66": {
+    "en": [
+      "An original waiting in the inbox can now take the place of the modified copy that has its name in the library. You choose it when moving the files, and the modified one goes to the quarantine if it is on."
+    ],
+    "es": [
+      "Un original que espera en la entrada puede ocupar ahora el sitio de la copia modificada que tiene su nombre en la biblioteca. Se elige al mover los archivos, y el modificado va a la cuarentena si está activada."
+    ],
+    "de": [
+      "Ein Original im Eingang kann jetzt den Platz der veränderten Kopie einnehmen, die in der Bibliothek seinen Namen hat. Das wählst du beim Verschieben der Dateien, und die veränderte Kopie kommt in die Quarantäne, wenn diese eingeschaltet ist."
+    ],
+    "fr": [
+      "Un original en attente dans Arrivée peut maintenant prendre la place de la copie modifiée qui porte son nom dans la bibliothèque. Cela se choisit en déplaçant les fichiers, et la copie modifiée va en quarantaine si elle est activée."
+    ],
+    "it": [
+      "Un originale in attesa in «In arrivo» ora può prendere il posto della copia modificata che ha il suo nome nella libreria. Si sceglie quando si spostano i file, e quella modificata va in quarantena se è attiva."
+    ],
+    "pt": [
+      "Um original à espera na Entrada pode agora ocupar o lugar da cópia modificada que tem o seu nome na biblioteca. Escolhe-se ao mover os ficheiros, e a modificada vai para a quarentena se estiver ativada."
+    ],
+    "nl": [
+      "Een origineel dat in de inbox wacht, kan nu de plaats innemen van de gewijzigde kopie die in de bibliotheek zijn naam heeft. Je kiest dit bij het verplaatsen van de bestanden, en de gewijzigde kopie gaat naar de quarantaine als die aanstaat."
+    ],
+    "ru": [
+      "Оригинал из папки «Входящие» теперь может занять место изменённой копии, у которой в библиотеке его имя. Это выбирается при перемещении файлов, а изменённая копия попадает в карантин, если он включён."
+    ],
+    "ja": [
+      "受信フォルダーにあるオリジナルが、ライブラリで同じ名前を持つ変更されたコピーの代わりになれるようになりました。ファイルを移動するときに選べます。隔離が有効なら、変更されたコピーは隔離に移動されます。"
+    ],
+    "ko": [
+      "받은 폴더에 있는 원본이 이제 라이브러리에서 같은 이름을 가진 수정된 사본을 대신할 수 있습니다. 파일을 옮길 때 선택하며, 격리함이 켜져 있으면 수정된 사본은 격리함으로 옮겨집니다."
+    ],
+    "zh": [
+      "收件夹中的原版现在可以取代游戏库里占用其名称的已修改副本。移动文件时可以选择；如果启用了隔离区，已修改的副本会移到隔离区。"
+    ]
+  },
   "2.0.65": {
     "en": [
       "A NUP, a .nx or an NSP optimized for install is now made from an XCI without writing a copy of the game first, so it takes less time and free space.",

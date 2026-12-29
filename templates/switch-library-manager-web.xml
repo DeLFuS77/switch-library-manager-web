@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.65
+  <Changes>### 2.0.66
+- An original waiting in the inbox can take the place of the modified copy that has its name in the library
+### 2.0.65
 - A NUP, a .nx or an NSP optimized for install is made from an XCI without writing a copy of the game first
 - An original is kept over a modified copy of it, and not deleted by itself for one
 ### 2.0.64

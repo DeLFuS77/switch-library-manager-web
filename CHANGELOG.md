@@ -1,10 +1,10 @@
 # Changelog
 
-## Unreleased
+## 2.0.66
 
 ### Fixes
 
-- An original waiting in the inbox can take the place of the modified copy that has its name in the library: it is never chosen by itself, and the modified one goes to the quarantine. Thanks to @gosseux for reporting it (#274)
+- An original waiting in the inbox can take the place of the modified copy that has its name in the library: it is never chosen by itself. The modified one goes to the quarantine, or is deleted for good if the quarantine is off. Thanks to @gosseux for reporting it (#274)
 
 ## 2.0.65
 
