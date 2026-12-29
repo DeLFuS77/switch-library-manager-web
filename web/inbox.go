@@ -60,6 +60,9 @@ type InboxFile struct {
 	Ready     bool
 	// the modified files of the library whose place it takes: it is not chosen with the others
 	Replaces []string
+	// the modified file of the library it replaces, as it has its name (#274): once told, it goes to
+	// the quarantine, or is deleted when that is off. "" when there is none
+	Evicts string
 	// why it can be deleted, translated, "" when it cannot; and what to know before it is
 	Delete  string
 	Caution string
@@ -223,26 +226,39 @@ func inboxError(inbox string, folders []string, lang string) string {
 	return ""
 }
 
-// inboxPlan gives where each file goes by what Organize would do with it, and why it stays for
-// the ones that do not move.
-func (web *Web) inboxPlan(paths []string) (map[string]string, map[string]string, error) {
-	operations, err := web.organizeFiles(ORGANIZE_ACTION_INBOX, paths, true)
+// inboxPlan is what Organize would do with files of the inbox, by the clean path of each.
+type inboxPlan struct {
+	// where it goes, or why it stays
+	targets, stays map[string]string
+	// the modified file of the library that goes for it, as it has its name (see inboxReplacements)
+	evicts map[string]string
+}
+
+func (web *Web) planInbox(paths []string) (inboxPlan, error) {
+	plan := inboxPlan{map[string]string{}, map[string]string{}, map[string]string{}}
+	_, localDB := web.state.get()
+	inbox := inboxOf(settings.ReadSettings(web.dataFolder))
+	localDB, _ = web.inboxLibrary(localDB, inbox)
+	operations, err := web.organizeInbox(paths, web.inboxReplacements(localDB, inbox), true)
 	if err != nil {
-		return nil, nil, err
+		return plan, err
 	}
-	targets, stays := map[string]string{}, map[string]string{}
 	for _, op := range operations {
 		from := filepath.Clean(op.From)
 		switch {
 		case op.Error != "":
-			stays[from] = op.Error
+			plan.stays[from] = op.Error
 		case op.Kind == process.OP_SKIP:
-			stays[from] = op.Reason
+			plan.stays[from] = op.Reason
 		case op.Kind == process.OP_MOVE:
-			targets[from] = op.To
+			plan.targets[from] = op.To
+		case op.Kind == process.OP_DELETE:
+			if file := keptBy(op.Reason); file != "" {
+				plan.evicts[filepath.Clean(file)] = op.From
+			}
 		}
 	}
-	return targets, stays, nil
+	return plan, nil
 }
 
 // inboxGames are the keys of the games each file of the inbox holds something of, and what it
@@ -313,12 +329,13 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	if localDB == nil {
 		return page
 	}
+	localDB, _ = web.inboxLibrary(localDB, inbox)
 	store := web.verifications()
 	looks := web.netGameLooks(lang)
-	targets, stays := map[string]string{}, map[string]string{}
+	plan := inboxPlan{}
 	if paths := inbox.Files(localDB); len(paths) > 0 {
 		var err error
-		if targets, stays, err = web.inboxPlan(paths); err != nil {
+		if plan, err = web.planInbox(paths); err != nil {
 			page.Problem = i18n.Translate(lang, err.Error())
 		}
 	}
@@ -339,7 +356,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	}
 	games, kinds := inboxGames(localDB, inbox)
 	names := web.gamesInFiles()
-	leftovers, rivals := web.inboxLeftovers(localDB, inbox, stays, lang), inboxRivals(localDB, inbox)
+	leftovers, rivals := web.inboxLeftovers(localDB, inbox, plan.stays, lang), inboxRivals(localDB, inbox)
 	own, copies := web.inboxChecks(localDB, inbox)
 	for _, path := range own {
 		if games[path] == nil {
@@ -376,7 +393,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 			item := look(&file, keys[0])
 			local := localDB.TitlesMap[keys[0]]
 			// not when the reason it stays says so already
-			if _, moves := targets[path]; !local.BaseExist && (moves || stays[path] == "") {
+			if _, moves := plan.targets[path]; !local.BaseExist && (moves || plan.stays[path] == "") {
 				file.Notes = append(file.Notes, InboxNote{Text: i18n.Translate(lang, "The base game is not in the library")})
 			}
 			if kinds[path]["Game"] {
@@ -390,8 +407,8 @@ func (web *Web) inboxPage(lang string) InboxPage {
 		} else {
 			file.Game = strings.Join(names[path], ", ")
 		}
-		to, moves := targets[path]
-		if reason := stays[path]; reason != "" {
+		to, moves := plan.targets[path]
+		if reason := plan.stays[path]; reason != "" {
 			note := InboxNote{Text: i18n.Translate(lang, reason)}
 			if len(keys) == 1 && !localDB.TitlesMap[keys[0]].BaseExist {
 				note = InboxNote{Text: i18n.Translate(lang, "The base game is not in the library"), Help: note.Text}
@@ -416,11 +433,18 @@ func (web *Web) inboxPage(lang string) InboxPage {
 			leftover(&file, found)
 		}
 		if file.Ready {
-			for _, modified := range web.modifiedOnes(rivals[path]) {
-				file.Replaces = append(file.Replaces, displayPath(appSettings.Folder, modified))
+			told := []string{}
+			if evicted := plan.evicts[path]; evicted != "" {
+				file.Evicts = displayPath(appSettings.Folder, evicted)
+				told = append(told, file.Evicts)
 			}
-			if len(file.Replaces) > 0 {
-				file.Notes = append([]InboxNote{{Text: i18n.Translate(lang, "Takes the place of a modified file"), Help: strings.Join(file.Replaces, " · ")}}, file.Notes...)
+			for _, modified := range web.modifiedOnes(rivals[path]) {
+				if modified != plan.evicts[path] {
+					file.Replaces = append(file.Replaces, displayPath(appSettings.Folder, modified))
+				}
+			}
+			if told = append(told, file.Replaces...); len(told) > 0 {
+				file.Notes = append([]InboxNote{{Text: i18n.Translate(lang, "Takes the place of a modified file"), Help: strings.Join(told, " · ")}}, file.Notes...)
 			}
 		}
 		page.Files = append(page.Files, file)
@@ -475,6 +499,7 @@ func (web *Web) chosenInboxFiles(paths []string) []string {
 	if localDB == nil || inbox.Folder == "" {
 		return nil
 	}
+	localDB, _ = web.inboxLibrary(localDB, inbox)
 	wanted := pathKeys(paths)
 	store := web.verifications()
 	leftovers := web.inboxLeftovers(localDB, inbox, nil, "")
@@ -600,20 +625,32 @@ func (web *Web) handleInbox() {
 			writeGlobalError(w, http.StatusBadRequest, lang, "None of these files can be moved now: open the page again.")
 			return
 		}
-		targets, _, err := web.inboxPlan(paths)
-		if err == nil && !inboxHasRoom(targets) {
+		plan, err := web.planInbox(paths)
+		if err == nil && !inboxHasRoom(plan.targets) {
 			err = errInboxNoRoom
 		}
-		if err == nil && web.inboxTakesPlaces(paths, r.PostForm["warned"]) {
+		if err == nil && web.inboxTakesPlaces(paths, plan, r.PostForm["warned"], r.PostForm["replace"]) {
 			// found modified since the page was drawn: told before it is moved
 			err = errInboxModified
 		}
+		if err == nil && len(plan.evicts) > 0 && !quarantineOn(settings.ReadSettings(web.dataFolder).Quarantine) && r.PostFormValue("forever") != "true" {
+			err = errRemoveForGood
+		}
 		if err != nil {
 			web.releaseScan("")
-			writeGlobalError(w, http.StatusConflict, lang, err.Error())
+			status := http.StatusConflict
+			if err == errRemoveForGood {
+				status = http.StatusBadRequest
+			}
+			writeGlobalError(w, status, lang, err.Error())
 			return
 		}
-		operations, err := web.runOrganizeFiles(ORGANIZE_ACTION_INBOX, paths, tasklog.TRIGGER_MANUAL)
+		// only what the user was told of
+		replaces := map[string][]string{}
+		for path, evicted := range plan.evicts {
+			replaces[path] = []string{evicted}
+		}
+		operations, err := web.runOrganizing(ORGANIZE_ACTION_INBOX, tasklog.TRIGGER_MANUAL, func() ([]process.Operation, error) { return web.organizeInbox(paths, replaces, false) })
 		if err != nil {
 			web.releaseScan("")
 			writeGlobalError(w, http.StatusBadRequest, lang, err.Error())
@@ -627,14 +664,23 @@ func (web *Web) handleInbox() {
 }
 
 // inboxTakesPlaces tells whether a file of paths takes the place of a modified one of the library
-// and the user was not told so: warned are the ones they were told of.
-func (web *Web) inboxTakesPlaces(paths []string, warned []string) bool {
+// and the user was not told so: warned are the ones they were told of when the modified one stays on
+// the disk, and replace when it goes, as it has the name.
+func (web *Web) inboxTakesPlaces(paths []string, plan inboxPlan, warned []string, replace []string) bool {
 	_, localDB := web.state.get()
-	rivals := inboxRivals(localDB, inboxOf(settings.ReadSettings(web.dataFolder)))
-	told := pathKeys(warned)
+	inbox := inboxOf(settings.ReadSettings(web.dataFolder))
+	localDB, _ = web.inboxLibrary(localDB, inbox)
+	rivals := inboxRivals(localDB, inbox)
+	told, replaced := pathKeys(warned), pathKeys(replace)
 	for _, path := range paths {
-		if !told[process.PathKey(path)] && len(web.modifiedOnes(rivals[filepath.Clean(path)])) > 0 {
+		key, path := process.PathKey(path), filepath.Clean(path)
+		if plan.evicts[path] != "" && !replaced[key] {
 			return true
+		}
+		for _, modified := range web.modifiedOnes(rivals[path]) {
+			if modified != plan.evicts[path] && !told[key] {
+				return true
+			}
 		}
 	}
 	return false

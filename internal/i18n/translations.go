@@ -3171,8 +3171,9 @@ var Translations = map[string]map[string]string{
 		"Could not save the folder": "No se ha podido guardar la carpeta",
 		"Stop using the inbox?":     "¿Dejar de usar la entrada?",
 		"Its files stay in the folder: only the library stops looking at them.": "Sus archivos se quedan en la carpeta: solo deja de mirarlos la biblioteca.",
-		"Move 1 file to the library":   "Mover 1 archivo a la biblioteca",
-		"Move %v files to the library": "Mover %v archivos a la biblioteca",
+		"Move 1 file to the library":            "Mover 1 archivo a la biblioteca",
+		"Move %v files to the library":          "Mover %v archivos a la biblioteca",
+		"They get the names and folders shown.": "Tendrán los nombres y carpetas que ves.",
 		"They get the names and folders shown. No file is written over, and you can undo it from Actions.": "Tendrán los nombres y carpetas que ves. No se escribe encima de ningún archivo, y puedes deshacerlo en Acciones.",
 		"Some files stay in the inbox":                                    "Algunos archivos se quedan en la entrada",
 		"1 file moved to the library.":                                    "1 archivo movido a la biblioteca.",
@@ -3270,6 +3271,10 @@ var Translations = map[string]map[string]string{
 		"1 takes the place of a modified file":                                                                         "1 ocupa el sitio de un archivo modificado",
 		"%v take the place of a modified file":                                                                         "%v ocupan el sitio de un archivo modificado",
 		"What is modified stays on the disk, as an old version: Space and the automatic cleanup may delete it.":        "El modificado se queda en el disco, como versión antigua: Espacio y la limpieza automática lo pueden borrar.",
+		"What is modified goes to the quarantine, where it can be put back.":                                           "El modificado va a la cuarentena, desde donde se puede devolver.",
+		"What is modified is deleted for good.":                                                                        "El modificado se borra para siempre.",
+		"To move this one to the library, press Keep this one on the Issues page.":                                     "Para mover este a la biblioteca, pulsa «Conservar este» en la página Problemas.",
+		"Check the files: an original can take the place of the modified one.":                                         "Comprueba los archivos: un original puede ocupar el sitio del modificado.",
 		"To move it anyway, press Keep this update on the page of its game.":                                           "Para moverla igualmente, pulsa «Conservar esta actualización» en la ficha de su juego.",
 		"Deleted files of the inbox":                                                                                   "Borró archivos de la entrada",
 		"Deleted from the inbox":                                                                                       "Borrado de la entrada",
@@ -3282,7 +3287,8 @@ var Translations = map[string]map[string]string{
 
 // texts used by web.js, sent to the browser in the page language
 var JSTexts = []string{
-	"Could not save the folder", "Stop using the inbox?", "Its files stay in the folder: only the library stops looking at them.", "Move 1 file to the library", "Move %v files to the library", "They get the names and folders shown. No file is written over, and you can undo it from Actions.", "Some files stay in the inbox", "1 takes the place of a modified file", "%v take the place of a modified file", "What is modified stays on the disk, as an old version: Space and the automatic cleanup may delete it.", "1 file deleted, %v freed", "1 file moved to the library.", "%v files moved to the library.", "Could not move the files",
+	"What is modified goes to the quarantine, where it can be put back.", "What is modified is deleted for good.", "I know they cannot be recovered",
+	"Could not save the folder", "Stop using the inbox?", "Its files stay in the folder: only the library stops looking at them.", "Move 1 file to the library", "Move %v files to the library", "They get the names and folders shown.", "They get the names and folders shown. No file is written over, and you can undo it from Actions.", "Some files stay in the inbox", "1 takes the place of a modified file", "%v take the place of a modified file", "What is modified stays on the disk, as an old version: Space and the automatic cleanup may delete it.", "1 file deleted, %v freed", "1 file moved to the library.", "%v files moved to the library.", "Could not move the files",
 	"Asked: the console asks before checking its games.", "Asked: the console asks before repairing each game.", "Sent: open NXDock on %v to get it ready.", "as the console", "Language: %v", "Cheats on: %v", "No cheats on", "The game needs firmware %v or newer: this console has %v.", "This console has no sigpatches: the game installs, but without them it does not start.", "Not enough room on the SD card: %v to install, %v free.", "Send anyway", "Delete the mod %v? It cannot be undone.", "The mod %v is in the library.", "With the game files", "Send",
 	"Type the address of the console, as the Transfer screen of nx2-flow shows it (for example 192.168.1.50).", "Sending to nx2-flow: the progress shows in Tasks.",
 	"1 file", "1 file, %v", "Delete 1 file", "Move “%v” (%v) to the quarantine? You can put it back from Settings, Quarantine.", "Delete “%v” (%v)? It cannot be recovered.",

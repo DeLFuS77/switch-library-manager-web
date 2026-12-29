@@ -1,7 +1,9 @@
 package web
 
 import (
+	"maps"
 	"net/http"
+	"os"
 	"path/filepath"
 	"slices"
 	"sort"
@@ -51,7 +53,7 @@ type inboxLeftover struct {
 }
 
 // inboxLeftovers are the files of the inbox that are broken or there already, by clean path. stays is
-// why Organize leaves files there (see inboxPlan), to know the ones a copy has the name of.
+// why Organize leaves files there (see planInbox), to know the ones a copy has the name of.
 func (web *Web) inboxLeftovers(localDB *db.LocalSwitchFilesDB, inbox process.Inbox, stays map[string]string, lang string) map[string]inboxLeftover {
 	leftovers := map[string]inboxLeftover{}
 	if localDB == nil || inbox.Folder == "" {
@@ -251,6 +253,11 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 		}
 		switch {
 		case changed && !modified:
+			if !here && inboxCheck(checkPath(file), web.verifications()) == INBOX_UNCHECKED {
+				tell(text, "Check the files: an original can take the place of the modified one.")
+			} else if !here {
+				tell(text, "To move this one to the library, press Keep this one on the Issues page.")
+			}
 			found.caution = i18n.Translate(lang, "The one that stays is modified: this may be the only original")
 			return found
 		case told:
@@ -266,7 +273,8 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 // inboxNameTaken is a file of the inbox the scan keeps instead of a copy of the library, as the
 // smaller one for example (see db.PreferDuplicate), that cannot go there: a file has its name. It is
 // one the library has already when one of those copies holds everything it does, by the rules of any
-// other copy (#266). When that copy is modified, it tells how to make room for this one (#274).
+// other copy (#266). When that copy is modified, it tells how to make room for this one (#274), which
+// can be no known original of the very same: that one takes its place (see inboxReplacements).
 func (web *Web) inboxNameTaken(file db.ExtendedFileInfo, copies []string, inbox process.Inbox, library string, lang string) inboxLeftover {
 	found := inboxLeftover{}
 	for _, other := range copies {
@@ -275,7 +283,7 @@ func (web *Web) inboxNameTaken(file db.ExtendedFileInfo, copies []string, inbox 
 		}
 		found = web.inboxRepeat(file, db.SkippedFile{ReasonCode: db.REASON_DUPLICATE, ReasonText: "duplicate file (" + other + ")"}, inbox, library, true, lang)
 		if found.why != "" {
-			if web.maybeOnlyOriginal(checkPath(file), other) {
+			if web.maybeOnlyOriginal(checkPath(file), other) && inboxCheck(checkPath(file), web.verifications()) != INBOX_UNCHECKED {
 				found.note.Help = i18n.Translate(lang, "To move this one to the library, delete the modified one on the Space page first.") + " (" + displayPath(library, other) + ")"
 			}
 			break
@@ -383,6 +391,116 @@ func inboxCopies(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) map[string
 	return copies
 }
 
+// inboxLibrary is the library as the inbox goes by it: an original that waits there is the copy kept
+// instead of a modified one of the very same, whatever kind of copy the settings keep, as the scan does
+// when it chooses by itself (#274). over is the modified one of each of them, by its clean path. Not
+// when that one was chosen with "Keep this one": it stays. The library itself does not change.
+func (web *Web) inboxLibrary(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) (library *db.LocalSwitchFilesDB, over map[string]string) {
+	over = map[string]string{}
+	if localDB == nil || inbox.Folder == "" {
+		return localDB, over
+	}
+	chosen := pathKeys(settings.ReadSettings(web.dataFolder).OrganizeOptions.KeepFiles)
+	originals := map[string]db.ExtendedFileInfo{}
+	for file, skipped := range localDB.Skipped {
+		path, kept := checkPath(file), filepath.Clean(keptBy(skipped.ReasonText))
+		if skipped.ReasonCode != db.REASON_DUPLICATE || skipped.OtherVersion || file.IsDir || !inbox.HasFile(path) || inbox.HasFile(kept) ||
+			chosen[process.PathKey(kept)] || db.KeptInOtherFormat(file, skipped) {
+			continue
+		}
+		if original, _ := web.checkedSignatures(path); !original {
+			continue
+		}
+		if _, modified := web.checkedSignatures(kept); !modified || !web.holdsAllOf(path, kept) || !web.holdsAllOf(kept, path) {
+			continue
+		}
+		// of two of them, always the same one
+		if other, ok := originals[kept]; !ok || path < checkPath(other) {
+			originals[kept] = file
+		}
+	}
+	if len(originals) == 0 {
+		return localDB, over
+	}
+	view := *localDB
+	view.TitlesMap, view.Skipped = maps.Clone(localDB.TitlesMap), maps.Clone(localDB.Skipped)
+	for key, title := range localDB.TitlesMap {
+		if title.IsSplit || !slices.ContainsFunc(process.TitleFiles(title), func(file db.ExtendedFileInfo) bool { _, ok := originals[checkPath(file)]; return ok }) {
+			continue
+		}
+		instead := func(file db.SwitchFileInfo) db.SwitchFileInfo {
+			if original, ok := originals[checkPath(file.ExtendedInfo)]; ok {
+				view.Skipped[file.ExtendedInfo] = db.SkippedFile{ReasonCode: db.REASON_DUPLICATE, ReasonText: "duplicate file (" + checkPath(original) + ")"}
+				delete(view.Skipped, original)
+				over[checkPath(original)] = checkPath(file.ExtendedInfo)
+				file.ExtendedInfo = original
+			}
+			return file
+		}
+		changed := *title
+		changed.Updates, changed.Dlc = maps.Clone(title.Updates), maps.Clone(title.Dlc)
+		if title.BaseExist {
+			changed.File = instead(title.File)
+		}
+		for version, update := range title.Updates {
+			changed.Updates[version] = instead(update)
+		}
+		for id, dlc := range title.Dlc {
+			changed.Dlc[id] = instead(dlc)
+		}
+		view.TitlesMap[key] = &changed
+	}
+	// the other copies of the same are copies of the original then
+	for file, skipped := range view.Skipped {
+		if original, ok := originals[filepath.Clean(keptBy(skipped.ReasonText))]; ok && skipped.ReasonCode == db.REASON_DUPLICATE && !skipped.OtherVersion {
+			skipped.ReasonText = "duplicate file (" + checkPath(original) + ")"
+			view.Skipped[file] = skipped
+		}
+	}
+	return &view, over
+}
+
+// keepOriginals keeps the originals the inbox moved to the library as the copy kept, when a modified
+// one stays on the disk that the settings would keep instead (over, see inboxLibrary): as with "Keep
+// this one", or the next scan would make the original the duplicate.
+func (web *Web) keepOriginals(operations []process.Operation, over map[string]string) {
+	for _, op := range operations {
+		modified := over[filepath.Clean(op.From)]
+		if op.Kind != process.OP_MOVE || op.Error != "" || modified == "" || process.SameFile(op.To, modified) {
+			continue
+		}
+		if _, err := os.Stat(modified); err != nil {
+			continue
+		}
+		settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) {
+			s.OrganizeOptions.KeepFiles = keptChoices(s.OrganizeOptions.KeepFiles, op.To, modified)
+		})
+	}
+}
+
+// inboxReplacements are the modified copies of the library that an original of the inbox may take the
+// name of, by its clean path (#274): both were checked and hold the very same, and the copy is one the
+// Space page would let go for it. Nothing is done with them until the user is told.
+func (web *Web) inboxReplacements(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) map[string][]string {
+	replaces := map[string][]string{}
+	if localDB == nil || inbox.Folder == "" {
+		return replaces
+	}
+	inUse := process.FilesInUse(localDB)
+	for file, skipped := range localDB.Skipped {
+		path, original := checkPath(file), keptInInbox(file, skipped, inbox)
+		if original == "" || skipped.ReasonCode != db.REASON_DUPLICATE || file.IsDir || inUse[path] || linkedOut(original, inbox) {
+			continue
+		}
+		isOriginal, _ := web.checkedSignatures(original)
+		_, modified := web.checkedSignatures(path)
+		if isOriginal && modified && web.holdsAllOf(original, path) && web.holdsAllOf(path, original) && web.cleanupRefusal(file, skipped) == "" {
+			replaces[original] = append(replaces[original], path)
+		}
+	}
+	return replaces
+}
+
 // modifiedOnes are the files of paths a check found with an NCA not signed by Nintendo, as they are
 // now: with mods added, for example.
 func (web *Web) modifiedOnes(paths []string) []string {
@@ -456,12 +574,13 @@ func (web *Web) deleteFromInbox(paths []string, warned []string, forGood bool) (
 	settingsObj := settings.ReadSettings(web.dataFolder)
 	_, localDB := web.state.get()
 	inbox := inboxOf(settingsObj)
+	localDB, _ = web.inboxLibrary(localDB, inbox)
 	byKey := web.inboxDeletable(localDB, inbox, nil)
 	for _, path := range paths {
 		if _, ok := byKey[process.PathKey(path)]; !ok && localDB != nil && inbox.Folder != "" {
 			// a copy may have its name in the library, which only Organize tells
-			if _, stays, planErr := web.inboxPlan(inbox.Files(localDB)); planErr == nil {
-				byKey = web.inboxDeletable(localDB, inbox, stays)
+			if plan, planErr := web.planInbox(inbox.Files(localDB)); planErr == nil {
+				byKey = web.inboxDeletable(localDB, inbox, plan.stays)
 			}
 			break
 		}

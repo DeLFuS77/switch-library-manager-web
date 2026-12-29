@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"time"
 )
 
@@ -34,7 +35,33 @@ func moveFileTelling(from string, to string, progress CopyProgress) error {
 	if err == nil || !crossDevice(err) {
 		return err
 	}
-	return copyAcross(from, to, progress)
+	return copyAcross(from, to, progress, nil)
+}
+
+// replaceFile is moveFileTelling to the name of a file that takeAway takes off its folder: only once
+// the one that comes is on the same disk, whole, so when that fails both stay where they were. When
+// only the last rename fails it goes back, and the other one is gone already. A stop between the two
+// renames leaves it next to its place under a name of its own, which the scan knows as any other file:
+// never one of the temporary files, which can be cleaned up.
+func replaceFile(from string, to string, progress CopyProgress, takeAway func() error) error {
+	extension := filepath.Ext(to)
+	staged := strings.TrimSuffix(to, extension) + " (new)" + extension
+	if err := rename(from, staged); err != nil {
+		if crossDevice(err) {
+			return copyAcross(from, to, progress, takeAway)
+		}
+		return err
+	}
+	err := takeAway()
+	if err == nil {
+		err = rename(staged, to)
+	}
+	if err != nil {
+		if back := rename(staged, from); back != nil {
+			return errors.Join(err, back)
+		}
+	}
+	return err
 }
 
 // CopyingMessage is the progress of a task while a file is copied to another disk: "Copying "
@@ -63,8 +90,9 @@ func (p *progressWriter) Write(data []byte) (int, error) {
 	return n, err
 }
 
-// copyAcross is moveFile between two disks.
-func copyAcross(from string, to string, progress CopyProgress) error {
+// copyAcross is moveFile between two disks. With takeAway, a file has the name to, which it takes off
+// its folder once the copy is whole (see replaceFile).
+func copyAcross(from string, to string, progress CopyProgress, takeAway func() error) error {
 	source, err := os.Open(from)
 	if err != nil {
 		return err
@@ -114,6 +142,11 @@ func copyAcross(from string, to string, progress CopyProgress) error {
 		}
 		// the date of the original, as a rename keeps it: the checks of the file follow it by it
 		os.Chtimes(temporary, after.ModTime(), after.ModTime())
+		if takeAway != nil {
+			if err := takeAway(); err != nil {
+				return err
+			}
+		}
 		return renameNoReplace(temporary, to)
 	}()
 	if err != nil {
@@ -124,8 +157,8 @@ func copyAcross(from string, to string, progress CopyProgress) error {
 	source.Close()
 	if err := os.Remove(from); err != nil {
 		// the original cannot go (a folder that cannot be written): the copy goes instead, so
-		// the game is not twice in the library
-		if os.Remove(to) == nil {
+		// the game is not twice in the library; not when the file it replaced is gone already
+		if takeAway == nil && os.Remove(to) == nil {
 			return fmt.Errorf("the original cannot be deleted after its copy to the other disk, nothing was moved: %w", err)
 		}
 		return fmt.Errorf("the original cannot be deleted after its copy to the other disk: %w", err)
