@@ -306,7 +306,8 @@ func (s *verifyStore) carrySignatures(from string, to string) bool {
 }
 
 // inherit gives a file the app made from another one and checked against it (an NSZ of an
-// NSP, an NSP of an XCI) the result of that one, while it is still valid.
+// NSP, an NSP of an XCI) the results of that one, while they are still valid: it holds the
+// same NCA files, signed or not.
 func (s *verifyStore) inherit(original string, made string) {
 	info, err := os.Stat(original)
 	if err != nil {
@@ -322,6 +323,9 @@ func (s *verifyStore) inherit(original string, made string) {
 	}
 	record.Size, record.ModTime = madeInfo.Size(), madeInfo.ModTime().UnixNano()
 	s.set(made, record)
+	if signed, ok := s.signatureResult(original, info); ok && signed.Error == "" {
+		s.setSignatures(made, madeInfo, signed.Unsigned)
+	}
 	s.save()
 }
 
@@ -777,34 +781,46 @@ func (web *Web) checkedPartly(path string) bool {
 }
 
 // checkedSignatures tells what the last check of a file, still the same, found: an original, checked
-// whole and sound with every NCA signed by Nintendo, or a modified one, with an NCA that is not.
-// Neither when it is not known: not checked, or found damaged.
+// whole and sound with every NCA signed by Nintendo, or a modified one, with an NCA that is not or
+// that a tool rewrote. Neither when it is not known: not checked, or found damaged.
 func (web *Web) checkedSignatures(path string) (original bool, modified bool) {
 	info, err := os.Stat(path)
 	if err != nil {
 		return false, false
 	}
 	store := web.verifications()
+	record, hashed := store.current(path, info)
 	signed, ok := store.signatureResult(path, info)
-	if !ok || signed.Error != "" {
-		return false, false
-	}
-	if len(signed.Unsigned) > 0 {
+	if len(signed.Unsigned) > 0 || (hashed && record.Modified) {
 		return false, true
 	}
-	record, ok := store.current(path, info)
-	return ok && record.sound(), false
+	return ok && signed.Error == "" && hashed && record.sound(), false
 }
 
 // maybeOnlyOriginal tells whether deleting a file for the copy that stays may lose the only original
 // (#274): that copy is modified, and this one is not known to be.
 func (web *Web) maybeOnlyOriginal(path string, kept string) bool {
-	store := web.verifications()
-	if _, _, unsigned := store.flaggedNow(kept); len(unsigned) == 0 {
+	if _, modified := web.checkedSignatures(kept); !modified {
 		return false
 	}
-	_, _, unsigned := store.flaggedNow(path)
-	return len(unsigned) == 0
+	_, modified := web.checkedSignatures(path)
+	return !modified
+}
+
+// keptSignatures tells whether an original would go for a copy whose signatures are not known: only
+// its hashes were checked, by the check of the files or by the task that wrote it. waits is false when
+// checking it again would not tell: its headers could not be read, or it is a NUP or a .nx.
+func (web *Web) keptSignatures(path string, kept string) (unknown bool, waits bool) {
+	info, err := os.Stat(kept)
+	if err != nil {
+		return false, false
+	}
+	signed, ok := web.verifications().signatureResult(kept, info)
+	if ok && signed.Error == "" {
+		return false, false
+	}
+	original, _ := web.checkedSignatures(path)
+	return original, original && !ok && !switchfs.IsEmulatorFile(kept)
 }
 
 // maybeOriginals are the duplicates that may be the only original of what they hold, as the copy the
@@ -816,7 +832,7 @@ func (web *Web) maybeOriginals() []string {
 	}
 	paths := []string{}
 	for file, skipped := range localDB.Skipped {
-		if skipped.ReasonCode == db.REASON_DUPLICATE && !db.KeptInOtherFormat(file, skipped) &&
+		if skipped.ReasonCode == db.REASON_DUPLICATE && !skipped.OtherVersion && !db.KeptInOtherFormat(file, skipped) &&
 			slices.Contains(verifyExtensions, strings.ToLower(filepath.Ext(file.FileName))) && web.maybeOnlyOriginal(file.Path(), keptBy(skipped.ReasonText)) {
 			paths = append(paths, file.Path())
 		}
@@ -841,7 +857,7 @@ func (web *Web) originalLeftOut(checked map[string]bool) bool {
 	}
 	for file, skipped := range localDB.Skipped {
 		kept := filepath.Clean(keptBy(skipped.ReasonText))
-		if skipped.ReasonCode != db.REASON_DUPLICATE || db.KeptInOtherFormat(file, skipped) || chosen[kept] || (!checked[file.Path()] && !checked[kept]) {
+		if skipped.ReasonCode != db.REASON_DUPLICATE || skipped.OtherVersion || db.KeptInOtherFormat(file, skipped) || chosen[kept] || (!checked[file.Path()] && !checked[kept]) {
 			continue
 		}
 		if original, _ := web.checkedSignatures(file.Path()); original {

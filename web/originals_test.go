@@ -354,3 +354,134 @@ func TestDuplicatesChangingWithAModifiedCopy(t *testing.T) {
 		t.Fatalf("a kind of file was asked: %d", got)
 	}
 }
+
+// An NCA a tool rewrote is found by the hashes as well: a copy with one is modified though nobody
+// looked at its signatures, and is never taken for an original.
+func TestARewrittenCopyIsModifiedWithoutItsSignatures(t *testing.T) {
+	web, dir := spaceWeb(t)
+	duplicate := filepath.Join(dir, "Other [0100000000020000][v0] (copy).nsp")
+	kept := filepath.Join(dir, "Other [0100000000020000][v0].nsp")
+	web.verifications().remember(kept, switchfs.FileCheck{Modified: []string{"a.nca"}})
+	if original, modified := web.checkedSignatures(kept); original || !modified {
+		t.Fatalf("rewritten: %v %v", original, modified)
+	}
+	web.invalidateDerived()
+	if file := spaceGroup(web.spaceGroups(), SPACE_DUPLICATES).Files[0]; file.Deletable || !file.OnRequest || file.Note != NOTE_SPACE_KEPT_MODIFIED {
+		t.Fatalf("on request only: %+v", file)
+	}
+	checkedAs(t, web, duplicate, true)
+	web.verifications().remember(duplicate, switchfs.FileCheck{Modified: []string{"a.nca"}})
+	if original, modified := web.checkedSignatures(duplicate); original || !modified {
+		t.Fatalf("no original, whatever its signatures: %v %v", original, modified)
+	}
+}
+
+// The compressed copy of a modified game is as modified as the game it was made of: SLMW wrote it, and
+// nothing else looked at its signatures.
+func TestACompressedCopyKeepsTheSignaturesOfItsOriginal(t *testing.T) {
+	web := newTestWeb(t)
+	dir := t.TempDir()
+	path := func(name string) string {
+		path := filepath.Join(dir, name)
+		if err := os.WriteFile(path, make([]byte, 10), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return path
+	}
+	modified, clean, changed := path("Modified.nsp"), path("Clean.nsp"), path("Changed.nsp")
+	checkedAs(t, web, modified, true, "a.nca")
+	checkedAs(t, web, clean, true)
+	checkedAs(t, web, changed, true, "a.nca")
+	os.WriteFile(changed, make([]byte, 20), 0o644)
+	web.verifications().remember(changed, switchfs.FileCheck{})
+	for _, c := range []struct {
+		from               string
+		original, modified bool
+	}{{modified, false, true}, {clean, true, false}, {changed, false, false}} {
+		made := path(filepath.Base(c.from) + ".nsz")
+		web.verifications().inherit(c.from, made)
+		if original, modified := web.checkedSignatures(made); original != c.original || modified != c.modified {
+			t.Errorf("%s: original %v, modified %v", filepath.Base(c.from), original, modified)
+		}
+	}
+}
+
+// A known original waits for the signatures of the copy that stays, when only its hashes were looked
+// at: the check the Space page offers reads them, and tells which case it is.
+func TestAnOriginalWaitsForTheSignaturesOfTheCopyThatStays(t *testing.T) {
+	web, dir := spaceWeb(t)
+	duplicate := filepath.Join(dir, "Other [0100000000020000][v0] (copy).nsp")
+	kept := filepath.Join(dir, "Other [0100000000020000][v0].nsp")
+	game, compressed := filepath.Join(dir, "Game [0100000000010000][v0].nsp"), filepath.Join(dir, "Game [0100000000010000][v0].nsz")
+	os.WriteFile(game, testPfs0("game.nca"), 0o644)
+	os.WriteFile(compressed, testPfs0("game.ncz"), 0o644)
+	groups := map[string]string{SPACE_DUPLICATES: kept, SPACE_COMPRESSED: compressed}
+	look := func(id string) SpaceFile {
+		t.Helper()
+		web.invalidateDerived()
+		return spaceGroup(web.spaceGroups(), id).Files[0]
+	}
+	for _, stays := range groups {
+		web.verifications().remember(stays, switchfs.FileCheck{})
+	}
+	for id := range groups {
+		if file := look(id); !file.Deletable {
+			t.Fatalf("%s: nothing is known of either, as before: %+v", id, file)
+		}
+	}
+	checkedAs(t, web, duplicate, true)
+	checkedAs(t, web, game, true)
+	for id, note := range map[string]string{SPACE_DUPLICATES: NOTE_SPACE_VERIFY_KEPT, SPACE_COMPRESSED: NOTE_SPACE_VERIFY} {
+		if file := look(id); file.Deletable || file.OnRequest || file.Note != note {
+			t.Fatalf("%s: it waits: %+v", id, file)
+		}
+	}
+	paths := web.spaceVerifyPaths()
+	if len(paths) != 2 || web.nothingToVerify(paths, tasklog.VERIFY_LEVEL_BOTH) {
+		t.Fatalf("the check of the Space page has what to look at: %v", paths)
+	}
+	for id, stays := range groups {
+		info, err := os.Stat(stays)
+		if err != nil {
+			t.Fatal(err)
+		}
+		web.verifications().setSignatures(stays, info, nil)
+		if file := look(id); !file.Deletable {
+			t.Fatalf("%s: another original: %+v", id, file)
+		}
+		web.verifications().setSignatures(stays, info, []string{"a.nca"})
+		if file := look(id); file.Note != NOTE_SPACE_KEPT_MODIFIED || !file.OnRequest {
+			t.Fatalf("%s: modified: %+v", id, file)
+		}
+		// headers no key reads are not read again: it does not wait for a check that tells nothing
+		web.verifications().signaturesFailed(stays, info, "bad header")
+		if file := look(id); file.Deletable || !file.OnRequest || file.Note != NOTE_SPACE_KEPT_PARTIAL {
+			t.Fatalf("%s: never known: %+v", id, file)
+		}
+	}
+}
+
+// A game of another version is no copy of the one the library keeps: the choice between copies does not
+// change it, so neither does a scan.
+func TestAnotherVersionIsNoOriginalLeftOut(t *testing.T) {
+	web, dir := spaceWeb(t)
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.OrganizeOptions.KeepDuplicate = settings.KEEP_AUTO })
+	_, localDB := web.state.get()
+	duplicate := filepath.Join(dir, "Other [0100000000020000][v0] (copy).nsp")
+	kept := filepath.Join(dir, "Other [0100000000020000][v0].nsp")
+	checkedAs(t, web, duplicate, true)
+	checkedAs(t, web, kept, true, "a.nca")
+	checked := map[string]bool{kept: true}
+	if !web.originalLeftOut(checked) {
+		t.Fatal("a copy is")
+	}
+	for file, skipped := range localDB.Skipped {
+		if file.Path() == duplicate {
+			skipped.OtherVersion = true
+			localDB.Skipped[file] = skipped
+		}
+	}
+	if web.originalLeftOut(checked) || len(web.maybeOriginals()) != 0 {
+		t.Fatal("another version is not")
+	}
+}

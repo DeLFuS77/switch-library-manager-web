@@ -221,6 +221,7 @@ func (web *Web) spaceGroups() []SpaceGroup {
 		// one checked damaged, or not whole (an update needs its game for that), says so,
 		// since checking it again finds the same
 		record, ok := web.verifications().current(copyPath, info)
+		unknown, waits := web.keptSignatures(path, copyPath)
 		switch {
 		case !ok:
 			entry.Note = NOTE_SPACE_VERIFY
@@ -232,7 +233,9 @@ func (web *Web) spaceGroups() []SpaceGroup {
 		case web.maybeOnlyOriginal(path, copyPath):
 			entry.Note = NOTE_SPACE_KEPT_MODIFIED
 			entry.OnRequest = true
-		case record.Partial:
+		case waits:
+			entry.Note = NOTE_SPACE_VERIFY
+		case record.Partial || unknown:
 			entry.Note = NOTE_SPACE_KEPT_PARTIAL
 			entry.OnRequest = true
 		default:
@@ -549,7 +552,8 @@ func (web *Web) keptCopiesOf(file db.ExtendedFileInfo) (copies []string, read bo
 // requireSoundKeptCopy lets a duplicate be deleted only when the copy that stays was
 // verified and found sound: the two files are the same game and version, but one of them
 // could be damaged. When that copy is modified and the duplicate is not known to be, it may be the
-// only original: it goes only when the user chooses it (#274).
+// only original: it goes only when the user chooses it (#274). A known original waits for the check of
+// the signatures of the copy that stays.
 func (web *Web) requireSoundKeptCopy(entry *SpaceFile) {
 	if entry.KeptBy == "" {
 		entry.Deletable = false
@@ -570,6 +574,7 @@ func (web *Web) requireSoundKeptCopy(entry *SpaceFile) {
 		return
 	}
 	record, ok := web.verifications().current(entry.KeptBy, info)
+	unknown, waits := web.keptSignatures(entry.Path, entry.KeptBy)
 	switch {
 	case !ok:
 		entry.Deletable = false
@@ -581,7 +586,10 @@ func (web *Web) requireSoundKeptCopy(entry *SpaceFile) {
 		entry.Deletable = false
 		entry.Note = NOTE_SPACE_KEPT_MODIFIED
 		entry.OnRequest = true
-	case record.Partial:
+	case waits:
+		entry.Deletable = false
+		entry.Note = NOTE_SPACE_VERIFY_KEPT
+	case record.Partial || unknown:
 		entry.Deletable = false
 		entry.Note = NOTE_SPACE_KEPT_PARTIAL
 		entry.OnRequest = true

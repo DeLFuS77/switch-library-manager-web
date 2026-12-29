@@ -204,7 +204,7 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 			refusal = process.REASON_SAME_FILE
 		}
 	}
-	_, _, unsigned := web.verifications().flaggedNow(checkPath(file))
+	_, modified := web.checkedSignatures(checkPath(file))
 	if skipped.ReasonCode == db.REASON_OLD_UPDATE {
 		text := "The library has a newer one"
 		if here {
@@ -224,8 +224,8 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 	} else {
 		text, changed := "The library has it already", false
 		for _, other := range copies {
-			_, _, names := web.verifications().flaggedNow(other)
-			changed = changed || len(names) > 0
+			_, modified := web.checkedSignatures(other)
+			changed = changed || modified
 		}
 		switch {
 		case here:
@@ -250,14 +250,14 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 			found.why = i18n.Translate(lang, "The library has it already, checked and sound")
 		}
 		switch {
-		case changed && len(unsigned) == 0:
+		case changed && !modified:
 			found.caution = i18n.Translate(lang, "The one that stays is modified: this may be the only original")
 			return found
 		case told:
 			found.caution = i18n.Translate(lang, "The one that stays could not be checked whole")
 		}
 	}
-	if len(unsigned) > 0 {
+	if modified {
 		found.caution = i18n.Translate(lang, "This one is modified: the one that stays may not be the same")
 	}
 	return found
