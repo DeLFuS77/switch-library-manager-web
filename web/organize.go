@@ -377,20 +377,42 @@ func (web *Web) organizeGroups(action string, paths []string, groups []string, d
 		aside := setAside(paths)
 		operations, err := process.OrganizeNewFiles(settingsObj.Folder, roots, paths, localDB, switchDB, options, dryRun, progress)
 		return append(aside, operations...), err
-	case ORGANIZE_ACTION_INBOX:
-		if options.Inbox == "" {
-			return nil, errors.New("there is no inbox folder")
-		}
-		options.TakeInbox = true
-		// the inbox has its own say in the names and the folders (#266)
-		options.RenameFiles, options.CreateFolderPerGame = settingsObj.InboxOptions()
-		return process.OrganizeNewFiles(settingsObj.Folder, scanFolders(settingsObj), paths, localDB, switchDB, options, dryRun, progress)
 	case ORGANIZE_ACTION_CLEANUP:
 		// of two copies the compressed one stays, when it was checked and is sound
 		return process.CleanupLibrary(web.discard, settingsObj.Folder, scanFolders(settingsObj), web.preferCompressed(localDB), options, dryRun, progress, web.cleanupRefusal), nil
 	default:
 		return nil, errors.New("unknown action")
 	}
+}
+
+// organizeInbox moves files of the inbox to the library, or tells what it would do. replaces are the
+// files of the library whose place they may take, by the clean path of each one (see
+// inboxReplacements): only the ones the user was told of, when it moves them.
+func (web *Web) organizeInbox(paths []string, replaces map[string][]string, dryRun bool) ([]process.Operation, error) {
+	switchDB, localDB := web.state.get()
+	if localDB == nil {
+		return nil, errors.New("the library has not been scanned yet")
+	}
+	settingsObj := settings.ReadSettings(web.dataFolder)
+	options, err := web.organizeOptions(settingsObj, inboxOf(settingsObj), inboxTarget(settingsObj))
+	if err != nil {
+		return nil, err
+	}
+	if options.Inbox == "" {
+		return nil, errors.New("there is no inbox folder")
+	}
+	localDB, over := web.inboxLibrary(localDB, inboxOf(settingsObj))
+	// the inbox has its own say in the names and the folders (#266)
+	options.RenameFiles, options.CreateFolderPerGame = settingsObj.InboxOptions()
+	var progress db.ProgressUpdater = web
+	if dryRun {
+		progress = nil
+	}
+	operations, err := process.OrganizeInbox(settingsObj.Folder, scanFolders(settingsObj), paths, localDB, switchDB, options, process.Replacing{Files: replaces, Discard: web.discardReplaced}, dryRun, progress)
+	if !dryRun {
+		web.keepOriginals(operations, over)
+	}
+	return operations, err
 }
 
 // runOrganizeAction organizes the files or deletes the old updates as a task. The caller holds

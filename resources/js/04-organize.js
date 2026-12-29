@@ -417,7 +417,7 @@ function initInbox() {
 	document.getElementById('tabInbox').addEventListener('click', () => slideRowsIn(rows));
 	const chosen = () => files.filter(file => file.checked);
 	// one that takes the place of a modified file is only chosen by itself, never with all of them
-	const safe = files.filter(file => !file.dataset.replaces);
+	const safe = files.filter(file => !file.dataset.replaces && !file.dataset.evicts);
 	all.disabled = safe.length === 0;
 	const update = () => {
 		const count = chosen().length;
@@ -448,14 +448,25 @@ function initInbox() {
 	move.addEventListener('click', async () => {
 		const picked = chosen();
 		const taking = picked.filter(file => file.dataset.replaces);
+		// the ones with the name of a modified file, which goes: for good without the quarantine
+		const evicting = picked.filter(file => file.dataset.evicts);
+		const forever = evicting.length > 0 && 'forGood' in list.dataset;
+		const places = count => count === 1 ? t('1 takes the place of a modified file') : t('%v take the place of a modified file', count);
 		if (!await confirmDialog({
 			title: text.textContent,
-			body: t('They get the names and folders shown. No file is written over, and you can undo it from Actions.'),
-			warning: taking.length === 0 ? null : {
-				title: taking.length === 1 ? t('1 takes the place of a modified file') : t('%v take the place of a modified file', taking.length),
+			// to undo it brings back the original alone
+			body: evicting.length > 0 ? t('They get the names and folders shown.') : t('They get the names and folders shown. No file is written over, and you can undo it from Actions.'),
+			warning: [evicting.length > 0 && {
+				title: places(evicting.length),
+				items: evicting.map(file => file.dataset.evicts),
+				text: forever ? t('What is modified is deleted for good.') : t('What is modified goes to the quarantine, where it can be put back.')
+			}, taking.length > 0 && {
+				title: places(taking.length),
 				items: taking.flatMap(file => file.dataset.replaces.split('\n')),
 				text: t('What is modified stays on the disk, as an old version: Space and the automatic cleanup may delete it.')
-			},
+			}].filter(Boolean),
+			agree: forever ? t('I know they cannot be recovered') : '',
+			danger: forever,
 			confirmLabel: t('Move')
 		})) {
 			return;
@@ -464,6 +475,8 @@ function initInbox() {
 		picked.forEach(file => params.append('path', file.value));
 		// the ones told of: the server refuses any other that takes the place of a modified file
 		taking.forEach(file => params.append('warned', file.value));
+		evicting.forEach(file => params.append('replace', file.value));
+		params.append('forever', forever);
 		setButtonBusy(move, true);
 		list.inert = true;
 		progress.start();

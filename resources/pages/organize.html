@@ -417,7 +417,7 @@
 				<div class="alert alert-warning" role="status"><span class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></span>{{.}}</div>
 				{{- end}}
 				{{- if $inbox.Files}}
-				<section class="surface" aria-label="{{t "Files in the inbox"}}" data-inbox-list>
+				<section class="surface" aria-label="{{t "Files in the inbox"}}" data-inbox-list{{if not $inbox.Quarantine}} data-for-good{{end}}>
 					<div class="inbox-bar">
 						<div class="form-check mb-0">
 							<input class="form-check-input" type="checkbox" id="inboxAll" data-inbox-all{{if $inbox.Ready}} checked{{else}} disabled{{end}}>
@@ -441,7 +441,7 @@
 						{{- end}}
 						<li class="inbox-row{{if not .Ready}} is-stopped{{end}}" data-inbox-row>
 							{{- if .Ready}}
-							<input class="form-check-input inbox-tick" type="checkbox" id="inbox{{$i}}" value="{{.Path}}" data-inbox-file{{if .Replaces}} data-replaces="{{join .Replaces "\n"}}"{{else}} checked{{end}} aria-label="{{.Name}}">
+							<input class="form-check-input inbox-tick" type="checkbox" id="inbox{{$i}}" value="{{.Path}}" data-inbox-file{{if .Replaces}} data-replaces="{{join .Replaces "\n"}}"{{end}}{{if .Evicts}} data-evicts="{{.Evicts}}"{{end}}{{if not (or .Replaces .Evicts)}} checked{{end}} aria-label="{{.Name}}">
 							{{- else}}
 							<span class="inbox-tick inbox-lock bi bi-pause-circle" aria-hidden="true"></span>
 							{{- end}}
