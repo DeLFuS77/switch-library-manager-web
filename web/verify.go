@@ -9,12 +9,14 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/awake"
 	"github.com/dtrunk90/switch-library-manager-web/internal/durable"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
@@ -304,7 +306,8 @@ func (s *verifyStore) carrySignatures(from string, to string) bool {
 }
 
 // inherit gives a file the app made from another one and checked against it (an NSZ of an
-// NSP, an NSP of an XCI) the result of that one, while it is still valid.
+// NSP, an NSP of an XCI) the results of that one, while they are still valid: it holds the
+// same NCA files, signed or not.
 func (s *verifyStore) inherit(original string, made string) {
 	info, err := os.Stat(original)
 	if err != nil {
@@ -320,6 +323,9 @@ func (s *verifyStore) inherit(original string, made string) {
 	}
 	record.Size, record.ModTime = madeInfo.Size(), madeInfo.ModTime().UnixNano()
 	s.set(made, record)
+	if signed, ok := s.signatureResult(original, info); ok && signed.Error == "" {
+		s.setSignatures(made, madeInfo, signed.Unsigned)
+	}
 	s.save()
 }
 
@@ -774,6 +780,95 @@ func (web *Web) checkedPartly(path string) bool {
 	return ok && record.Partial
 }
 
+// checkedSignatures tells what the last check of a file, still the same, found: an original, checked
+// whole and sound with every NCA signed by Nintendo, or a modified one, with an NCA that is not or
+// that a tool rewrote. Neither when it is not known: not checked, or found damaged.
+func (web *Web) checkedSignatures(path string) (original bool, modified bool) {
+	info, err := os.Stat(path)
+	if err != nil {
+		return false, false
+	}
+	store := web.verifications()
+	record, hashed := store.current(path, info)
+	signed, ok := store.signatureResult(path, info)
+	if len(signed.Unsigned) > 0 || (hashed && record.Modified) {
+		return false, true
+	}
+	return ok && signed.Error == "" && hashed && record.sound(), false
+}
+
+// maybeOnlyOriginal tells whether deleting a file for the copy that stays may lose the only original
+// (#274): that copy is modified, and this one is not known to be.
+func (web *Web) maybeOnlyOriginal(path string, kept string) bool {
+	if _, modified := web.checkedSignatures(kept); !modified {
+		return false
+	}
+	_, modified := web.checkedSignatures(path)
+	return !modified
+}
+
+// keptSignatures tells whether an original would go for a copy whose signatures are not known: only
+// its hashes were checked, by the check of the files or by the task that wrote it. waits is false when
+// checking it again would not tell: its headers could not be read, or it is a NUP or a .nx.
+func (web *Web) keptSignatures(path string, kept string) (unknown bool, waits bool) {
+	info, err := os.Stat(kept)
+	if err != nil {
+		return false, false
+	}
+	signed, ok := web.verifications().signatureResult(kept, info)
+	if ok && signed.Error == "" {
+		return false, false
+	}
+	original, _ := web.checkedSignatures(path)
+	return original, original && !ok && !switchfs.IsEmulatorFile(kept)
+}
+
+// maybeOriginals are the duplicates that may be the only original of what they hold, as the copy the
+// library keeps is modified: the check of the library looks at them too, as nothing else would.
+func (web *Web) maybeOriginals() []string {
+	_, localDB := web.state.get()
+	if localDB == nil {
+		return nil
+	}
+	paths := []string{}
+	for file, skipped := range localDB.Skipped {
+		if skipped.ReasonCode == db.REASON_DUPLICATE && !skipped.OtherVersion && !db.KeptInOtherFormat(file, skipped) &&
+			slices.Contains(verifyExtensions, strings.ToLower(filepath.Ext(file.FileName))) && web.maybeOnlyOriginal(file.Path(), keptBy(skipped.ReasonText)) {
+			paths = append(paths, file.Path())
+		}
+	}
+	sort.Strings(paths)
+	return paths
+}
+
+// originalLeftOut tells whether a check of files found one of them modified that the library keeps
+// instead of an original, or the original: with the app choosing, a scan puts that in its place
+// (see db.LocalSwitchDBManager.CheckedSignatures).
+func (web *Web) originalLeftOut(checked map[string]bool) bool {
+	options := settings.ReadSettings(web.dataFolder).OrganizeOptions
+	_, localDB := web.state.get()
+	if options.KeepDuplicate != settings.KEEP_AUTO || localDB == nil {
+		return false
+	}
+	// a copy chosen in Issues stays
+	chosen := map[string]bool{}
+	for _, path := range options.KeepFiles {
+		chosen[filepath.Clean(path)] = true
+	}
+	for file, skipped := range localDB.Skipped {
+		kept := filepath.Clean(keptBy(skipped.ReasonText))
+		if skipped.ReasonCode != db.REASON_DUPLICATE || skipped.OtherVersion || db.KeptInOtherFormat(file, skipped) || chosen[kept] || (!checked[file.Path()] && !checked[kept]) {
+			continue
+		}
+		if original, _ := web.checkedSignatures(file.Path()); original {
+			if _, modified := web.checkedSignatures(kept); modified {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func (web *Web) verifications() *verifyStore {
 	web.verifyOnce.Do(func() {
 		if web.verify == nil {
@@ -1037,6 +1132,15 @@ type verifyPending struct {
 	hash, signature bool
 }
 
+// filesToCheck are the files a check of the whole library goes through.
+func (web *Web) filesToCheck() []string {
+	paths := []string{}
+	for _, candidate := range web.libraryFiles(verifyExtensions...) {
+		paths = append(paths, candidate.Path)
+	}
+	return append(paths, web.maybeOriginals()...)
+}
+
 // filesToVerify lists the files of paths (the whole library when nil) whose hashes or
 // signatures are due, the files never checked or checked longest ago first, and among them by
 // name: the count moves from the start, instead of waiting for the biggest files. It tells why
@@ -1048,9 +1152,7 @@ func (web *Web) filesToVerify(store *verifyStore, paths []string, hashes bool, s
 	// the files of a whole library: results of files gone may belong to files moved
 	whole := paths == nil
 	if paths == nil {
-		for _, candidate := range web.libraryFiles(verifyExtensions...) {
-			paths = append(paths, candidate.Path)
-		}
+		paths = web.filesToCheck()
 	}
 	// the library may still have the paths from before Organize moved the files
 	paths = web.moves.resolveAll(paths)
@@ -1404,6 +1506,14 @@ func (r *verifyRun) finish(resumable bool) {
 		r.web.taskLog().SetResume(r.taskId, nil)
 	}
 	r.web.taskLog().Finish(r.taskId, failure)
+	// which of two copies the library keeps was chosen before their check
+	checked := map[string]bool{}
+	for _, file := range r.files[:r.next] {
+		checked[file.path] = true
+	}
+	if r.ctx.Err() == nil && r.web.originalLeftOut(checked) {
+		r.web.Rescan(r.trigger)
+	}
 }
 
 // verifyDue reports whether a scheduled verification should run now.
@@ -1458,9 +1568,7 @@ func (web *Web) HandleVerify() {
 // when nil) at a level would find none: each of them was checked as it is now.
 func (web *Web) nothingToVerify(paths []string, level string) bool {
 	if paths == nil {
-		for _, candidate := range web.libraryFiles(verifyExtensions...) {
-			paths = append(paths, candidate.Path)
-		}
+		paths = web.filesToCheck()
 	}
 	paths = web.moves.resolveAll(paths)
 	store := web.verifications()

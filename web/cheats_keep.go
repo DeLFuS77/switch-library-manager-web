@@ -57,7 +57,7 @@ func (web *Web) keptForCheats(file db.ExtendedFileInfo) string {
 		if held, ok := local.Updates[version]; ok {
 			heldPath := filepath.Join(held.ExtendedInfo.BaseFolder, held.ExtendedInfo.FileName)
 			if heldPath != filepath.Join(file.BaseFolder, file.FileName) {
-				entry := SpaceFile{KeptBy: heldPath, Deletable: true}
+				entry := SpaceFile{Path: file.Path(), KeptBy: heldPath, Deletable: true}
 				web.requireSoundKeptCopy(&entry)
 				if entry.Deletable {
 					return ""

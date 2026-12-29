@@ -29,7 +29,7 @@ const (
 	TITLE_JSON_FILENAME    = "titles.json"
 	VERSIONS_JSON_FILENAME = "versions.json"
 	SLM_VERSION            = "1.4.0"
-	SLM_WEB_VERSION        = "2.0.64"
+	SLM_WEB_VERSION        = "2.0.65"
 	REPOSITORY_OWNER       = "DeLFuS77"
 	// the release where the "Update title data" workflow of this repository publishes the files
 	// it generates; next to each one it publishes the same file compressed (see CompressedFirst)
@@ -212,7 +212,8 @@ const (
 	// the NSP or NSZ over the XCI or XCZ, and the other way round
 	KEEP_NSP = "nsp"
 	KEEP_XCI = "xci"
-	// a file with several titles (it stays anyway), otherwise the smaller file
+	// an original over a modified copy, once both are checked; then a file with several titles (it
+	// stays anyway), otherwise the smaller file
 	KEEP_AUTO = "auto"
 )
 

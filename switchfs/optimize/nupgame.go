@@ -23,7 +23,7 @@ import (
 // NupGame is a game read from its NSP, NSZ, XCI or XCZ files as the packages of a NUP: the game,
 // its newest update and its DLC, each with its ExeFS and its RomFS as the game reads them (the one
 // of the update over the game's, whole), decrypted with prod.keys. Its files are read as the NUP
-// is packed, nothing written but the NSP an NSZ, XCI or XCZ is read through (see asNsp).
+// is packed, nothing written but the NSP or XCI an NSZ or XCZ is read through (see openGame).
 type NupGame struct {
 	Packages []nup.PackedPackage
 	TitleID  uint64
@@ -41,7 +41,7 @@ type NupGame struct {
 	romfss []*lockedRomfs
 }
 
-// Close closes the files read and removes the NSP made of an NSZ, XCI or XCZ.
+// Close closes the files read and removes what was decompressed of an NSZ or XCZ.
 func (g *NupGame) Close() {
 	for _, r := range g.romfss {
 		r.close()
@@ -207,7 +207,7 @@ func exefsFiles(n *nca) ([]nup.PackedFile, []byte, []byte, error) {
 }
 
 // OpenNupGame reads the files of one game (the game, its updates and its DLC, in any of NSP, NSZ,
-// XCI and XCZ) as the packages of its NUP. The NSP an NSZ, XCI or XCZ is read through is written
+// XCI and XCZ) as the packages of its NUP. The NSP or XCI an NSZ or XCZ is read through is written
 // in work. Close it when its NUP is packed.
 func OpenNupGame(ctx context.Context, files []string, work string, progress func(step string, done int64, total int64)) (g *NupGame, err error) {
 	if progress == nil {
@@ -229,12 +229,10 @@ func OpenNupGame(ctx context.Context, files []string, work string, progress func
 		if folder == "" {
 			folder = filepath.Dir(file)
 		}
-		nsp, temp, err := asNsp(ctx, file, folder, func(done, total int64) { progress("Decompressing", done, total) })
-		g.temps = append(g.temps, temp...)
-		if err != nil {
-			return g, fmt.Errorf("%s: %w", filepath.Base(file), err)
+		p, temp, err := openGame(ctx, file, folder, func(done, total int64) { progress("Decompressing", done, total) })
+		if temp != "" {
+			g.temps = append(g.temps, temp)
 		}
-		p, err := openNsp(nsp)
 		if err != nil {
 			return g, err
 		}

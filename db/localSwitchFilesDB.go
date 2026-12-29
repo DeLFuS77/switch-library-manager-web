@@ -66,6 +66,10 @@ type LocalSwitchDBManager struct {
 	// rewrote their NCA files, and some sections cannot be checked on their own): a copy
 	// checked whole is kept instead. Nil when nothing is known of the checks.
 	CheckedPartly func(path string) bool
+	// CheckedSignatures tells what the last check of a file found, while the file stays the same: an
+	// original (checked whole and sound, and every NCA signed by Nintendo) or a modified one (an NCA
+	// is not signed). Neither when nothing is known. Nil when nothing is known of the checks.
+	CheckedSignatures func(path string) (original bool, modified bool)
 }
 
 func NewLocalSwitchDBManager(dataFolder string) (*LocalSwitchDBManager, error) {
@@ -1040,6 +1044,18 @@ func (s *libraryScan) partly(file ExtendedFileInfo) bool {
 	return s.ldb.CheckedPartly != nil && s.ldb.CheckedPartly(fullPath(file))
 }
 
+// originalOver tells which of two copies the last check of the files settles: an original over a
+// modified one (#274). known is false when it does not, as with a copy never checked.
+func (s *libraryScan) originalOver(file ExtendedFileInfo, found ExtendedFileInfo) (better bool, known bool) {
+	if s.ldb.CheckedSignatures == nil {
+		return false, false
+	}
+	original, modified := s.ldb.CheckedSignatures(fullPath(file))
+	foundOriginal, foundModified := s.ldb.CheckedSignatures(fullPath(found))
+	better = original && foundModified
+	return better, better || modified && foundOriginal
+}
+
 // keepInstead tells whether file is kept instead of the copy found first, as chosen in
 // the settings; a file with an issue is never preferred to one without, and one without
 // takes the place of one with an issue (a copy that could not be read, found first, kept
@@ -1051,6 +1067,11 @@ func (s *libraryScan) keepInstead(found ExtendedFileInfo, file ExtendedFileInfo)
 	}
 	if s.flagged(file) != s.flagged(found) {
 		return s.flagged(found)
+	}
+	if s.keepDuplicate == settings.KEEP_AUTO {
+		if better, known := s.originalOver(file, found); known {
+			return better
+		}
 	}
 	// a copy the check vouched for whole wins over one it checked only partly, which keeps
 	// the cleanup from deleting the other copies, unless the settings ask for a kind of file
@@ -1407,7 +1428,8 @@ func KeptInOtherFormat(file ExtendedFileInfo, skipped SkippedFile) bool {
 // PreferDuplicate tells whether the copy file is kept instead of found, the copy of the same
 // title found first, by the choice of the settings (keep). A file with several titles holds
 // other content too: it is never deleted while it holds anything the library keeps, so
-// letting the app choose keeps it and makes the separate copy the duplicate.
+// letting the app choose keeps it and makes the separate copy the duplicate. An original goes
+// before a modified copy then, which the scan looks at first (see originalOver).
 func PreferDuplicate(keep string, found ExtendedFileInfo, foundTitles int, file ExtendedFileInfo, fileTitles int) bool {
 	cartridge := func(f ExtendedFileInfo) bool {
 		name := strings.ToLower(f.FileName)

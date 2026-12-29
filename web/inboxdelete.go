@@ -204,7 +204,7 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 			refusal = process.REASON_SAME_FILE
 		}
 	}
-	_, _, unsigned := web.verifications().flaggedNow(checkPath(file))
+	_, modified := web.checkedSignatures(checkPath(file))
 	if skipped.ReasonCode == db.REASON_OLD_UPDATE {
 		text := "The library has a newer one"
 		if here {
@@ -224,8 +224,8 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 	} else {
 		text, changed := "The library has it already", false
 		for _, other := range copies {
-			_, _, names := web.verifications().flaggedNow(other)
-			changed = changed || len(names) > 0
+			_, modified := web.checkedSignatures(other)
+			changed = changed || modified
 		}
 		switch {
 		case here:
@@ -235,8 +235,9 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 		case refusal == NOTE_SPACE_VERIFY_KEPT:
 			text = "The library has it already, not checked"
 		}
-		partial := refusal == NOTE_SPACE_KEPT_PARTIAL && web.keptWithoutErrors(file, kept)
-		if refusal != "" && !partial {
+		// never by itself, but the user may delete it once told, as on the Space page
+		told := (refusal == NOTE_SPACE_KEPT_PARTIAL || refusal == NOTE_SPACE_KEPT_MODIFIED) && web.keptWithoutErrors(file, kept)
+		if refusal != "" && !told {
 			if refusal == NOTE_SPACE_VERIFY_KEPT && !here {
 				refusal = "Check the files looks at the copy of the library too: once it is known to be sound, this one can be deleted."
 			}
@@ -245,18 +246,18 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 		}
 		tell(text, "")
 		found.why, found.reason = i18n.Translate(lang, text), INBOX_DELETED_DUPLICATE
-		if text == "The library has it already" && !partial {
+		if text == "The library has it already" && !told {
 			found.why = i18n.Translate(lang, "The library has it already, checked and sound")
 		}
 		switch {
-		case changed && len(unsigned) == 0:
+		case changed && !modified:
 			found.caution = i18n.Translate(lang, "The one that stays is modified: this may be the only original")
 			return found
-		case partial:
+		case told:
 			found.caution = i18n.Translate(lang, "The one that stays could not be checked whole")
 		}
 	}
-	if len(unsigned) > 0 {
+	if modified {
 		found.caution = i18n.Translate(lang, "This one is modified: the one that stays may not be the same")
 	}
 	return found
@@ -265,7 +266,7 @@ func (web *Web) inboxRepeat(file db.ExtendedFileInfo, skipped db.SkippedFile, in
 // inboxNameTaken is a file of the inbox the scan keeps instead of a copy of the library, as the
 // smaller one for example (see db.PreferDuplicate), that cannot go there: a file has its name. It is
 // one the library has already when one of those copies holds everything it does, by the rules of any
-// other copy (#266).
+// other copy (#266). When that copy is modified, it tells how to make room for this one (#274).
 func (web *Web) inboxNameTaken(file db.ExtendedFileInfo, copies []string, inbox process.Inbox, library string, lang string) inboxLeftover {
 	found := inboxLeftover{}
 	for _, other := range copies {
@@ -274,6 +275,9 @@ func (web *Web) inboxNameTaken(file db.ExtendedFileInfo, copies []string, inbox 
 		}
 		found = web.inboxRepeat(file, db.SkippedFile{ReasonCode: db.REASON_DUPLICATE, ReasonText: "duplicate file (" + other + ")"}, inbox, library, true, lang)
 		if found.why != "" {
+			if web.maybeOnlyOriginal(checkPath(file), other) {
+				found.note.Help = i18n.Translate(lang, "To move this one to the library, delete the modified one on the Space page first.") + " (" + displayPath(library, other) + ")"
+			}
 			break
 		}
 	}
@@ -299,8 +303,8 @@ func (web *Web) holdsAllOf(path string, other string) bool {
 }
 
 // keptWithoutErrors tells whether every copy that stays for a duplicate was checked without errors,
-// though not whole: an update needs its game for that. The user may delete the duplicate then, as on
-// the Space page.
+// though not whole (an update needs its game for that) or modified. The user may delete the duplicate
+// then, as on the Space page.
 func (web *Web) keptWithoutErrors(file db.ExtendedFileInfo, kept string) bool {
 	copies, read := web.keptCopiesOf(file)
 	if !read {

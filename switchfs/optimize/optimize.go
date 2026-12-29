@@ -20,7 +20,7 @@ type Options struct {
 	Level int
 	// threads packing the blocks (1 to 8: the code of NXDock takes no more)
 	Threads int
-	// the folder of the NSP made of an NSZ, XCI or XCZ given, while the game is optimized ("":
+	// the folder of what is decompressed of an NSZ or XCZ given, while the game is optimized ("":
 	// next to the new file)
 	Work string
 	// the progress: a step ("Reading", "Measuring", "Writing", "Checking") and its bytes

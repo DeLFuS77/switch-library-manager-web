@@ -539,7 +539,7 @@
 									<option value="xci"{{if eq $o.KeepDuplicate "xci"}} selected{{end}}>{{t "XCI or XCZ"}}</option>
 									<option value="auto"{{if eq $o.KeepDuplicate "auto"}} selected{{end}}>{{t "Let the app choose"}}</option>
 								</select>
-								<div class="form-text" id="wizard_keep_duplicate_help">{{t "Letting the app choose keeps a file with several titles, and otherwise the smaller file. A file with several titles is never deleted while it holds something the library keeps."}}</div>
+								<div class="form-text" id="wizard_keep_duplicate_help">{{t "Letting the app choose keeps the original over a modified copy once both are checked, then a file with several titles, and otherwise the smaller file. A file with several titles is never deleted while it holds something the library keeps."}}</div>
 							</div>
 						</section>
 

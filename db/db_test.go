@@ -758,6 +758,47 @@ func TestCopyCheckedWholeIsKept(t *testing.T) {
 	}
 }
 
+// With the app choosing, a copy checked whole and signed is kept instead of a modified one, found
+// first or not and larger or not; one nothing is known of is not, and a kind of file asked in the
+// settings, or the first one found, stands (#274).
+func TestOriginalIsKeptOverAModifiedCopy(t *testing.T) {
+	const small, large = "Game [0100000000010000][v0] a.nsp", "Game [0100000000010000][v0] b.nsp"
+	for _, c := range []struct {
+		keep, original, modified, want string
+	}{
+		{settings.KEEP_AUTO, large, small, large},
+		{settings.KEEP_AUTO, small, large, small},
+		{settings.KEEP_AUTO, "", small, small},
+		{settings.KEEP_AUTO, large, "", small},
+		{settings.KEEP_FIRST_FOUND, large, small, small},
+		{settings.KEEP_NSP, large, small, small},
+	} {
+		folder := t.TempDir()
+		for name, size := range map[string]int{small: 20, large: 30} {
+			if err := os.WriteFile(filepath.Join(folder, name), make([]byte, size), 0644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		manager, err := NewLocalSwitchDBManager(t.TempDir())
+		if err != nil {
+			t.Fatal(err)
+		}
+		manager.CheckedSignatures = func(path string) (original bool, modified bool) {
+			return filepath.Base(path) == c.original, filepath.Base(path) == c.modified
+		}
+		dataFolder := t.TempDir()
+		settings.UpdateSettings(dataFolder, func(s *settings.AppSettings) { s.OrganizeOptions.KeepDuplicate = c.keep })
+		localDB, err := manager.CreateLocalSwitchFilesDB(nil, dataFolder, []string{folder}, nil, true, true)
+		manager.Close()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if game := localDB.TitlesMap["0100000000010"]; game == nil || game.File.ExtendedInfo.FileName != c.want {
+			t.Errorf("%+v: %+v", c, game)
+		}
+	}
+}
+
 // The games of the Switch 2 alone have title IDs from 04.
 func TestSwitch2TitleIds(t *testing.T) {
 	for id, want := range map[string]bool{
