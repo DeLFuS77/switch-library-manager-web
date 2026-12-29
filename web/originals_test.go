@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -133,28 +134,252 @@ func TestTheOriginalOfTheInboxTakesThePlaceOfAModifiedCopy(t *testing.T) {
 	}
 }
 
-// The modified copy has the name the original would take: the inbox tells how to make room for it.
-func TestTheInboxTellsHowToKeepAnOriginalWithItsNameTaken(t *testing.T) {
-	web, modified, original, _ := originalsWeb(t, settings.KEEP_AUTO, "First Game [0100000000010000][v0].nsp")
+const takenName = "First Game [0100000000010000][v0].nsp"
+
+// The modified copy has the name the original takes: the original goes to its place, once the user is
+// told so, and the modified one to the quarantine, where it can be put back (#274).
+func TestAnOriginalReplacesTheModifiedCopyWithItsName(t *testing.T) {
+	web, modified, original, _ := originalsWeb(t, settings.KEEP_AUTO, takenName)
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.Quarantine.Keep = QUARANTINE_WEEK })
 	checkInbox(t, web)
 	if keptGame(web) != original {
 		t.Fatalf("the original is kept: %s", keptGame(web))
 	}
 	file := inboxFile(t, web, "Original.nsp")
-	if file.Ready || len(file.Notes) != 1 || file.Notes[0].Text != "The library has it already, modified" || !strings.Contains(file.Notes[0].Help, "delete the modified one on the Space page") {
-		t.Fatalf("what to do: %+v", file)
+	if !file.Ready || file.Delete != "" || file.Caution != "" || len(file.Replaces) != 0 || file.Evicts != filepath.Join("First Game", takenName) || file.NewName != takenName {
+		t.Fatalf("it goes to the library, in its place: %+v", file)
 	}
-	if !strings.Contains(file.Caution, "only original") {
-		t.Fatalf("told before it is deleted: %+v", file)
+	if len(file.Notes) != 1 || file.Notes[0].Text != "Takes the place of a modified file" || file.Notes[0].Help != file.Evicts {
+		t.Fatalf("told on its row: %+v", file.Notes)
 	}
-	// the Space page has it, ready to go; then the original moves
-	if duplicates := spaceGroup(web.spaceGroups(), SPACE_DUPLICATES).Files; len(duplicates) != 1 || duplicates[0].Path != modified || !duplicates[0].Deletable {
-		t.Fatalf("the modified one can be deleted: %+v", duplicates)
+	if code, _ := deleteInbox(web, original, "true", original); code == http.StatusOK || !exists(original) {
+		t.Fatalf("the original is no leftover: %d", code)
 	}
-	os.Remove(modified)
-	scanDrive(t, web)
-	if file := inboxFile(t, web, "Original.nsp"); !file.Ready {
-		t.Fatalf("with its name free, it goes to the library: %+v", file)
+	move := func(values url.Values) int {
+		values.Set("path", original)
+		return postForm(web, "/organize/inbox/move", values).Code
+	}
+	// what tells of one that stays on the disk is not enough
+	for _, values := range []url.Values{{}, {"warned": {original}}, {"replace": {modified}}} {
+		if code := move(values); code != http.StatusConflict || !exists(original) || web.quarantine().list() != nil && len(web.quarantine().list()) != 0 {
+			t.Fatalf("%v: not told of it: %d", values, code)
+		}
+	}
+	size := fileSize(t, original)
+	if code := move(url.Values{"replace": {original}}); code != http.StatusOK || exists(original) || fileSize(t, modified) != size {
+		t.Fatalf("the original has its name: %d", code)
+	}
+	waitForScan(web)
+	if keptGame(web) != modified {
+		t.Fatalf("the library has it: %s", keptGame(web))
+	}
+	// what the check knew follows the original, and nothing stays of the modified one
+	if isOriginal, isModified := web.checkedSignatures(modified); !isOriginal || isModified {
+		t.Fatalf("known as an original: %v %v", isOriginal, isModified)
+	}
+	items := web.quarantine().list()
+	if len(items) != 1 || items[0].Path != modified || items[0].Reason != QUARANTINE_DUPLICATE {
+		t.Fatalf("the modified one can be put back: %+v", items)
+	}
+	// with the original back in the inbox, its name is free again
+	if runs := web.organizeRuns().list(); len(runs) != 1 || len(runs[0].Files) != 1 || runs[0].Files[0].From != original {
+		t.Fatalf("the move can be undone: %+v", runs)
+	}
+	if err := os.Rename(modified, original); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := web.quarantine().restore(items[0].Id); err != nil || !exists(modified) {
+		t.Fatalf("put back: %v", err)
+	}
+}
+
+func fileSize(t *testing.T, path string) int64 {
+	t.Helper()
+	info, err := os.Stat(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return info.Size()
+}
+
+// Whatever the settings say of the copies, with "Keep this one" on the original or without it, and with
+// the quarantine off, where the modified one is deleted: only once the user ticks that too.
+func TestAnOriginalReplacesTheModifiedCopyWithEverySetting(t *testing.T) {
+	for _, keep := range []string{settings.KEEP_FIRST_FOUND, settings.KEEP_NSP, settings.KEEP_XCI, settings.KEEP_AUTO, "chosen"} {
+		web, modified, original, _ := originalsWeb(t, map[bool]string{true: settings.KEEP_FIRST_FOUND, false: keep}[keep == "chosen"], takenName)
+		web.embedFS = os.DirFS("..")
+		web.HandleIssues()
+		web.HandleOrganize()
+		settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.Quarantine.Keep = QUARANTINE_OFF })
+		checkInbox(t, web)
+		if keep == "chosen" {
+			if code := postForm(web, "/issues/keep", url.Values{"path": {original}}).Code; code != http.StatusAccepted {
+				t.Fatalf("%q: chosen: %d", keep, code)
+			}
+			waitForScan(web)
+		}
+		if file := inboxFile(t, web, "Original.nsp"); !file.Ready || file.Evicts == "" || file.Delete != "" {
+			t.Fatalf("%q: it goes to the library: %+v", keep, file)
+		}
+		response := httptest.NewRecorder()
+		web.router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/organize.html", nil))
+		row := regexp.MustCompile(`<input[^>]*data-inbox-file[^>]*>`).FindString(response.Body.String())
+		if !strings.Contains(row, `data-evicts="First Game`) || strings.Contains(row, " checked") || !strings.Contains(response.Body.String(), "data-inbox-list data-for-good>") {
+			t.Fatalf("%q: not ticked, and told that it is for good: %s", keep, row)
+		}
+		size := fileSize(t, original)
+		values := url.Values{"path": {original}, "replace": {original}}
+		if code := postForm(web, "/organize/inbox/move", values).Code; code != http.StatusBadRequest || !exists(original) || fileSize(t, modified) == size {
+			t.Fatalf("%q: it would be deleted for good: %d", keep, code)
+		}
+		values.Set("forever", "true")
+		if code := postForm(web, "/organize/inbox/move", values).Code; code != http.StatusOK || exists(original) || fileSize(t, modified) != size {
+			t.Fatalf("%q: the original has its name: %d", keep, code)
+		}
+		waitForScan(web)
+		if keptGame(web) != modified || len(web.quarantine().list()) != 0 {
+			t.Fatalf("%q: the library has it: %s", keep, keptGame(web))
+		}
+	}
+}
+
+// With a name of its own, the original goes to the library and stays as the copy kept, also when the
+// settings keep the first one found; the modified one stays on the disk, as told.
+func TestAnOriginalMovedIsTheCopyKept(t *testing.T) {
+	web, modified, original, _ := originalsWeb(t, settings.KEEP_FIRST_FOUND, "A copy.nsp")
+	checkInbox(t, web)
+	if keptGame(web) != modified {
+		t.Fatalf("the copy of the library stays by itself: %s", keptGame(web))
+	}
+	file := inboxFile(t, web, "Original.nsp")
+	if !file.Ready || file.Delete != "" || file.Evicts != "" || len(file.Replaces) != 1 {
+		t.Fatalf("it can be moved: %+v", file)
+	}
+	if code := postForm(web, "/organize/inbox/move", url.Values{"path": {original}}).Code; code != http.StatusConflict || !exists(original) {
+		t.Fatalf("without a word: %d", code)
+	}
+	if len(settings.ReadSettings(web.dataFolder).OrganizeOptions.KeepFiles) != 0 {
+		t.Fatal("nothing is chosen yet")
+	}
+	if code := postForm(web, "/organize/inbox/move", url.Values{"path": {original}, "warned": {original}}).Code; code != http.StatusOK || exists(original) || !exists(modified) {
+		t.Fatalf("moved: %d", code)
+	}
+	waitForScan(web)
+	if want := filepath.Join(filepath.Dir(modified), takenName); keptGame(web) != want {
+		t.Fatalf("the original is the one kept: %s", keptGame(web))
+	}
+}
+
+// A modified copy chosen with "Keep this one" stays: the inbox tells how to choose the original.
+func TestAModifiedCopyChosenStays(t *testing.T) {
+	for _, name := range []string{takenName, "Modified.nsp"} {
+		web, modified, original, _ := originalsWeb(t, settings.KEEP_AUTO, name)
+		settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.OrganizeOptions.KeepFiles = []string{modified} })
+		checkInbox(t, web)
+		file := inboxFile(t, web, "Original.nsp")
+		if file.Ready || len(file.Notes) != 1 || !strings.Contains(file.Notes[0].Help, "press Keep this one on the Issues page") {
+			t.Fatalf("%s: what to do: %+v", name, file)
+		}
+		if code := postForm(web, "/organize/inbox/move", url.Values{"path": {original}, "warned": {original}, "replace": {original}, "forever": {"true"}}).Code; code == http.StatusOK || !exists(original) || !exists(modified) {
+			t.Fatalf("%s: moved: %d", name, code)
+		}
+	}
+}
+
+// Only an original, for the very same game, takes the place of a file: what is not known of either
+// leaves both as they are.
+func TestWhatNeverReplacesACopy(t *testing.T) {
+	same := heldTitle{id: "0100000000010000", version: 0}
+	for why, change := range map[string]func(web *Web, modified string, original string, altered map[string]bool){
+		"the original is not checked": func(web *Web, _ string, original string, _ map[string]bool) {
+			later := time.Now().Add(time.Minute)
+			os.Chtimes(original, later, later)
+		},
+		"it is modified as well": func(web *Web, _ string, original string, _ map[string]bool) {
+			checkedAs(t, web, original, true, "a.nca")
+		},
+		"it is damaged": func(web *Web, _ string, original string, _ map[string]bool) {
+			checkedAs(t, web, original, false)
+		},
+		"the one of the library is another original": func(web *Web, modified string, _ string, _ map[string]bool) {
+			checkedAs(t, web, modified, true)
+		},
+		"the one of the library changed since": func(web *Web, modified string, _ string, _ map[string]bool) {
+			later := time.Now().Add(time.Minute)
+			os.Chtimes(modified, later, later)
+		},
+		"the one of the library holds more": func(web *Web, modified string, original string, _ map[string]bool) {
+			holdsTitles(web, original, same)
+			holdsTitles(web, modified, same, heldTitle{id: "0100000000010800", version: 65536})
+		},
+		"the original holds more": func(web *Web, modified string, original string, _ map[string]bool) {
+			holdsTitles(web, modified, same)
+			holdsTitles(web, original, same, heldTitle{id: "0100000000011001"})
+		},
+	} {
+		t.Run(why, func(t *testing.T) {
+			web, modified, original, altered := originalsWeb(t, settings.KEEP_AUTO, takenName)
+			checkInbox(t, web)
+			if file := inboxFile(t, web, "Original.nsp"); file.Evicts == "" {
+				t.Fatalf("it would: %+v", file)
+			}
+			change(web, modified, original, altered)
+			web.invalidateDerived()
+			if file := inboxFile(t, web, "Original.nsp"); file.Ready || file.Evicts != "" {
+				t.Fatalf("shown: %+v", file)
+			}
+			sizes := [2]int64{fileSize(t, original), fileSize(t, modified)}
+			postForm(web, "/organize/inbox/move", url.Values{"path": {original}, "replace": {original}, "warned": {original}, "forever": {"true"}})
+			waitForScan(web)
+			if !exists(original) || sizes != [2]int64{fileSize(t, original), fileSize(t, modified)} {
+				t.Fatal("moved")
+			}
+		})
+	}
+}
+
+// The quarantine cannot take it: it is not deleted instead, and the original waits in the inbox.
+func TestTheModifiedCopyIsNeverLostForAnOriginal(t *testing.T) {
+	web, modified, original, _ := originalsWeb(t, settings.KEEP_AUTO, takenName)
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.Quarantine.Keep = QUARANTINE_WEEK })
+	checkInbox(t, web)
+	// a file where its folder would be
+	blocked := filepath.Join(filepath.Dir(filepath.Dir(modified)), QUARANTINE_FOLDER)
+	if err := os.WriteFile(blocked, []byte("in the way"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	sizes := [2]int64{fileSize(t, original), fileSize(t, modified)}
+	response := postForm(web, "/organize/inbox/move", url.Values{"path": {original}, "replace": {original}})
+	if !strings.Contains(response.Body.String(), `"moved":0`) || !strings.Contains(response.Body.String(), "Original.nsp: ") {
+		t.Fatalf("told: %d %s", response.Code, response.Body.String())
+	}
+	if sizes != [2]int64{fileSize(t, original), fileSize(t, modified)} {
+		t.Fatal("both stay as they were")
+	}
+}
+
+// Organize and the automations never put an original in the place of a modified copy by themselves.
+func TestOnlyTheUserReplacesAModifiedCopy(t *testing.T) {
+	web, modified, original, _ := originalsWeb(t, settings.KEEP_AUTO, takenName)
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.OrganizeOptions.DeleteDuplicateFiles = false })
+	checkInbox(t, web)
+	sizes := [2]int64{fileSize(t, original), fileSize(t, modified)}
+	for _, action := range []string{ORGANIZE_ACTION_ORGANIZE, ORGANIZE_ACTION_NEW} {
+		if _, err := web.organizeFiles(action, []string{original}, false); err != nil {
+			t.Fatal(err)
+		}
+		if !exists(original) || sizes != [2]int64{fileSize(t, original), fileSize(t, modified)} {
+			t.Fatalf("%s moved it", action)
+		}
+	}
+	// nor the move of the inbox, when it was not told to
+	operations, err := web.organizeInbox([]string{original}, nil, false)
+	if err != nil || len(operations) != 1 || operations[0].Kind != process.OP_SKIP || !exists(original) || sizes != [2]int64{fileSize(t, original), fileSize(t, modified)} {
+		t.Fatalf("moved: %v %+v", err, operations)
+	}
+	// the action of the inbox is none of the page of Organize
+	if _, err := web.organizeFiles(ORGANIZE_ACTION_INBOX, []string{original}, false); err == nil {
+		t.Fatal("asked with no word of what it replaces")
 	}
 }
 

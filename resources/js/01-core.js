@@ -332,7 +332,7 @@ function setButtonBusy(button, busy) {
 // action that deletes (danger), the focus starts on the safe button.
 //   list: texts, or { name, detail } (the size, the disk...)
 //   warning: { title, items, text }, what must be read first, in sight: the files it names, and why
-function confirmDialog({ title, body = '', list = [], warning = null, danger = false, confirmLabel = '', icon = '' }) {
+function confirmDialog({ title, body = '', list = [], warning = null, agree = '', danger = false, confirmLabel = '', icon = '' }) {
 	return new Promise(resolve => {
 		const element = document.createElement('div');
 		element.className = 'modal fade confirm-dialog';
@@ -390,10 +390,10 @@ function confirmDialog({ title, body = '', list = [], warning = null, danger = f
 			fold.append(summary, items);
 			text.append(fold);
 		}
-		if (warning) {
+		[].concat(warning || []).forEach((warning, i) => {
 			const box = document.createElement('div');
 			box.className = 'confirm-dialog-warning mt-3';
-			box.id = id + 'Warning';
+			box.id = id + 'Warning' + i;
 			const name = document.createElement('div');
 			name.className = 'fw-semibold confirm-dialog-warning-title';
 			const sign = document.createElement('span');
@@ -414,6 +414,21 @@ function confirmDialog({ title, body = '', list = [], warning = null, danger = f
 			box.append(name, named, why);
 			element.setAttribute('aria-describedby', [element.getAttribute('aria-describedby'), box.id].filter(Boolean).join(' '));
 			text.append(box);
+		});
+		// what has to be ticked before it can go on
+		const agreed = document.createElement('input');
+		if (agree) {
+			agreed.type = 'checkbox';
+			agreed.className = 'form-check-input';
+			agreed.id = id + 'Agree';
+			const label = document.createElement('label');
+			label.className = 'form-check-label';
+			label.htmlFor = agreed.id;
+			label.textContent = agree;
+			const line = document.createElement('div');
+			line.className = 'form-check mt-3 mb-0';
+			line.append(agreed, label);
+			text.append(line);
 		}
 		main.append(mark, text);
 		const footer = document.createElement('div');
@@ -427,6 +442,10 @@ function confirmDialog({ title, body = '', list = [], warning = null, danger = f
 		confirm.type = 'button';
 		confirm.className = 'btn rounded-pill ' + (danger ? 'btn-danger' : 'btn-primary');
 		confirm.textContent = confirmLabel || t('Continue');
+		confirm.disabled = Boolean(agree);
+		agreed.addEventListener('change', () => {
+			confirm.disabled = !agreed.checked;
+		});
 		footer.append(cancel, confirm);
 		content.append(main, footer);
 		dialog.append(content);

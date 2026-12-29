@@ -71,7 +71,7 @@ func TestOrganizeLeavesWhatTheInboxNamed(t *testing.T) {
 		if below != "" {
 			settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.InboxTarget = home })
 		}
-		if _, err := web.organizeFiles(ORGANIZE_ACTION_INBOX, []string{filepath.Join(inbox, "Download", "two.nsp")}, false); err != nil {
+		if _, err := web.organizeInbox([]string{filepath.Join(inbox, "Download", "two.nsp")}, nil, false); err != nil {
 			t.Fatal(err)
 		}
 		moved := db.ExtendedFileInfo{FileName: "Second Game [0100000000020000][v0].nsp", BaseFolder: filepath.Join(home, "Second Game")}

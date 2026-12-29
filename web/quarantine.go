@@ -230,7 +230,33 @@ func (web *Web) discardOriginal(path string, reason string) error {
 	return web.putInQuarantine(appSettings, path, reason)
 }
 
+// discardReplaced is discard for the modified file of the library an original of the inbox takes the
+// place of (#274): one the quarantine cannot keep stays where it is, instead of being deleted, as the
+// user was told that it can be put back.
+func (web *Web) discardReplaced(path string, reason string) error {
+	appSettings := settings.ReadSettings(web.dataFolder)
+	if !quarantineOn(appSettings.Quarantine) {
+		return os.Remove(path)
+	}
+	return web.keepInQuarantine(appSettings, path, quarantineReason(reason))
+}
+
+// putInQuarantine keeps a file in the quarantine. One it cannot keep (another disk, a folder that
+// cannot be written) is deleted, as asked; but not one set aside, which stays where it is.
 func (web *Web) putInQuarantine(appSettings *settings.AppSettings, path string, reason string) error {
+	if _, err := os.Stat(path); err != nil {
+		return err
+	}
+	err := web.keepInQuarantine(appSettings, path, reason)
+	if err == nil || setAside(reason) {
+		return err
+	}
+	web.sugarLogger.Warnf("[Quarantine] %s could not be kept, it is deleted: %v", path, err)
+	return os.Remove(path)
+}
+
+// keepInQuarantine moves a file to the quarantine, or leaves it where it is when it cannot.
+func (web *Web) keepInQuarantine(appSettings *settings.AppSettings, path string, reason string) error {
 	info, err := os.Stat(path)
 	if err != nil {
 		return err
@@ -261,13 +287,7 @@ func (web *Web) putInQuarantine(appSettings *settings.AppSettings, path string, 
 	if err != nil {
 		q.mutex.Unlock()
 		os.Remove(folder)
-		if setAside(reason) {
-			// set aside, not deleted: it stays where it is
-			return err
-		}
-		// another disk, or a folder that cannot be written: it is deleted, as asked
-		web.sugarLogger.Warnf("[Quarantine] %s could not be kept, it is deleted: %v", path, err)
-		return os.Remove(path)
+		return err
 	}
 	durable.SyncFolder(folder)
 	q.items = append(q.items, QuarantineItem{Id: id, Path: path, Stored: stored, Root: root, Size: size, Reason: reason, Time: now})

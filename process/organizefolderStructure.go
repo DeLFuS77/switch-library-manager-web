@@ -91,6 +91,8 @@ type fileOperations struct {
 	logger *zap.SugaredLogger
 	// how a file to delete goes
 	discard Discard
+	// the files that go as another one takes their name (see Replacing)
+	replacing Replacing
 	// tells a folder the scan leaves out (see excludedFolders), or nil
 	excluded func(dir string) bool
 	// finds the files that go with a game moved (see gameExtras), or nil when they stay
@@ -296,18 +298,27 @@ func (f *fileOperations) move(from string, to string) error {
 			}
 		}
 		// renaming only the case of a file on a case-insensitive file system is fine
-		caseOnly := false
+		caseOnly, replaced := false, ""
 		if toInfo, err := os.Stat(to); err == nil {
 			if !os.SameFile(fromInfo, toInfo) {
-				return takenAtDestination(fromInfo, toInfo)
+				if replaced = f.replacing.at(from, to); replaced == "" {
+					return takenAtDestination(fromInfo, toInfo)
+				}
+			} else {
+				caseOnly = true
 			}
-			caseOnly = true
 		}
 		if err := f.mkdir(filepath.Dir(to)); err != nil {
 			return err
 		}
 		f.plan(to, from)
+		// it goes before the other one has its name: what follows the files by their path looks at
+		// them in this order
+		gone := Operation{Kind: OP_DELETE, From: replaced, Reason: "duplicate file (" + from + ")"}
 		if f.dryRun {
+			if replaced != "" {
+				f.record(gone, nil)
+			}
 			f.movedFrom[from] = to
 			return nil
 		}
@@ -315,6 +326,15 @@ func (f *fileOperations) move(from string, to string) error {
 			var progress CopyProgress
 			if f.copying != nil {
 				progress = func(written int64, total int64) { f.copying(from, written, total) }
+			}
+			if replaced != "" {
+				return replaceFile(from, to, progress, func() error {
+					if err := f.replacing.Discard(replaced, gone.Reason); err != nil {
+						return fmt.Errorf("the file with its name could not be taken off the library, nothing was moved: %w", err)
+					}
+					f.record(gone, nil)
+					return nil
+				})
 			}
 			return moveFileTelling(from, to, progress)
 		}
@@ -904,7 +924,7 @@ func OrganizeLibrary(baseFolder string,
 	options settings.OrganizeOptions,
 	dryRun bool,
 	updateProgress db.ProgressUpdater) ([]Operation, error) {
-	return organize(baseFolder, roots, nil, localDB, titlesDB, options, dryRun, updateProgress)
+	return organize(baseFolder, roots, nil, localDB, titlesDB, options, Replacing{}, dryRun, updateProgress)
 }
 
 // OrganizeNewFiles moves (and optionally renames) the files in paths only, the new ones, and
@@ -922,7 +942,43 @@ func OrganizeNewFiles(baseFolder string,
 	if paths == nil {
 		paths = []string{}
 	}
-	return organize(baseFolder, roots, paths, localDB, titlesDB, options, dryRun, updateProgress)
+	return organize(baseFolder, roots, paths, localDB, titlesDB, options, Replacing{}, dryRun, updateProgress)
+}
+
+// Replacing is what the files of the inbox may take the place of (#274): the files of the library,
+// by the clean path of the one of the inbox, and how they go. The caller chose them, and the user was
+// told: a name taken by any other file is never freed.
+type Replacing struct {
+	Files   map[string][]string
+	Discard Discard
+}
+
+// at is the file with the name to that from may take the place of, by the path it was chosen by; ""
+// when there is none.
+func (r Replacing) at(from string, to string) string {
+	for _, path := range r.Files[from] {
+		if SameFile(path, to) {
+			return path
+		}
+	}
+	return ""
+}
+
+// OrganizeInbox is OrganizeNewFiles for files that wait in the inbox, which leave it for the library.
+func OrganizeInbox(baseFolder string,
+	roots []string,
+	paths []string,
+	localDB *db.LocalSwitchFilesDB,
+	titlesDB *db.SwitchTitlesDB,
+	options settings.OrganizeOptions,
+	replacing Replacing,
+	dryRun bool,
+	updateProgress db.ProgressUpdater) ([]Operation, error) {
+	options.TakeInbox = true
+	if paths == nil {
+		paths = []string{}
+	}
+	return organize(baseFolder, roots, paths, localDB, titlesDB, options, replacing, dryRun, updateProgress)
 }
 
 func organize(baseFolder string,
@@ -931,6 +987,7 @@ func organize(baseFolder string,
 	localDB *db.LocalSwitchFilesDB,
 	titlesDB *db.SwitchTitlesDB,
 	options settings.OrganizeOptions,
+	replacing Replacing,
 	dryRun bool,
 	updateProgress db.ProgressUpdater) ([]Operation, error) {
 
@@ -942,6 +999,7 @@ func organize(baseFolder string,
 	}
 
 	o := newLibraryOrganizer(baseFolder, roots, only, localDB, titlesDB, options, dryRun)
+	o.ops.replacing = replacing
 	keys := sortedKeys(localDB.TitlesMap)
 	tasksSize := len(keys) + 1
 	// a copy to another disk tells how it goes, on the step of its game
