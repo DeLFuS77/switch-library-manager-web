@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.64
+  <Changes>### 2.0.65
+- A NUP, a .nx or an NSP optimized for install is made from an XCI without writing a copy of the game first
+### 2.0.64
 - A game with a DLC that holds no files can be made into a NUP
 ### 2.0.63
 - With the names for the Switch, a long dash is written "-" and a curved apostrophe "'", instead of being removed

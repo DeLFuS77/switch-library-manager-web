@@ -1,4 +1,39 @@
 {
+  "2.0.65": {
+    "en": [
+      "A NUP, a .nx or an NSP optimized for install is now made from an XCI without writing a copy of the game first, so it takes less time and free space."
+    ],
+    "es": [
+      "Un NUP, un .nx o un NSP optimizado para instalar se hace ahora desde un XCI sin escribir antes una copia del juego, así que tarda menos y necesita menos espacio libre."
+    ],
+    "de": [
+      "Ein NUP, ein .nx oder ein für die Installation optimiertes NSP wird jetzt aus einem XCI erstellt, ohne vorher eine Kopie des Spiels zu schreiben. Das dauert kürzer und braucht weniger freien Speicherplatz."
+    ],
+    "fr": [
+      "Un NUP, un .nx ou un NSP optimisé pour l'installation se fait maintenant à partir d'un XCI sans écrire d'abord une copie du jeu : cela prend moins de temps et d'espace libre."
+    ],
+    "it": [
+      "Un NUP, un .nx o un NSP ottimizzato per l'installazione ora si crea da un XCI senza scrivere prima una copia del gioco, quindi servono meno tempo e meno spazio libero."
+    ],
+    "pt": [
+      "Um NUP, um .nx ou um NSP otimizado para instalar faz-se agora a partir de um XCI sem escrever primeiro uma cópia do jogo, por isso demora menos e precisa de menos espaço livre."
+    ],
+    "nl": [
+      "Een NUP, een .nx of een voor installatie geoptimaliseerde NSP wordt nu van een XCI gemaakt zonder eerst een kopie van de game te schrijven. Dat kost minder tijd en minder vrije ruimte."
+    ],
+    "ru": [
+      "NUP, .nx или NSP, оптимизированный для установки, теперь создаётся из XCI без предварительной записи копии игры, поэтому нужно меньше времени и свободного места."
+    ],
+    "ja": [
+      "NUP、.nx、インストール用に最適化したNSPを、先にゲームのコピーを書き込まずにXCIから作成できるようになりました。時間も空き容量も少なくて済みます。"
+    ],
+    "ko": [
+      "이제 게임 사본을 먼저 쓰지 않고 XCI에서 바로 NUP, .nx 또는 설치에 최적화된 NSP를 만듭니다. 그래서 시간과 여유 공간이 덜 필요합니다."
+    ],
+    "zh": [
+      "现在从 XCI 制作 NUP、.nx 或为安装优化的 NSP 时，不再先写入一份游戏副本，因此所需时间和可用空间更少。"
+    ]
+  },
   "2.0.64": {
     "en": [
       "A game with a DLC that holds no files can now be made into a NUP, with the DLC in it. A .nx leaves that DLC out, so the original files are kept."
