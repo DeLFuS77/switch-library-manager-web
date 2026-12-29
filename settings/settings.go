@@ -212,7 +212,8 @@ const (
 	// the NSP or NSZ over the XCI or XCZ, and the other way round
 	KEEP_NSP = "nsp"
 	KEEP_XCI = "xci"
-	// a file with several titles (it stays anyway), otherwise the smaller file
+	// an original over a modified copy, once both are checked; then a file with several titles (it
+	// stays anyway), otherwise the smaller file
 	KEEP_AUTO = "auto"
 )
 

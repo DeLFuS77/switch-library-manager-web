@@ -1,37 +1,48 @@
 {
   "2.0.65": {
     "en": [
-      "A NUP, a .nx or an NSP optimized for install is now made from an XCI without writing a copy of the game first, so it takes less time and free space."
+      "A NUP, a .nx or an NSP optimized for install is now made from an XCI without writing a copy of the game first, so it takes less time and free space.",
+      "With \"Let the app choose\", the original is kept over a modified copy once both are checked, even if it is larger. An original is no longer deleted by itself when the copy that stays is modified."
     ],
     "es": [
-      "Un NUP, un .nx o un NSP optimizado para instalar se hace ahora desde un XCI sin escribir antes una copia del juego, así que tarda menos y necesita menos espacio libre."
+      "Un NUP, un .nx o un NSP optimizado para instalar se hace ahora desde un XCI sin escribir antes una copia del juego, así que tarda menos y necesita menos espacio libre.",
+      "Con «Que elija la app», se queda el original antes que una copia modificada cuando las dos están comprobadas, aunque sea más grande. Un original ya no se borra solo si la copia que se queda está modificada."
     ],
     "de": [
-      "Ein NUP, ein .nx oder ein für die Installation optimiertes NSP wird jetzt aus einem XCI erstellt, ohne vorher eine Kopie des Spiels zu schreiben. Das dauert kürzer und braucht weniger freien Speicherplatz."
+      "Ein NUP, ein .nx oder ein für die Installation optimiertes NSP wird jetzt aus einem XCI erstellt, ohne vorher eine Kopie des Spiels zu schreiben. Das dauert kürzer und braucht weniger freien Speicherplatz.",
+      "Mit „Die App wählen lassen“ bleibt das Original vor einer veränderten Kopie erhalten, sobald beide geprüft sind, auch wenn es größer ist. Ein Original wird nicht mehr von selbst gelöscht, wenn die Kopie, die bleibt, verändert ist."
     ],
     "fr": [
-      "Un NUP, un .nx ou un NSP optimisé pour l'installation se fait maintenant à partir d'un XCI sans écrire d'abord une copie du jeu : cela prend moins de temps et d'espace libre."
+      "Un NUP, un .nx ou un NSP optimisé pour l'installation se fait maintenant à partir d'un XCI sans écrire d'abord une copie du jeu : cela prend moins de temps et d'espace libre.",
+      "Avec « Laisser l'app choisir », l'original est gardé plutôt qu'une copie modifiée une fois les deux vérifiés, même s'il est plus gros. Un original n'est plus supprimé tout seul quand la copie qui reste est modifiée."
     ],
     "it": [
-      "Un NUP, un .nx o un NSP ottimizzato per l'installazione ora si crea da un XCI senza scrivere prima una copia del gioco, quindi servono meno tempo e meno spazio libero."
+      "Un NUP, un .nx o un NSP ottimizzato per l'installazione ora si crea da un XCI senza scrivere prima una copia del gioco, quindi servono meno tempo e meno spazio libero.",
+      "Con «Lascia scegliere all'app», l'originale resta al posto di una copia modificata quando entrambi sono controllati, anche se è più grande. Un originale non viene più eliminato da solo quando la copia che resta è modificata."
     ],
     "pt": [
-      "Um NUP, um .nx ou um NSP otimizado para instalar faz-se agora a partir de um XCI sem escrever primeiro uma cópia do jogo, por isso demora menos e precisa de menos espaço livre."
+      "Um NUP, um .nx ou um NSP otimizado para instalar faz-se agora a partir de um XCI sem escrever primeiro uma cópia do jogo, por isso demora menos e precisa de menos espaço livre.",
+      "Com «Deixar a app escolher», o original fica em vez de uma cópia modificada quando ambos estão verificados, mesmo que seja maior. Um original já não é apagado sozinho quando a cópia que fica está modificada."
     ],
     "nl": [
-      "Een NUP, een .nx of een voor installatie geoptimaliseerde NSP wordt nu van een XCI gemaakt zonder eerst een kopie van de game te schrijven. Dat kost minder tijd en minder vrije ruimte."
+      "Een NUP, een .nx of een voor installatie geoptimaliseerde NSP wordt nu van een XCI gemaakt zonder eerst een kopie van de game te schrijven. Dat kost minder tijd en minder vrije ruimte.",
+      "Met \"De app laten kiezen\" blijft het origineel boven een gewijzigde kopie zodra beide zijn gecontroleerd, ook als het groter is. Een origineel wordt niet meer vanzelf verwijderd als de kopie die blijft gewijzigd is."
     ],
     "ru": [
-      "NUP, .nx или NSP, оптимизированный для установки, теперь создаётся из XCI без предварительной записи копии игры, поэтому нужно меньше времени и свободного места."
+      "NUP, .nx или NSP, оптимизированный для установки, теперь создаётся из XCI без предварительной записи копии игры, поэтому нужно меньше времени и свободного места.",
+      "С вариантом «Пусть выберет приложение» остаётся оригинал, а не изменённая копия, когда оба проверены, даже если он больше. Оригинал больше не удаляется сам, если остающаяся копия изменена."
     ],
     "ja": [
-      "NUP、.nx、インストール用に最適化したNSPを、先にゲームのコピーを書き込まずにXCIから作成できるようになりました。時間も空き容量も少なくて済みます。"
+      "NUP、.nx、インストール用に最適化したNSPを、先にゲームのコピーを書き込まずにXCIから作成できるようになりました。時間も空き容量も少なくて済みます。",
+      "「アプリに任せる」では、両方の確認が済んでいれば、サイズが大きくても変更されたコピーよりオリジナルを残します。残るコピーが変更されている場合、オリジナルが自動で削除されることはなくなりました。"
     ],
     "ko": [
-      "이제 게임 사본을 먼저 쓰지 않고 XCI에서 바로 NUP, .nx 또는 설치에 최적화된 NSP를 만듭니다. 그래서 시간과 여유 공간이 덜 필요합니다."
+      "이제 게임 사본을 먼저 쓰지 않고 XCI에서 바로 NUP, .nx 또는 설치에 최적화된 NSP를 만듭니다. 그래서 시간과 여유 공간이 덜 필요합니다.",
+      "\"앱이 선택\"을 사용하면 둘 다 검사한 경우 용량이 더 크더라도 수정된 사본보다 원본을 남깁니다. 남는 사본이 수정된 것이면 원본이 자동으로 삭제되지 않습니다."
     ],
     "zh": [
-      "现在从 XCI 制作 NUP、.nx 或为安装优化的 NSP 时，不再先写入一份游戏副本，因此所需时间和可用空间更少。"
+      "现在从 XCI 制作 NUP、.nx 或为安装优化的 NSP 时，不再先写入一份游戏副本，因此所需时间和可用空间更少。",
+      "选择“由应用选择”时,两者都检查过后会保留原版而非已修改的副本,即使原版更大。保留的副本已被修改时,原版不再被自动删除。"
     ]
   },
   "2.0.64": {

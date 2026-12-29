@@ -6,6 +6,10 @@
 
 - A NUP, a .nx or an NSP optimized for install is made from an XCI without writing a copy of the game first, which takes less time. An XCZ writes one copy less
 
+### Fixes
+
+- "Let the app choose" keeps the copy that was checked over a modified one, even if it is larger, and a duplicate is not deleted by itself when only the copy that stays is modified. Thanks to @gosseux for reporting it (#274)
+
 ## 2.0.64
 
 ### Improvements

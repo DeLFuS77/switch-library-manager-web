@@ -125,6 +125,18 @@ func (web *Web) duplicatesChanging(keep string) int {
 		}
 		kept, ok := files[keptBy(skipped.ReasonText)]
 		path := filepath.Join(file.BaseFolder, file.FileName)
+		if ok && keep == settings.KEEP_AUTO {
+			// an original goes before a modified copy, as in the scan
+			original, modified := web.checkedSignatures(path)
+			keptOriginal, keptModified := web.checkedSignatures(keptBy(skipped.ReasonText))
+			if original && keptModified {
+				count++
+				continue
+			}
+			if modified && keptOriginal {
+				continue
+			}
+		}
 		if ok && db.PreferDuplicate(keep, kept, titles[keptBy(skipped.ReasonText)], file, max(titles[path], 1)) {
 			count++
 		}

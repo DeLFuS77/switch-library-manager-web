@@ -34,6 +34,8 @@ const (
 	NOTE_SPACE_NEWER_UNREAD  = "The newer file could not be read, it was recognized by its name only: keep this one."
 	NOTE_SPACE_NOT_SAME      = "The compressed file does not hold everything this file holds: keep this one."
 	NOTE_SPACE_KEPT_PARTIAL  = "The copy that is kept could not be checked whole: keep this one."
+	// deleted only by hand: an original is never deleted by itself for a modified copy (#274)
+	NOTE_SPACE_KEPT_MODIFIED = "The one that stays is modified: this may be the only original"
 	// a NUP and an NSP or XCI of a game are never deleted for each other (see db.OtherFormat)
 	NOTE_SPACE_OTHER_FORMAT = "Part of what this file holds is kept only in a file of the other format (NUP, or NSP and XCI): both stay."
 	// the same, on the Space page, where the user can still choose to delete it
@@ -62,6 +64,11 @@ type SpaceFile struct {
 	KeepableDLC bool
 	KeptDLC     bool
 	file        db.ExtendedFileInfo
+}
+
+// KeptModified tells a file that stays because the copy that is kept is modified.
+func (f SpaceFile) KeptModified() bool {
+	return f.Note == NOTE_SPACE_KEPT_MODIFIED
 }
 
 type SpaceGroup struct {
@@ -222,6 +229,9 @@ func (web *Web) spaceGroups() []SpaceGroup {
 		case !web.holdsSameContents(path, copyPath, info):
 			// the copy of the same name must hold everything the original holds
 			entry.Note = NOTE_SPACE_NOT_SAME
+		case web.maybeOnlyOriginal(path, copyPath):
+			entry.Note = NOTE_SPACE_KEPT_MODIFIED
+			entry.OnRequest = true
 		case record.Partial:
 			entry.Note = NOTE_SPACE_KEPT_PARTIAL
 			entry.OnRequest = true
@@ -291,12 +301,12 @@ func (web *Web) spaceGroups() []SpaceGroup {
 				}
 			}
 			web.requireSoundKeptCopy(&entry)
-			if entry.Deletable && !swapped {
+			if !swapped {
 				web.requireSoundKeptCopies(&entry)
 			}
 			// the copy is in use only as the file the scan took: the clean one holds the same
 			if inUse[entry.Path] && !swapped {
-				entry.Deletable = false
+				entry.Deletable, entry.OnRequest = false, false
 				entry.Note = process.REASON_IN_USE
 			}
 			add(SPACE_DUPLICATES, entry)
@@ -404,12 +414,8 @@ func (web *Web) cleanupRefusal(file db.ExtendedFileInfo, skipped db.SkippedFile)
 		if db.KeptInOtherFormat(file, skipped) {
 			return NOTE_SPACE_OTHER_FORMAT
 		}
-		entry := SpaceFile{KeptBy: kept, Deletable: true}
+		entry := SpaceFile{Path: file.Path(), KeptBy: kept, Deletable: true, file: file}
 		web.requireSoundKeptCopy(&entry)
-		if !entry.Deletable {
-			return entry.Note
-		}
-		entry.file = file
 		web.requireSoundKeptCopies(&entry)
 		if !entry.Deletable {
 			return entry.Note
@@ -428,15 +434,19 @@ func (web *Web) cleanupRefusal(file db.ExtendedFileInfo, skipped db.SkippedFile)
 
 // requireSoundKeptCopies is requireSoundKeptCopy for a duplicate with several titles: its
 // reason names the copy kept of one of them only, and the copies kept of the others must be
-// sound too, or deleting it would lose what only it holds sound.
+// sound too, or deleting it would lose what only it holds sound. One deletable on request only
+// stays so when none of the others keeps it for good.
 func (web *Web) requireSoundKeptCopies(entry *SpaceFile) {
+	if !entry.Deletable && !entry.OnRequest {
+		return
+	}
 	copies, read := web.keptCopiesOf(entry.file)
-	if !read && entry.Deletable {
+	if !read {
 		entry.Deletable, entry.Note, entry.OnRequest = false, NOTE_SPACE_UNREAD, false
 		return
 	}
 	for _, other := range copies {
-		if other == entry.KeptBy || !entry.Deletable {
+		if other == entry.KeptBy || (!entry.Deletable && !entry.OnRequest) {
 			continue
 		}
 		// what the file holds would be left only in a NUP, or only out of one
@@ -444,9 +454,11 @@ func (web *Web) requireSoundKeptCopies(entry *SpaceFile) {
 			entry.Deletable, entry.Note, entry.OnRequest = false, NOTE_SPACE_OTHER_FORMAT, false
 			continue
 		}
-		kept := SpaceFile{KeptBy: other, Deletable: true}
+		kept := SpaceFile{Path: entry.file.Path(), KeptBy: other, Deletable: true}
 		web.requireSoundKeptCopy(&kept)
-		entry.Deletable, entry.Note, entry.OnRequest = kept.Deletable, kept.Note, kept.OnRequest
+		if !kept.Deletable && (entry.Deletable || !kept.OnRequest) {
+			entry.Deletable, entry.Note, entry.OnRequest = false, kept.Note, kept.OnRequest
+		}
 	}
 }
 
@@ -536,7 +548,8 @@ func (web *Web) keptCopiesOf(file db.ExtendedFileInfo) (copies []string, read bo
 
 // requireSoundKeptCopy lets a duplicate be deleted only when the copy that stays was
 // verified and found sound: the two files are the same game and version, but one of them
-// could be damaged.
+// could be damaged. When that copy is modified and the duplicate is not known to be, it may be the
+// only original: it goes only when the user chooses it (#274).
 func (web *Web) requireSoundKeptCopy(entry *SpaceFile) {
 	if entry.KeptBy == "" {
 		entry.Deletable = false
@@ -564,6 +577,10 @@ func (web *Web) requireSoundKeptCopy(entry *SpaceFile) {
 	case !record.OK:
 		entry.Deletable = false
 		entry.Note = NOTE_SPACE_KEPT_DAMAGED
+	case web.maybeOnlyOriginal(entry.Path, entry.KeptBy):
+		entry.Deletable = false
+		entry.Note = NOTE_SPACE_KEPT_MODIFIED
+		entry.OnRequest = true
 	case record.Partial:
 		entry.Deletable = false
 		entry.Note = NOTE_SPACE_KEPT_PARTIAL

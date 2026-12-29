@@ -1049,6 +1049,7 @@ func (web *Web) Start() {
 
 	web.localDbManager = localDbManager
 	localDbManager.CheckedPartly = web.checkedPartly
+	localDbManager.CheckedSignatures = web.checkedSignatures
 	defer localDbManager.Close()
 
 	if isDemoMode() {
