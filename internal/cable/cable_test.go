@@ -31,29 +31,29 @@ func TestFrameBytes(t *testing.T) {
 		hello.nonce[i] = byte(i)
 	}
 	for want, got := range map[string][]byte{
-		"4e58434201000000" + "1c000000" + "7be17633" + "000102030405060708090a0b0c0d0e0f" + "0100" + "0000" + "00000400" + "00000100": appendFrame(nil, header{kind: kindHello}, hello.data()),
-		"4e58434204000700" + "03000000" + "6e98e96e" + "616263":                                                                       appendFrame(nil, header{kind: kindData, stream: 7}, []byte("abc")),
+		"4e58434201000000" + "1c000000" + "37fe52cf" + "000102030405060708090a0b0c0d0e0f" + "0100" + "0000" + "00000400" + "00000100": appendFrame(nil, header{kind: kindHello}, hello.data()),
+		"4e58434204000700" + "03000000" + "48fd2317" + "616263":                                                                       appendFrame(nil, header{kind: kindData, stream: 7}, []byte("abc")),
 		"4e58434209000000" + "00000000" + "e9125cfa":                                                                                  appendFrame(nil, header{kind: kindPad}, nil),
 	} {
 		if hex.EncodeToString(got) != want {
 			t.Errorf("a frame is\n%s, want\n%s", hex.EncodeToString(got), want)
 		}
 		h, ok := parseHeader(got)
-		if !ok || int(h.size) != len(got)-headerSize {
+		if !ok || int(h.size) != len(got)-headerSize || !h.right(got[headerSize:]) {
 			t.Errorf("a frame is read as %+v, %v", h, ok)
 		}
-		for i := range headerSize {
+		for i := range got {
 			broken := slices.Clone(got)
 			broken[i] ^= 0x10
-			if _, ok := parseHeader(broken); ok {
-				t.Errorf("byte %d changed, and it is still a header", i)
+			if h, ok := parseHeader(broken); ok && int(h.size) == len(got)-headerSize && h.right(broken[headerSize:]) {
+				t.Errorf("byte %d changed, and it is still a frame", i)
 			}
 		}
 	}
 	if g, ok := parseGreeting(hello.data()); !ok || g != hello {
 		t.Errorf("a hello is read as %+v, %v", g, ok)
 	}
-	if _, ok := parseHeader(appendHeader(nil, header{kind: kindData, size: largestData + 1})); ok {
+	if _, ok := parseHeader(append(header{kind: kindData, size: largestData + 1}.start(nil), 0, 0, 0, 0)); ok {
 		t.Error("a frame larger than any")
 	}
 	for size := range 200 {
@@ -99,7 +99,7 @@ func plug(t *testing.T, port io.ReadWriteCloser) *console {
 		}
 		if g, ok := parseGreeting(data[headerSize:]); h.kind == kindWelcome && ok && g.nonce == hello.nonce {
 			c := &console{session: newSession(leftover{reader, port}, nil, t.Logf)}
-			c.greeted, c.window, c.largest = true, int(g.window), int(g.largest)
+			c.greeted, c.own, c.window, c.largest = true, int(hello.window), int(g.window), int(g.largest)
 			go c.run()
 			return c
 		}
@@ -338,7 +338,7 @@ func TestDeadlines(t *testing.T) {
 		t.Errorf("without a deadline: %d, %v", n, err)
 	}
 	conn.SetWriteDeadline(time.Now().Add(50 * time.Millisecond))
-	if n, err := conn.Write(make([]byte, 10<<20)); !errors.Is(err, os.ErrDeadlineExceeded) || n < 128<<10 || n > 512<<10 {
+	if n, err := conn.Write(make([]byte, 10<<20)); !errors.Is(err, os.ErrDeadlineExceeded) || n < 256<<10 || n > 512<<10 {
 		t.Errorf("a write nobody reads: %d bytes, %v", n, err)
 	}
 	conn.Close()
@@ -381,7 +381,7 @@ func TestSessionStartsAgain(t *testing.T) {
 		time.Sleep(time.Millisecond)
 	}
 	// the console goes on with the same port: its reader is still the one of the first session
-	hello := greeting{version: 9, window: 1 << 20, largest: 1 << 20}
+	hello := greeting{version: 9, window: 128 << 10, largest: 1 << 20}
 	first.mutex.Lock()
 	first.send(kindHello, 0, hello.data())
 	first.greeted = true
@@ -511,10 +511,10 @@ func BenchmarkCable(b *testing.B) {
 	s := newSession(near, func(conn net.Conn) bool { ours <- conn; return true }, b.Logf)
 	go s.run()
 	defer near.Close()
-	hello := greeting{version: 1, window: ownWindow, largest: largestData}
+	hello := greeting{version: 1, window: 256 << 10, largest: largestData}
 	far.Write(appendFrame(nil, header{kind: kindHello}, hello.data()))
 	c := &console{session: newSession(far, nil, b.Logf)}
-	c.greeted, c.window, c.largest = true, ownWindow, largestData
+	c.greeted, c.own, c.window, c.largest = true, 256<<10, ownWindow, largestData
 	go c.run()
 	theirs := c.dial()
 	conn := <-ours

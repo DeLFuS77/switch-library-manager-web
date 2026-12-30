@@ -48,7 +48,7 @@ func (st *stream) Read(data []byte) (int, error) {
 		case st.incoming.Len() > 0:
 			n, _ := st.incoming.Read(data)
 			// credit goes back by halves of the window: not a frame for each little read
-			if st.read += n; st.read >= ownWindow/2 && !st.ended {
+			if st.read += n; st.read >= st.s.own/2 && !st.ended {
 				st.s.send(kindCredit, st.id, binary.LittleEndian.AppendUint32(nil, uint32(st.read)))
 				st.read = 0
 			}

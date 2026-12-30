@@ -13,8 +13,10 @@ import (
 )
 
 const (
-	// what each stream can have received and not read yet, on this side
-	ownWindow = 256 << 10
+	// what each stream can have received and not read yet, on this side. Small: the serial port of
+	// Linux keeps 64 KB, and at the speed of USB 3 it drops what does not fit. The console sends
+	// little, and the games go the other way
+	ownWindow = 32 << 10
 	// what a stream keeps written and not sent yet
 	outgoingLimit = 256 << 10
 	// what is written to the port at once, and what each stream puts in it by turns
@@ -40,13 +42,14 @@ type session struct {
 	turns   []*stream // the ones with something to send, by turns
 	control []byte    // frames of the session, before the ones with data
 	greeted bool
-	window  int // what each stream can have on its way to the other side
+	own     int // what each stream can have received and not read, on this side
+	window  int // and on the other side
 	largest int // the data of a frame the other side takes
 	err     error
 }
 
 func newSession(port io.ReadWriteCloser, accept func(net.Conn) bool, log func(format string, args ...any)) *session {
-	s := &session{port: port, accept: accept, log: log, streams: map[uint16]*stream{}}
+	s := &session{port: port, accept: accept, log: log, own: ownWindow, streams: map[uint16]*stream{}}
 	s.work = sync.NewCond(&s.mutex)
 	return s
 }
@@ -104,7 +107,7 @@ func (s *session) send(what kind, stream uint16, data []byte) {
 	s.work.Signal()
 }
 
-var errOutOfStep = errors.New("it got bytes that are no frame")
+var errOutOfStep = errors.New("bytes were lost on the way")
 
 // readAll reads the frames of the other side until the port ends.
 func (s *session) readAll() error {
@@ -122,6 +125,9 @@ func (s *session) readAll() error {
 			if at += n; err == nil && at < int(h.size) && time.Since(start) > frameTime {
 				err = errOutOfStep
 			}
+		}
+		if err == nil && !h.right(data[:h.size]) {
+			err = errOutOfStep
 		}
 		if err == nil {
 			err = s.take(h, data[:h.size])
@@ -146,7 +152,17 @@ func (s *session) next(reader *bufio.Reader) (header, error) {
 		s.mutex.Lock()
 		greeted := s.greeted
 		s.mutex.Unlock()
-		if ok && (greeted || h.kind == kindHello) {
+		// a hello is looked at whole: in what is passed over there can be the start of one
+		if ok && !greeted {
+			if ok = h.kind == kindHello; ok {
+				whole, err := reader.Peek(headerSize + int(h.size))
+				if err != nil {
+					return header{}, err
+				}
+				start, ok = whole, h.right(whole[headerSize:])
+			}
+		}
+		if ok {
 			_, err := reader.Discard(headerSize)
 			return h, err
 		}
@@ -177,7 +193,7 @@ func (s *session) take(h header, data []byte) error {
 		}
 		s.reset()
 		s.greeted, s.window, s.largest = true, int(min(g.window, 16<<20)), int(min(g.largest, largestData))
-		s.send(kindWelcome, 0, greeting{nonce: g.nonce, version: min(g.version, protocol), streams: maxStreams, window: ownWindow, largest: largestData}.data())
+		s.send(kindWelcome, 0, greeting{nonce: g.nonce, version: min(g.version, protocol), streams: maxStreams, window: uint32(s.own), largest: largestData}.data())
 	case kindOpen:
 		if st != nil || h.stream == 0 {
 			return fmt.Errorf("stream %d was opened twice", h.stream)
@@ -201,7 +217,7 @@ func (s *session) take(h header, data []byte) error {
 		if st.closed {
 			return nil // on its way when it was closed here
 		}
-		if st.incoming.Len()+st.read+len(data) > ownWindow {
+		if st.incoming.Len()+st.read+len(data) > s.own {
 			return fmt.Errorf("stream %d got more than it was let send", h.stream)
 		}
 		st.incoming.Write(data)

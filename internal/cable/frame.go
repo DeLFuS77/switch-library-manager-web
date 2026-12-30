@@ -13,7 +13,10 @@ import (
 //	5   0
 //	6   stream, 0 for the ones of the session
 //	8   bytes of data that follow
-//	12  CRC-32 (IEEE) of the 12 bytes before
+//	12  CRC-32 (IEEE) of the 12 bytes before and of the data
+//
+// The CRC is not for the cable, which checks its own packets, but for the serial port behind it:
+// that of Linux drops what is not read in time when it comes at the speed of USB 3.
 //
 // The console opens the session: it sends hello until the computer answers welcome with the same
 // 16 random bytes, so what was left in the cable by a session before is passed over. Then it opens
@@ -52,29 +55,37 @@ type header struct {
 	kind   kind
 	stream uint16
 	size   uint32
+	check  uint32
 }
 
-// appendHeader adds the header of a frame, whose data comes after it.
-func appendHeader(to []byte, h header) []byte {
-	start := len(to)
+// start is the header without its CRC.
+func (h header) start(to []byte) []byte {
 	to = append(to, frameMagic...)
 	to = append(to, byte(h.kind), 0)
 	to = binary.LittleEndian.AppendUint16(to, h.stream)
-	to = binary.LittleEndian.AppendUint32(to, h.size)
-	return binary.LittleEndian.AppendUint32(to, crc32.ChecksumIEEE(to[start:]))
+	return binary.LittleEndian.AppendUint32(to, h.size)
+}
+
+// right tells whether the data of a frame, and its header, are the ones that were sent.
+func (h header) right(data []byte) bool {
+	return crc32.Update(crc32.ChecksumIEEE(h.start(make([]byte, 0, headerSize))), crc32.IEEETable, data) == h.check
 }
 
 func appendFrame(to []byte, h header, data []byte) []byte {
 	h.size = uint32(len(data))
-	return append(appendHeader(to, h), data...)
+	at := len(to)
+	to = h.start(to)
+	to = binary.LittleEndian.AppendUint32(to, crc32.Update(crc32.ChecksumIEEE(to[at:]), crc32.IEEETable, data))
+	return append(to, data...)
 }
 
-// parseHeader reads the 16 bytes of a header; ok is false for bytes that are none.
+// parseHeader reads the 16 bytes of a header; ok is false for bytes that are none. Whether they
+// are the ones that were sent is told once its data is there (see right).
 func parseHeader(data []byte) (h header, ok bool) {
-	if len(data) < headerSize || string(data[:4]) != frameMagic || crc32.ChecksumIEEE(data[:12]) != binary.LittleEndian.Uint32(data[12:]) {
+	if len(data) < headerSize || string(data[:4]) != frameMagic || data[5] != 0 {
 		return header{}, false
 	}
-	h = header{kind: kind(data[4]), stream: binary.LittleEndian.Uint16(data[6:]), size: binary.LittleEndian.Uint32(data[8:])}
+	h = header{kind: kind(data[4]), stream: binary.LittleEndian.Uint16(data[6:]), size: binary.LittleEndian.Uint32(data[8:]), check: binary.LittleEndian.Uint32(data[12:])}
 	limit := uint32(largestOther)
 	if h.kind == kindData {
 		limit = largestData
