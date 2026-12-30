@@ -1,7 +1,9 @@
 package web
 
 import (
+	"errors"
 	"hash/fnv"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -25,6 +27,9 @@ type dirTree struct {
 	dirs  map[string]*dirInfo
 	// how many folders were read file by file at the last check, for tests
 	lastRead int
+	// the folders found by the last check whose files do not count: by their name, by the file in
+	// them, or as they may not be read
+	leftOut []string
 }
 
 type dirInfo struct {
@@ -34,6 +39,8 @@ type dirInfo struct {
 	hotUntil time.Time
 	// the folder holds the file that leaves it out of the scan (settings.SKIP_MARKER)
 	marked bool
+	// the folder may not be read
+	closed bool
 }
 
 func newDirTree() *dirTree {
@@ -52,6 +59,7 @@ func (t *dirTree) refresh(roots []string, exclude []string) (uint64, []string) {
 	visited := map[string]bool{}
 	var sum, xor, count uint64
 	read := 0
+	leftOut := []string{}
 
 	var visit func(dir string, chosen bool)
 	visit = func(dir string, chosen bool) {
@@ -73,7 +81,11 @@ func (t *dirTree) refresh(roots []string, exclude []string) (uint64, []string) {
 		}
 		// a folder left out by the file in it, below a folder chosen, is no reason to scan
 		if known.marked && !chosen {
+			leftOut = append(leftOut, dir)
 			return
+		}
+		if known.closed {
+			leftOut = append(leftOut, dir)
 		}
 		// only files count: an empty folder is no reason to scan
 		if known.files != 0 {
@@ -83,9 +95,11 @@ func (t *dirTree) refresh(roots []string, exclude []string) (uint64, []string) {
 			count++
 		}
 		for _, sub := range known.subdirs {
-			if !settings.ExcludedFolder(exclude, filepath.Base(sub)) {
-				visit(sub, false)
+			if settings.ExcludedFolder(exclude, filepath.Base(sub)) {
+				leftOut = append(leftOut, sub)
+				continue
 			}
+			visit(sub, false)
 		}
 	}
 	for _, root := range roots {
@@ -97,7 +111,7 @@ func (t *dirTree) refresh(roots []string, exclude []string) (uint64, []string) {
 			delete(t.dirs, dir)
 		}
 	}
-	t.lastRead = read
+	t.lastRead, t.leftOut = read, leftOut
 	dirs := make([]string, 0, len(visited))
 	for dir := range visited {
 		dirs = append(dirs, dir)
@@ -142,6 +156,7 @@ func readDir(dir string, modTime int64, now time.Time) *dirInfo {
 	}
 	entries, err := os.ReadDir(dir)
 	if err != nil {
+		result.closed = errors.Is(err, fs.ErrPermission)
 		return result
 	}
 	var sum, xor uint64

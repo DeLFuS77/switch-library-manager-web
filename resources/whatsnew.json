@@ -1,4 +1,50 @@
 {
+  "2.0.67": {
+    "en": [
+      "On Windows, the Explorer and other programs can now also rename the folder of a game while the folders are watched.",
+      "On Windows, changes in the folders to skip no longer delay a scan."
+    ],
+    "es": [
+      "En Windows, el Explorador y otros programas también pueden renombrar ya la carpeta de un juego mientras se vigilan las carpetas.",
+      "En Windows, los cambios en las carpetas que se saltan ya no retrasan un escaneo."
+    ],
+    "de": [
+      "Unter Windows können jetzt auch der Explorer und andere Programme den Ordner eines Spiels umbenennen, während die Ordner überwacht werden.",
+      "Unter Windows verzögern Änderungen in den zu überspringenden Ordnern keinen Scan mehr."
+    ],
+    "fr": [
+      "Sous Windows, l'Explorateur et d'autres programmes peuvent maintenant aussi renommer le dossier d'un jeu pendant que les dossiers sont surveillés.",
+      "Sous Windows, les changements dans les dossiers à ignorer ne retardent plus une analyse."
+    ],
+    "it": [
+      "Su Windows ora anche Esplora file e altri programmi possono rinominare la cartella di un gioco mentre le cartelle sono controllate.",
+      "Su Windows le modifiche nelle cartelle da saltare non ritardano più una scansione."
+    ],
+    "pt": [
+      "No Windows, o Explorador e outros programas também já podem renomear a pasta de um jogo enquanto as pastas são vigiadas.",
+      "No Windows, as mudanças nas pastas a ignorar já não atrasam uma análise."
+    ],
+    "nl": [
+      "In Windows kunnen de Verkenner en andere programma's nu ook de map van een spel hernoemen terwijl de mappen worden bewaakt.",
+      "In Windows vertragen wijzigingen in de over te slaan mappen een scan niet meer."
+    ],
+    "ru": [
+      "В Windows Проводник и другие программы теперь тоже могут переименовать папку игры, пока папки отслеживаются.",
+      "В Windows изменения в пропускаемых папках больше не задерживают сканирование."
+    ],
+    "ja": [
+      "Windowsで、フォルダーの監視中でも、エクスプローラーやほかのプログラムからゲームのフォルダーの名前を変更できるようになりました。",
+      "Windowsで、スキップするフォルダー内の変更によってスキャンが遅れることがなくなりました。"
+    ],
+    "ko": [
+      "Windows에서 폴더를 감시하는 중에도 이제 탐색기와 다른 프로그램에서 게임 폴더의 이름을 바꿀 수 있습니다.",
+      "Windows에서 스캔에서 제외할 폴더의 변경 때문에 스캔이 늦어지지 않습니다."
+    ],
+    "zh": [
+      "在 Windows 上，监视文件夹时，资源管理器和其他程序现在也可以重命名游戏文件夹。",
+      "在 Windows 上，要跳过的文件夹中的更改不再延迟扫描。"
+    ]
+  },
   "2.0.66": {
     "en": [
       "An original waiting in the inbox can now take the place of the modified copy that has its name in the library. You choose it when moving the files, and the modified one goes to the quarantine if it is on."

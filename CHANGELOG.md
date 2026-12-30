@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.0.67
+
+### Fixes
+
+- On Windows, the Explorer and other programs can rename the folder of a game with other folders in it while the folders are watched
+- On Windows, changes in the folders to skip no longer delay a scan
+
 ## 2.0.66
 
 ### Fixes

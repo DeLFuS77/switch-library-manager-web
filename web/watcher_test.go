@@ -3,7 +3,6 @@ package web
 import (
 	"os"
 	"path/filepath"
-	"slices"
 	"strconv"
 	"testing"
 	"time"
@@ -230,7 +229,7 @@ func TestWatcherLeavesTheScanOfAShortTask(t *testing.T) {
 	web := newTestWeb(t)
 	folder := t.TempDir()
 	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.WatchFolders, s.Folder = true, folder })
-	notify, err := fsnotify.NewWatcher()
+	notify, err := newFolderNotifier()
 	if err != nil {
 		t.Skip("no notifications of changes here")
 	}
@@ -290,14 +289,14 @@ func within(limit time.Duration, run func()) bool {
 }
 
 // Many files changing while the watcher does something else (it checks the folders, which takes
-// minutes with a large library) never stop it: on Windows fsnotify takes no folder in or out
-// until what it tells is read.
+// minutes with a large library) never stop it: fsnotify may take no folder in or out until what it
+// tells is read.
 func TestManyChangesDoNotStopTheWatcher(t *testing.T) {
 	web := newTestWeb(t)
 	folder := t.TempDir()
 	later := filepath.Join(folder, "later")
 	os.Mkdir(later, 0o755)
-	notify, err := fsnotify.NewWatcher()
+	notify, err := newFolderNotifier()
 	if err != nil {
 		t.Skip("no notifications of changes here")
 	}
@@ -328,13 +327,13 @@ func TestManyChangesDoNotStopTheWatcher(t *testing.T) {
 	}
 }
 
-// The folder of a game with folders in it changes its name while the watcher has them open, which
-// Windows refuses until it lets go of them (#266), and is watched again with its new name.
+// The folder of a game with folders in it changes its name while it is watched, which Windows
+// refuses with one of them open (#266), and is watched with its new name.
 func TestRenameTitleWithItsFolderWatched(t *testing.T) {
 	web, library := titleFilesWeb(t)
 	web.foldersChosen = make(chan struct{}, 1)
 	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.WatchFolders = true })
-	notify, err := fsnotify.NewWatcher()
+	notify, err := newFolderNotifier()
 	if err != nil {
 		t.Skip("no notifications of changes here")
 	}
@@ -354,7 +353,7 @@ func TestRenameTitleWithItsFolderWatched(t *testing.T) {
 		notify.Close()
 	})
 	watched := func(parts ...string) bool {
-		return slices.Contains(notify.WatchList(), filepath.Join(append([]string{library}, parts...)...))
+		return watches(notify, filepath.Join(append([]string{library}, parts...)...))
 	}
 	if !watched("sky garden", "upd") {
 		t.Fatalf("not watched: %v", notify.WatchList())
@@ -382,7 +381,7 @@ func TestReleaseDoesNotWaitForAStoppedWatcher(t *testing.T) {
 	defer func(wait time.Duration) { watchReleaseWait = wait }(watchReleaseWait)
 	watchReleaseWait = 100 * time.Millisecond
 	folder := t.TempDir()
-	notify, err := fsnotify.NewWatcher()
+	notify, err := newFolderNotifier()
 	if err != nil {
 		t.Skip("no notifications of changes here")
 	}
@@ -399,5 +398,38 @@ func TestReleaseDoesNotWaitForAStoppedWatcher(t *testing.T) {
 	time.Sleep(200 * time.Millisecond)
 	if !within(5*time.Second, func() { w.release(folder) }) {
 		t.Fatal("the rename waits for good")
+	}
+}
+
+// Changes that could not be told end in a check of the folders, which they never put off: a folder
+// left out may cause them without a pause.
+func TestChangesLostEndInACheck(t *testing.T) {
+	defer func(quiet, stable time.Duration) { watchQuietPeriod, watchStableDelay = quiet, stable }(watchQuietPeriod, watchStableDelay)
+	watchQuietPeriod, watchStableDelay = 300*time.Millisecond, time.Millisecond
+	web := newTestWeb(t)
+	folder := t.TempDir()
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.WatchFolders, s.Folder = true, folder })
+	os.WriteFile(filepath.Join(folder, "game.nsp"), []byte("game"), 0o644)
+	notify, err := newFolderNotifier()
+	if err != nil {
+		t.Skip("no notifications of changes here")
+	}
+	defer notify.Close()
+	events := make(chan fsnotify.Event)
+	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, events: events, watched: map[string]struct{}{}, stop: make(chan struct{})}
+	// scanned already: the check finds nothing new, and no scan starts
+	w.scanned = w.fingerprint()
+	ended := make(chan struct{})
+	go func() {
+		defer close(ended)
+		w.run()
+	}()
+	for start := time.Now(); time.Since(start) < 900*time.Millisecond; time.Sleep(20 * time.Millisecond) {
+		events <- changesLost
+	}
+	close(w.stop)
+	<-ended
+	if w.lastCheck != w.scanned || w.lastEvent.IsZero() {
+		t.Fatal("the folders were not checked")
 	}
 }
