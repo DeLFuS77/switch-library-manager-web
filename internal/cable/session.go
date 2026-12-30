@@ -14,7 +14,7 @@ import (
 
 const (
 	// what each stream can have received and not read yet, on this side. Small: the serial port of
-	// Linux keeps 64 KB, and at the speed of USB 3 it drops what does not fit. The console sends
+	// Linux keeps 64 KB, and it can drop what does not fit. The console sends
 	// little, and the games go the other way
 	ownWindow = 32 << 10
 	// what a stream keeps written and not sent yet

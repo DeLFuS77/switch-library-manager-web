@@ -16,7 +16,7 @@ import (
 //	12  CRC-32 (IEEE) of the 12 bytes before and of the data
 //
 // The CRC is not for the cable, which checks its own packets, but for the serial port behind it:
-// that of Linux drops what is not read in time when it comes at the speed of USB 3.
+// that of Linux drops what comes fast and is not read in time.
 //
 // The console opens the session: it sends hello until the computer answers welcome with the same
 // 16 random bytes, so what was left in the cable by a session before is passed over. Then it opens
