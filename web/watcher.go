@@ -19,12 +19,15 @@ import (
 const (
 	// network shares do not report changes, so the folders are also checked regularly
 	watchPollInterval = 2 * time.Minute
+	// the fingerprint of the folders at the last scan of the watcher, kept between runs
+	WATCH_FINGERPRINT_FILENAME = "folders.fingerprint"
+)
+
+var (
 	// wait for this long without file events before checking, so a copy can finish
 	watchQuietPeriod = 10 * time.Second
 	// a folder must look the same twice in a row, this far apart, before it is scanned
 	watchStableDelay = 3 * time.Second
-	// the fingerprint of the folders at the last scan of the watcher, kept between runs
-	WATCH_FINGERPRINT_FILENAME = "folders.fingerprint"
 )
 
 // scanFolders returns the configured library folders, with the inbox as the last one: of a game
@@ -78,13 +81,16 @@ func watchInterval(s *settings.AppSettings) time.Duration {
 // allowed values of watch_interval_minutes
 var allowedWatchIntervals = map[int]struct{}{0: {}, 2: {}, 10: {}, 30: {}, 60: {}}
 
+// changesLost is told when more changed at once than could be told: what it was is not known.
+var changesLost = fsnotify.Event{}
+
 // folderWatcher rescans the library when the files in the library folders change.
 type folderWatcher struct {
 	// ends run once closed; nil in the app, where it goes on until the end
 	stop   chan struct{}
 	web    *Web
 	tree   *dirTree
-	notify *fsnotify.Watcher
+	notify *folderNotifier
 	// what notify tells, read all the time (see listen)
 	events <-chan fsnotify.Event
 	// the folders notify has open, which a task lets go of too (see release)
@@ -138,7 +144,7 @@ func (web *Web) watchFoldersAgain() {
 // added, removed or replaced. Local folders report changes right away; every folder is
 // also checked every few minutes, which covers network shares.
 func (web *Web) StartFolderWatcher() {
-	notify, err := fsnotify.NewWatcher()
+	notify, err := newFolderNotifier()
 	if err != nil {
 		// polling still works
 		web.sugarLogger.Warnf("File change notifications are not available, the folders are checked every %v - %v", watchPollInterval, err)
@@ -163,7 +169,8 @@ func (web *Web) StartFolderWatcher() {
 // fingerprint checks the library folders (see dirTree) and returns their fingerprint.
 func (w *folderWatcher) fingerprint() uint64 {
 	appSettings := settings.ReadSettings(w.web.dataFolder)
-	fingerprint, dirs := w.tree.refresh(scanFolders(appSettings), appSettings.ExcludeFolders)
+	folders := scanFolders(appSettings)
+	fingerprint, dirs := w.tree.refresh(folders, appSettings.ExcludeFolders)
 	w.flatInbox = ""
 	if inbox := inboxOf(appSettings); inbox.Flat {
 		w.flatInbox = inbox.Folder
@@ -171,6 +178,9 @@ func (w *folderWatcher) fingerprint() uint64 {
 		dirs = append(dirs, inbox.Folder)
 	}
 	w.dirs = dirs
+	if w.notify != nil {
+		w.notify.learn(folders, appSettings.ExcludeFolders, w.flatInbox, w.tree.leftOut)
+	}
 	return fingerprint
 }
 
@@ -181,9 +191,14 @@ func (w *folderWatcher) foreign(path string) bool {
 	return w.flatInbox != "" && process.Inbox{Folder: w.flatInbox, Flat: true}.HasFile(path) && !db.IsLooseGame(filepath.Base(path))
 }
 
+// news tells an event the library may have changed with.
+func (w *folderWatcher) news(event fsnotify.Event) bool {
+	return !w.foreign(event.Name) && !w.notify.idle(event)
+}
+
 // listen reads what notify tells from now on, whatever the watcher is doing, and keeps it for it.
-// On Windows notify takes no folder in or out while something it tells waits to be read: with many
-// files changed during a check of the folders, the watcher waited for itself, and stopped for good.
+// fsnotify may take no folder in or out while something it tells waits to be read: with many files
+// changed during a check of the folders, the watcher waited for itself, and stopped for good.
 func (w *folderWatcher) listen() {
 	if w.notify == nil || w.events != nil {
 		return
@@ -229,6 +244,8 @@ func (w *folderWatcher) run() {
 
 	quiet := time.NewTimer(time.Hour)
 	quiet.Stop()
+	// a check waits for the folders to be quiet
+	waiting := false
 
 	w.listen()
 	events := w.events
@@ -239,16 +256,27 @@ func (w *folderWatcher) run() {
 				events = nil
 				continue
 			}
-			if w.foreign(event.Name) {
+			if event == changesLost {
+				// what counts may have changed: a check tells, which this never puts off, as what a
+				// folder left out may cause again and again
+				w.lastEvent = time.Now()
+				if !waiting {
+					waiting = true
+					quiet.Reset(watchQuietPeriod)
+				}
 				continue
 			}
-			if event.Has(fsnotify.Create) {
+			if !w.news(event) {
+				continue
+			}
+			if !wholeTrees && event.Has(fsnotify.Create) {
 				// new sub-folders are watched too
 				if info, err := os.Stat(event.Name); err == nil && info.IsDir() {
 					w.add(event.Name)
 				}
 			}
 			w.lastEvent = time.Now()
+			waiting = true
 			quiet.Reset(watchQuietPeriod)
 		case <-w.stop:
 			return
@@ -256,6 +284,7 @@ func (w *folderWatcher) run() {
 			w.lastCheck = w.fingerprint()
 			w.updateWatches()
 		case <-quiet.C:
+			waiting = false
 			w.checkStable()
 		case <-ticker.C:
 			// the interval can be changed in the settings
@@ -392,14 +421,14 @@ func (w *folderWatcher) updateWatches() {
 	// the folders found by the last check; walking them again would read every folder
 	wanted := map[string]struct{}{}
 	if w.enabled() {
-		for _, dir := range w.dirs {
+		for _, dir := range w.notify.toWatch(w.dirs) {
 			wanted[dir] = struct{}{}
 		}
 	}
 
 	w.watching.Lock()
 	for path := range w.watched {
-		if _, ok := wanted[path]; !ok {
+		if _, ok := wanted[path]; !ok || w.notify.lost(path) {
 			w.notify.Remove(path)
 			delete(w.watched, path)
 		}
@@ -427,9 +456,9 @@ func (w *folderWatcher) add(path string) {
 var watchReleaseWait = 5 * time.Second
 
 // release lets go of a folder and of all in it, for a task about to change its name: Windows
-// refuses to rename a folder while one below it is open, as each folder watched is (#266). The
-// folders are watched again once the task ends (see watchReleased). A task never waits for long:
-// with the watcher busy the rename goes on, and fails as it did.
+// refuses to rename a folder while one below it is open, as each folder watched on its own is
+// (#266). The folders are watched again once the task ends (see watchReleased). A task never waits
+// for long: with the watcher busy the rename goes on, and fails as it did.
 func (w *folderWatcher) release(folder string) {
 	if w.notify == nil {
 		return

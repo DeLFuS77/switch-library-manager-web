@@ -14,7 +14,6 @@ import (
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/process"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
-	"github.com/fsnotify/fsnotify"
 )
 
 // driveWeb is a drive with the library in one of its folders and the inbox at its top, where a new
@@ -220,7 +219,7 @@ func TestNewFoldersAreWatchedAtOnce(t *testing.T) {
 	web, drive, library := driveWeb(t)
 	web.foldersChosen = make(chan struct{}, 1)
 	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.InboxFolder, s.WatchFolders = "", true })
-	notify, err := fsnotify.NewWatcher()
+	notify, err := newFolderNotifier()
 	if err != nil {
 		t.Skip(err)
 	}
@@ -228,8 +227,8 @@ func TestNewFoldersAreWatchedAtOnce(t *testing.T) {
 	w := &folderWatcher{web: web, tree: newDirTree(), notify: notify, watched: map[string]struct{}{}, stop: make(chan struct{})}
 	w.fingerprint()
 	w.updateWatches()
-	if watched := notify.WatchList(); !slices.Contains(watched, library) || slices.Contains(watched, drive) {
-		t.Fatalf("the library alone: %v", watched)
+	if !watches(notify, library) || !watches(notify, filepath.Join(library, "first")) || watches(notify, drive) {
+		t.Fatalf("the library alone: %v", notify.WatchList())
 	}
 	ended := make(chan struct{})
 	go func() {
@@ -242,13 +241,16 @@ func TestNewFoldersAreWatchedAtOnce(t *testing.T) {
 	})
 	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.InboxFolder = drive })
 	web.watchFoldersAgain()
-	for deadline := time.Now().Add(10 * time.Second); !slices.Contains(notify.WatchList(), drive); time.Sleep(20 * time.Millisecond) {
+	for deadline := time.Now().Add(10 * time.Second); !watches(notify, drive); time.Sleep(20 * time.Millisecond) {
 		if time.Now().After(deadline) {
 			t.Fatalf("the inbox is not watched: %v", notify.WatchList())
 		}
 	}
-	if slices.Contains(notify.WatchList(), filepath.Join(drive, "Other")) {
+	if watches(notify, filepath.Join(drive, "Other")) {
 		t.Fatal("the other folders of the drive are not watched")
+	}
+	if !watches(notify, filepath.Join(library, "first")) {
+		t.Fatal("the library is still watched")
 	}
 }
 
