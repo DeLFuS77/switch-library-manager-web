@@ -40,6 +40,7 @@ func TestLanPortOfARequest(t *testing.T) {
 		{"a password sent with the request", browser, "192.168.1.20", "nas:3000", []string{"Authorization", basic("bob", "bravo-secret-22")}, false, 0},
 		{"nobody signed in", nobody, "192.168.1.20", "nas:3000", nil, false, 0},
 		{"the health check of the container", withoutUsers, "127.0.0.1", "localhost:3000", nil, false, 0},
+		{"a console on a USB cable", console, "169.254.85.84", "127.0.0.1", nil, false, 0},
 		{"from outside the local network", browser, "203.0.113.9", "192.168.1.10:8080", nil, false, 0},
 		{"through a reverse proxy", browser, "192.168.1.2", "nas:443", []string{"X-Forwarded-For", "192.168.1.20"}, false, 0},
 		{"a proxy that tells the protocol", browser, "192.168.1.2", "nas:3000", []string{"X-Forwarded-Proto", "https"}, false, 0},

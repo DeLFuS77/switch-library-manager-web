@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
+	"github.com/dtrunk90/switch-library-manager-web/internal/cable"
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/internal/jukebox"
 	"github.com/dtrunk90/switch-library-manager-web/internal/launch"
@@ -1021,6 +1022,10 @@ func (web *Web) Start() {
 	web.server = server
 	served := make(chan error, 1)
 	go func() { served <- server.Serve(listener) }()
+	// a console on a USB cable, which needs no network: closed with the server
+	if !isDemoMode() {
+		go server.Serve(cable.Listen(cable.NXDock, web.sugarLogger.Infof))
+	}
 	if launch.ShouldOpenBrowser() && !isDemoMode() {
 		go launch.OpenBrowserWhenReady(web.appSettings.Port, web.sugarLogger)
 	}

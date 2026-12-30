@@ -279,7 +279,7 @@ func TestRequestsOverTheCable(t *testing.T) {
 		}
 	}
 	wait.Wait()
-	if from, err := get(client, "/from"); err != nil || !strings.HasPrefix(string(from), "127.0.0.1:") {
+	if from, err := get(client, "/from"); err != nil || !strings.HasPrefix(string(from), "169.254.85.84:") {
 		t.Errorf("the console asks from %s, %v", from, err)
 	}
 	if whole := near.whole.Load(); whole != 0 {

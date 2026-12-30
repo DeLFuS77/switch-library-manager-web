@@ -9,6 +9,9 @@ import (
 // lookEvery is how often a console just plugged in is looked for.
 var lookEvery = 2 * time.Second
 
+// NXDock is what NXDock tells of itself on a cable.
+var NXDock = Device{Vendor: 0x057E, Product: 0x3E50, Serial: "NXDOCKCABLE"}
+
 // Listener gives the connections of the consoles plugged into this computer, now and later, for
 // a web server to serve.
 type Listener struct {
@@ -161,4 +164,4 @@ func (l *Listener) Close() error {
 	return nil
 }
 
-func (l *Listener) Addr() net.Addr { return loopback(0) }
+func (l *Listener) Addr() net.Addr { return &net.TCPAddr{IP: ownIP} }

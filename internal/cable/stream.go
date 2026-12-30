@@ -171,8 +171,16 @@ func (st *stream) SetDeadline(at time.Time) error {
 	return st.SetWriteDeadline(at)
 }
 
-// A console plugged into this computer is as local as a program of its own.
-func (st *stream) LocalAddr() net.Addr  { return loopback(0) }
-func (st *stream) RemoteAddr() net.Addr { return loopback(int(st.id)) }
+// The addresses the two ends of a cable are told with. They are of no network: link-local ones,
+// so who asks from there is somebody at home, and never this computer itself, which may do more
+// than a console.
+var (
+	ownIP     = net.IPv4(169, 254, 85, 83)
+	consoleIP = net.IPv4(169, 254, 85, 84)
+)
 
-func loopback(port int) net.Addr { return &net.TCPAddr{IP: net.IPv4(127, 0, 0, 1), Port: port} }
+// IsConsole tells the address of a console on a cable.
+func IsConsole(ip net.IP) bool { return ip.Equal(consoleIP) }
+
+func (st *stream) LocalAddr() net.Addr  { return &net.TCPAddr{IP: ownIP} }
+func (st *stream) RemoteAddr() net.Addr { return &net.TCPAddr{IP: consoleIP, Port: int(st.id)} }
