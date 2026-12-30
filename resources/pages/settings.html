@@ -833,7 +833,7 @@
 							<button type="submit" class="btn btn-primary rounded-pill px-4 ms-auto"><span class="bi bi-check-lg me-2" aria-hidden="true"></span>{{t "Save"}}</button>
 						</div>
 					</form>
-					<section class="surface mt-4 settings-section" id="mobile" aria-labelledby="mobileTitle" data-mobile-app>
+					<section class="surface mt-4 settings-section" id="mobile" aria-labelledby="mobileTitle" data-mobile-app{{with .LanAddress}} data-mobile-lan="{{.}}"{{end}}>
 						<h2 class="section-title help-name" id="mobileTitle"><span class="bi bi-phone" aria-hidden="true"></span>{{t "App on your phone"}}</h2>
 						<p class="form-text">{{t "Use it like any other app on your phone, tablet or computer: an icon on the home screen that opens it in its own window, without the bar of the browser."}}</p>
 						<div class="mobile-status mb-3">
@@ -850,6 +850,7 @@
 								<p class="small text-body-secondary mb-2">{{t "Scan the code with the camera of the phone, on the same network as the server, or from outside with your VPN."}}</p>
 								<div class="mobile-qr" data-mobile-qr></div>
 								<p class="small font-monospace mt-2 mb-1 text-break" data-mobile-address></p>
+								<a class="small" href="/diagnostics.html#other-devices" data-mobile-others hidden>{{t "Open from other devices"}}</a>
 								<p class="small text-warning-emphasis mb-0" data-mobile-local hidden><span class="bi bi-exclamation-triangle me-1" aria-hidden="true"></span>{{t "This address only works on this computer. On the phone, use the address of the server on your network, like http://192.168.1.10:3000."}}</p>
 							</div>
 							<div class="col-md-7">

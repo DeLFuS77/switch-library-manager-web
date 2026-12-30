@@ -45,7 +45,7 @@
 				</section>
 				{{- end}}
 				{{- with .OtherDevices}}
-				<section class="surface other-devices" data-other-devices>
+				<section class="surface other-devices" id="other-devices" data-other-devices>
 					<h2 class="section-title"><span class="bi bi-phone" aria-hidden="true"></span>{{t "Open from other devices"}}</h2>
 					{{- if .InContainer}}
 					<p class="small text-body-secondary mb-0">{{t "The app runs in a container, so the addresses it sees are not the ones of your network. Open the address of the NAS or computer that runs it, with the port published for the app (in the container it listens on %v)." .Port}}</p>
