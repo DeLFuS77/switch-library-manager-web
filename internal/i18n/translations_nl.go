@@ -1850,6 +1850,8 @@ func init() {
 		"{MODIFIED}: Modified when the last check found files in it not signed by Nintendo, else nothing, so [{MODIFIED}] shows only then": "{MODIFIED}: Modified als de laatste controle er bestanden in vond die niet door Nintendo zijn ondertekend, anders niets; zo verschijnt [{MODIFIED}] alleen dan",
 		"Keep the colons in the names": "Dubbele punten in de namen houden",
 		"Windows does not take a colon in a name: it is written as ꞉, a sign that looks the same, instead of being removed (Game꞉ Subtitle). Not with the Switch safe names, which keep ASCII only.": "Windows staat geen dubbele punt in een naam toe: die wordt geschreven als ꞉, een teken dat er hetzelfde uitziet, in plaats van weggehaald (Game꞉ Ondertitel). Niet met Switch-veilige namen, die alleen ASCII gebruiken.",
+		"Shorten the names of the DLC": "De namen van de DLC inkorten",
+		"Without the name of the game, nor the word DLC when the template has it: Game (Pack), not Game (Game - Pack). Off: the whole name, as in the titles database.": "Zonder de naam van het spel, en zonder het woord DLC als dat al in het sjabloon staat: Spel (Pack), niet Spel (Spel - Pack). Uit: de hele naam, zoals in de titeldatabase.",
 		"A template for each kind of file":       "Een sjabloon voor elk soort bestand",
 		"Empty: the file name template is used.": "Leeg: het sjabloon voor bestandsnamen wordt gebruikt.",
 		"Base games":                             "Basisgames",

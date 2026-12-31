@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
@@ -1601,17 +1602,24 @@ func (o *libraryOrganizer) moveDlcs(title *db.SwitchTitle, v *db.SwitchGameFiles
 			continue
 		}
 		placed[from] = true
+		name := templateData[settings.TEMPLATE_DLC_NAME]
+		inFile := name
+		if !options.WholeDlcNames {
+			inFile = dlcFileName(name, templateData[settings.TEMPLATE_TITLE_NAME], otherNames)
+		}
+		templateData[settings.TEMPLATE_DLC_NAME] = inFile
+		if own := dlcNameOfFile(options, dlc.ExtendedInfo.FileName, templateData); own != "" {
+			name, inFile = own, own
+		}
 		dlcFolder := options.DlcFolder
 		if options.FoldersWithIds && !options.DlcInOneFolder {
 			// the folder of the DLC tells its name without the one of its game, which the
 			// folder of the game says already, or "DLC" when it has none
-			name := templateData[settings.TEMPLATE_DLC_NAME]
 			templateData[settings.TEMPLATE_DLC_NAME] = dlcFolderName(name, templateData[settings.TEMPLATE_TITLE_NAME])
 			dlcFolder = o.idFolder(templateData, options.DlcFolder, "DLC", "{"+settings.TEMPLATE_DLC_NAME+"} [{"+settings.TEMPLATE_TITLE_ID+"}]")
-			templateData[settings.TEMPLATE_DLC_NAME] = name
 		}
 		folder := o.targetFolder(destinationPath, dlc.ExtendedInfo, dlcFolder)
-		templateData[settings.TEMPLATE_DLC_NAME] = dlcFileName(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME], otherNames)
+		templateData[settings.TEMPLATE_DLC_NAME] = inFile
 
 		// DLC with different IDs can share a name, number them instead of colliding
 		var to string
@@ -1955,8 +1963,9 @@ func dlcFolderName(dlcName string, gameName string) string {
 
 // dlcFileName is the name of a DLC in the name of its file, next to the one of its game: without the
 // name of the game in front, also written in another case or with other signs, or when it is another
-// name of the game (others), as for a game named by hand; "" when nothing else is left (#266).
-// The name written exactly as the one of the game is left to applyTemplate, which takes it away.
+// name of the game (others), as for a game named by hand (#266). A DLC named as its game keeps its
+// name: nothing else would tell it (#279). The name written exactly as the one of the game is left to
+// applyTemplate, which takes it away.
 func dlcFileName(dlcName string, gameName string, others []string) string {
 	dlcName = strings.TrimSpace(dlcName)
 	if dlcName == "" || gameName != "" && strings.Contains(dlcName, gameName) {
@@ -1969,13 +1978,90 @@ func dlcFileName(dlcName string, gameName string, others []string) string {
 			continue
 		}
 		if slices.EqualFunc(dlcWords, gameWords, strings.EqualFold) {
-			return ""
+			return dlcName
 		}
 		if short := dlcFolderName(dlcName, name); short != dlcName {
 			return short
 		}
 	}
 	return dlcName
+}
+
+var (
+	// the name of a DLC in brackets after the one of its game, as in {TITLE_NAME} ({DLC_NAME})
+	dlcInBrackets = regexp.MustCompile(`\{` + settings.TEMPLATE_TITLE_NAME + `\}\s*[\[(<]\{` + settings.TEMPLATE_DLC_NAME + `\}`)
+	// what may have changed since the file was named: its region goes with the name in the titles
+	// database, and its size with a compression
+	looseFields = []string{settings.TEMPLATE_REGION, settings.TEMPLATE_LANGUAGE, settings.TEMPLATE_MODIFIED,
+		settings.TEMPLATE_SIZE_GB, settings.TEMPLATE_SIZE_MB}
+	looseInBrackets = regexp.MustCompile(` ?\\[\[(]` + looseMark + `\\[\])]`)
+)
+
+// looseMark and nameMark stand in a name for what a field of its template wrote.
+const (
+	looseMark = "AnyTextOfThisField"
+	nameMark  = "NameOfThisContent"
+)
+
+// dlcNameOfFile is the name of a DLC its file has already, written by the same template, when the
+// template would write none now: the titles database has no name for it, or one the names for the
+// Switch cannot write. Without it, Organize would take that name away (#279). "" when there is none.
+func dlcNameOfFile(options settings.OrganizeOptions, fileName string, templateData map[string]string) string {
+	template := fileNameTemplate(options, "DLC")
+	if !options.RenameFiles || !strings.Contains(template, "{"+settings.TEMPLATE_DLC_NAME+"}") {
+		return ""
+	}
+	data := maps.Clone(templateData)
+	written := func(name string) string {
+		data[settings.TEMPLATE_DLC_NAME] = name
+		return applyTemplate(data, fileStyleOf(options), template, 0)
+	}
+	without := written("")
+	if written(templateData[settings.TEMPLATE_DLC_NAME]) != without {
+		return ""
+	}
+	before, after, found := strings.Cut(written(nameMark), nameMark)
+	if !found {
+		return ""
+	}
+	// after the title ID, which tells where the name ends, the other fields may have any text or none
+	end := regexp.QuoteMeta(after)
+	if id := strings.ToUpper(templateData[settings.TEMPLATE_TITLE_ID]); id != "" && strings.Contains(after, id) {
+		for _, field := range looseFields {
+			data[field] = looseMark
+		}
+		_, loose, _ := strings.Cut(written(nameMark), nameMark)
+		maps.Copy(data, templateData)
+		upTo := strings.Index(after, id) + len(id)
+		if _, rest, ok := strings.Cut(loose, id); ok {
+			rest = looseInBrackets.ReplaceAllString(regexp.QuoteMeta(rest), `(?: ?[\[(][^\[\]()]*[\])])?`)
+			end = regexp.QuoteMeta(after[:upTo]) + strings.ReplaceAll(rest, looseMark, `[^\[\]()]*`)
+		}
+	}
+	// and the number of a name that was taken: "Game (Pack)[ID](1)"
+	fit := regexp.MustCompile(`^(.*)` + end + `(?:\(\d+\))?$`).FindStringSubmatch(strings.TrimSuffix(fileName, path.Ext(fileName)))
+	if fit == nil {
+		return ""
+	}
+	name := fit[1]
+	own, starts := strings.CutPrefix(name, before)
+	if !starts {
+		// the game has another name now, or another mark in front: what the brackets hold
+		if before == "" || !dlcInBrackets.MatchString(template) {
+			return ""
+		}
+		open := strings.LastIndex(name, before[len(before)-1:])
+		if open <= 0 {
+			return ""
+		}
+		if own = name[open+1:]; strings.ContainsAny(own, "[](){}<>") {
+			return ""
+		}
+	}
+	if own = strings.TrimSpace(own); !hasLetter(own) || written(own) == without {
+		return ""
+	}
+	return own
 }
 
 // saidWithDlc are words the word DLC is said with: without it, "Personnage de DLC" would be
@@ -2226,7 +2312,7 @@ func getFileName(options settings.OrganizeOptions, originalName string, template
 		return originalName
 	}
 	ext := path.Ext(originalName)
-	result := fittingTemplate(templateData, styleOf(options), fileNameTemplate(options, templateData[settings.TEMPLATE_TYPE]), nameTry, maxNameBytes-len(ext))
+	result := fittingTemplate(templateData, fileStyleOf(options), fileNameTemplate(options, templateData[settings.TEMPLATE_TYPE]), nameTry, maxNameBytes-len(ext))
 	return result + ext
 }
 
@@ -2339,14 +2425,24 @@ func fileTemplateData(templateData map[string]string, v *db.SwitchGameFiles, fil
 }
 
 // nameStyle is how the names made from the templates are written: as the names for the Switch
-// (ASCII only), and with their colons kept as a sign Windows takes (#254).
+// (ASCII only), with their colons kept as a sign Windows takes (#254), and with the whole name of a
+// DLC instead of the short one (#279).
 type nameStyle struct {
 	safe   bool
 	colons bool
+	whole  bool
 }
 
 func styleOf(options settings.OrganizeOptions) nameStyle {
 	return nameStyle{safe: options.SwitchSafeFileNames, colons: options.KeepColons}
+}
+
+// fileStyleOf is the style of the names of the files. The folders always have the short name of a DLC,
+// which keeps their paths short.
+func fileStyleOf(options settings.OrganizeOptions) nameStyle {
+	style := styleOf(options)
+	style.whole = options.WholeDlcNames
+	return style
 }
 
 // keepsColons tells whether the colons stay: the names for the Switch keep ASCII only.
@@ -2377,28 +2473,9 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_DLC_NUMBER+"}", templateData[settings.TEMPLATE_DLC_NUMBER])
 	result = strings.ReplaceAll(result, "{"+settings.TEMPLATE_MODIFIED+"}", templateData[settings.TEMPLATE_MODIFIED])
 
-	//remove title name from dlc name
-	dlcName := strings.Replace(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME], "", 1)
-	if style.safe {
-		dlcName = withoutGameName(templateData[settings.TEMPLATE_DLC_NAME], templateData[settings.TEMPLATE_TITLE_NAME])
-	}
-	dlcName = strings.TrimSpace(dlcName)
-	dlcName = strings.TrimPrefix(dlcName, "-")
-	dlcName = strings.TrimSpace(dlcName)
-	// "Game: Pack" is "Pack", not "꞉ Pack", when the colons stay
-	if style.keepsColons() {
-		dlcName = strings.TrimSpace(strings.TrimPrefix(dlcName, ":"))
-	}
-	if templateData[settings.TEMPLATE_TYPE] == "DLC" && writesDlc(template) {
-		short := withoutDlcWord(dlcName)
-		written := short
-		if style.safe {
-			written = safeName(short)
-		}
-		// a number alone tells little, and looks like the one of a copy: "DLC 1" stays
-		if hasLetter(written) || !words.MatchString(written) {
-			dlcName = short
-		}
+	dlcName := strings.TrimSpace(templateData[settings.TEMPLATE_DLC_NAME])
+	if !style.whole {
+		dlcName = shortDlcName(dlcName, templateData, style, template)
 	}
 	if style.safe {
 		dlcName = plainDashes(dlcName)
@@ -2431,6 +2508,38 @@ func applyTemplate(templateData map[string]string, style nameStyle, template str
 		result = "_"
 	}
 	return avoidReserved(result)
+}
+
+// shortDlcName is the name of a DLC without the one of its game, written exactly, nor the word DLC when
+// the template writes it. One with nothing but the name of its game stays whole (#279).
+func shortDlcName(whole string, templateData map[string]string, style nameStyle, template string) string {
+	titleName := templateData[settings.TEMPLATE_TITLE_NAME]
+	dlcName := strings.Replace(whole, titleName, "", 1)
+	if style.safe {
+		dlcName = withoutGameName(whole, titleName)
+	}
+	dlcName = strings.TrimSpace(dlcName)
+	dlcName = strings.TrimPrefix(dlcName, "-")
+	dlcName = strings.TrimSpace(dlcName)
+	// "Game: Pack" is "Pack", not "꞉ Pack", when the colons stay
+	if style.keepsColons() {
+		dlcName = strings.TrimSpace(strings.TrimPrefix(dlcName, ":"))
+	}
+	if !words.MatchString(dlcName) && words.MatchString(whole) {
+		dlcName = strings.Trim(whole, " -–—:|")
+	}
+	if templateData[settings.TEMPLATE_TYPE] == "DLC" && writesDlc(template) {
+		short := withoutDlcWord(dlcName)
+		written := short
+		if style.safe {
+			written = safeName(short)
+		}
+		// a number alone tells little, and looks like the one of a copy: "DLC 1" stays
+		if hasLetter(written) || !words.MatchString(written) {
+			dlcName = short
+		}
+	}
+	return dlcName
 }
 
 // withoutGameName is the name of a DLC without the one of its game nor the long dash between both,

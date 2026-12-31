@@ -1850,6 +1850,8 @@ func init() {
 		"{MODIFIED}: Modified when the last check found files in it not signed by Nintendo, else nothing, so [{MODIFIED}] shows only then": "{MODIFIED}：上次检查在其中发现未经 Nintendo 签名的文件时为 Modified，否则为空，因此 [{MODIFIED}] 只在那时出现",
 		"Keep the colons in the names": "保留名称中的冒号",
 		"Windows does not take a colon in a name: it is written as ꞉, a sign that looks the same, instead of being removed (Game꞉ Subtitle). Not with the Switch safe names, which keep ASCII only.": "Windows 不允许名称中有冒号：改写为外观相同的符号 ꞉，而不是删掉（Game꞉ Subtitle）。仅限 ASCII 的 Switch 安全文件名不适用。",
+		"Shorten the names of the DLC": "缩短 DLC 名称",
+		"Without the name of the game, nor the word DLC when the template has it: Game (Pack), not Game (Game - Pack). Off: the whole name, as in the titles database.": "去掉游戏名称；如果模板中已有 DLC 一词，也去掉该词：Game (Pack)，而不是 Game (Game - Pack)。关闭：使用标题数据库中的完整名称。",
 		"A template for each kind of file":       "每种文件各用一个模板",
 		"Empty: the file name template is used.": "留空则使用文件名模板。",
 		"Base games":                             "游戏本体",
