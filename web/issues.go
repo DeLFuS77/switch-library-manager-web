@@ -260,6 +260,7 @@ func (web *Web) HandleIssues() {
 	web.handleKeepUpdates()
 	web.handleNonGameFiles()
 	web.handleIgnoreIssue()
+	web.handleEmptied()
 
 	// keep this copy of a duplicate: the other one becomes the duplicate, and the library is
 	// scanned again

@@ -361,6 +361,7 @@ document.addEventListener('DOMContentLoaded', () => {
 	initHistoryCharts();
 	initIssueDelete();
 	initIssueKeep();
+	initEmptyFolders();
 	initIssueIgnore();
 	initCloseApp();
 	initTitleRename();
