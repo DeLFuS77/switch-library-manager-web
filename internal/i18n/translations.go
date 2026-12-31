@@ -2120,6 +2120,8 @@ var Translations = map[string]map[string]string{
 		"{MODIFIED}: Modified when the last check found files in it not signed by Nintendo, else nothing, so [{MODIFIED}] shows only then": "{MODIFIED}: Modified cuando la última comprobación encontró en él archivos no firmados por Nintendo, y nada si no, así [{MODIFIED}] solo sale entonces",
 		"Keep the colons in the names": "Conservar los dos puntos en los nombres",
 		"Windows does not take a colon in a name: it is written as ꞉, a sign that looks the same, instead of being removed (Game꞉ Subtitle). Not with the Switch safe names, which keep ASCII only.": "Windows no acepta dos puntos en un nombre: se escriben como ꞉, un signo que se ve igual, en vez de quitarlos (Juego꞉ Subtítulo). No con los nombres compatibles con Switch, que solo usan ASCII.",
+		"Shorten the names of the DLC": "Acortar los nombres de los DLC",
+		"Without the name of the game, nor the word DLC when the template has it: Game (Pack), not Game (Game - Pack). Off: the whole name, as in the titles database.": "Sin el nombre del juego, ni la palabra DLC si ya está en la plantilla: Juego (Pack), no Juego (Juego - Pack). Desactivado: el nombre entero, como en la base de datos de títulos.",
 		"A template for each kind of file":       "Una plantilla para cada tipo de archivo",
 		"Empty: the file name template is used.": "Vacía: se usa la plantilla del nombre de archivo.",
 		"Base games":                             "Juegos base",

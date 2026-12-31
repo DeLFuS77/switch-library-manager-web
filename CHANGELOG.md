@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.0.68
+
+### Improvements
+
+- A switch in Organize, "Shorten the names of the DLC": turned off, a DLC file has the whole name of the titles database. Thanks to @iManu900809 for the idea (#279)
+
+### Fixes
+
+- Organize no longer takes away the name of some DLC: the ones missing from the titles database, the ones with the same name as their game and the ones of a game with a very long name. Thanks to @iManu900809 for reporting it (#279)
+- The QR code to open the app on the phone, in Settings, works when the page is open with localhost. Thanks to @gosseux for reporting it (#278)
+
 ## 2.0.67
 
 ### Fixes

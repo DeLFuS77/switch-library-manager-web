@@ -71,6 +71,7 @@ type OrganizeForm struct {
 	BaseFileNameTemplate       string `in:"form=base_file_name_template"`
 	UpdateFileNameTemplate     string `in:"form=update_file_name_template"`
 	DlcFileNameTemplate        string `in:"form=dlc_file_name_template"`
+	ShortDlcNames              bool   `in:"form=short_dlc_names"`
 	SwitchSafeFileNames        bool   `in:"form=switch_safe_file_names"`
 	KeepColons                 bool   `in:"form=keep_colons"`
 	KeepNamesWithId            bool   `in:"form=keep_names_with_id"`
@@ -153,6 +154,7 @@ func (f *OrganizeForm) toOptions(current settings.OrganizeOptions) settings.Orga
 	current.BaseFileNameTemplate = strings.TrimSpace(f.BaseFileNameTemplate)
 	current.UpdateFileNameTemplate = strings.TrimSpace(f.UpdateFileNameTemplate)
 	current.DlcFileNameTemplate = strings.TrimSpace(f.DlcFileNameTemplate)
+	current.WholeDlcNames = !f.ShortDlcNames
 	current.SwitchSafeFileNames = f.SwitchSafeFileNames
 	// with the names for the Switch the switch is off and not sent: the choice stays for later
 	if !f.SwitchSafeFileNames {

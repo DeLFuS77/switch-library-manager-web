@@ -1899,6 +1899,8 @@ func init() {
 		"{MODIFIED}: Modified when the last check found files in it not signed by Nintendo, else nothing, so [{MODIFIED}] shows only then": "{MODIFIED}: Modified, wenn die letzte Prüfung darin Dateien ohne Signatur von Nintendo fand, sonst nichts; so erscheint [{MODIFIED}] nur dann",
 		"Keep the colons in the names": "Doppelpunkte in den Namen behalten",
 		"Windows does not take a colon in a name: it is written as ꞉, a sign that looks the same, instead of being removed (Game꞉ Subtitle). Not with the Switch safe names, which keep ASCII only.": "Windows erlaubt keinen Doppelpunkt in Namen: Er wird als ꞉ geschrieben, ein Zeichen, das gleich aussieht, statt entfernt zu werden (Spiel꞉ Untertitel). Nicht mit Switch-sicheren Namen, die nur ASCII verwenden.",
+		"Shorten the names of the DLC": "Namen der DLCs kürzen",
+		"Without the name of the game, nor the word DLC when the template has it: Game (Pack), not Game (Game - Pack). Off: the whole name, as in the titles database.": "Ohne den Namen des Spiels und ohne das Wort DLC, wenn es schon in der Vorlage steht: Spiel (Paket), nicht Spiel (Spiel - Paket). Aus: der ganze Name wie in der Titeldatenbank.",
 		"A template for each kind of file":       "Eine Vorlage für jede Art von Datei",
 		"Empty: the file name template is used.": "Leer: Die Vorlage für Dateinamen wird verwendet.",
 		"Base games":                             "Basisspiele",
