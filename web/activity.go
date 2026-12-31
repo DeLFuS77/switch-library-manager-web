@@ -39,6 +39,7 @@ func (web *Web) recordLogin(user, ip, result string, longEnough bool) {
 func (web *Web) activities() *activity.Log {
 	web.activityOnce.Do(func() {
 		web.activity = activity.Load(filepath.Join(web.dataFolder, activity.ACTIVITY_FILENAME))
+		web.activity.NoUser = cableOwner
 	})
 	return web.activity
 }

@@ -308,6 +308,9 @@ func (web *Web) netReportRows() []netReportRow {
 			continue
 		}
 		owner := web.netReportOwnerOf(folder.Name(), keys)
+		if owner.Owner == cableOwner {
+			owner.Owner = "" // no user
+		}
 		for _, name := range web.netReportNames(folder.Name()) {
 			info, err := os.Stat(filepath.Join(web.netReportsRoot(), folder.Name(), name))
 			if err != nil {

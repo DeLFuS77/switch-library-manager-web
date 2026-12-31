@@ -109,6 +109,16 @@ func TestConsoleOnTheCableNeedsNoUser(t *testing.T) {
 		t.Fatalf("what the console is sent: %d %s", got.Code, got.Body.String())
 	}
 
+	// what it does is of nobody, as all is without users
+	for _, entry := range web.activities().List() {
+		if entry.User != "" {
+			t.Errorf("recorded as done by %q: %+v", entry.User, entry)
+		}
+	}
+	if len(web.activities().List()) == 0 {
+		t.Error("nothing was recorded")
+	}
+
 	// still there after a start, and gone once revoked
 	again, err := newAuth(web.dataFolder)
 	if err != nil {

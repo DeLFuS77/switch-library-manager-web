@@ -107,6 +107,8 @@ type Entry struct {
 }
 
 type Log struct {
+	// NoUser is an owner that is no user: what is of it is recorded as done without login
+	NoUser  string
 	mutex   sync.Mutex
 	path    string
 	entries []Entry
@@ -132,6 +134,9 @@ func (l *Log) Reload() {
 
 // Add records an action, newest first.
 func (l *Log) Add(entry Entry) {
+	if entry.User == l.NoUser {
+		entry.User = ""
+	}
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	l.entries = append([]Entry{entry}, l.entries...)
