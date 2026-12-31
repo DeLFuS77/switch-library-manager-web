@@ -262,6 +262,11 @@
 									</div>
 								</details>
 								<div class="form-check form-switch mb-2">
+									<input class="form-check-input" type="checkbox" role="switch" id="short_dlc_names" name="short_dlc_names" value="true" aria-describedby="short_dlc_names_help"{{if not $o.WholeDlcNames}} checked{{end}}>
+									<label class="form-check-label" for="short_dlc_names">{{t "Shorten the names of the DLC"}}</label>
+									<div class="form-text" id="short_dlc_names_help">{{t "Without the name of the game, nor the word DLC when the template has it: Game (Pack), not Game (Game - Pack). Off: the whole name, as in the titles database."}}</div>
+								</div>
+								<div class="form-check form-switch mb-2">
 									<input class="form-check-input" type="checkbox" role="switch" id="keep_names_with_id" name="keep_names_with_id" value="true" aria-describedby="keep_names_with_id_help"{{if $o.KeepNamesWithId}} checked{{end}}>
 									<label class="form-check-label" for="keep_names_with_id">{{t "Keep the names that already have their title ID"}}</label>
 									<div class="form-text" id="keep_names_with_id_help">{{t "A file whose name has its title ID in brackets, like [0100ABCD12345000], is only moved: the name you gave it stays."}}</div>

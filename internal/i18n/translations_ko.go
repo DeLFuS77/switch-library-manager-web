@@ -1850,6 +1850,8 @@ func init() {
 		"{MODIFIED}: Modified when the last check found files in it not signed by Nintendo, else nothing, so [{MODIFIED}] shows only then": "{MODIFIED}: 마지막 검사에서 Nintendo 서명이 없는 파일이 발견되면 Modified, 아니면 비어 있어 [{MODIFIED}]는 그때만 붙습니다",
 		"Keep the colons in the names": "이름의 콜론 유지",
 		"Windows does not take a colon in a name: it is written as ꞉, a sign that looks the same, instead of being removed (Game꞉ Subtitle). Not with the Switch safe names, which keep ASCII only.": "Windows는 이름에 콜론을 허용하지 않아, 지우는 대신 똑같아 보이는 기호 ꞉로 씁니다(Game꞉ Subtitle). ASCII만 쓰는 Switch 호환 파일명에서는 적용되지 않습니다.",
+		"Shorten the names of the DLC": "DLC 이름 줄이기",
+		"Without the name of the game, nor the word DLC when the template has it: Game (Pack), not Game (Game - Pack). Off: the whole name, as in the titles database.": "게임 이름을 빼고, 템플릿에 이미 DLC가 있으면 그 단어도 뺍니다: Game (Game - Pack) 대신 Game (Pack). 끄면 타이틀 DB에 있는 이름 그대로 씁니다.",
 		"A template for each kind of file":       "파일 종류별 템플릿",
 		"Empty: the file name template is used.": "비워 두면 파일 이름 템플릿을 사용합니다.",
 		"Base games":                             "기본 게임",

@@ -1850,6 +1850,8 @@ func init() {
 		"{MODIFIED}: Modified when the last check found files in it not signed by Nintendo, else nothing, so [{MODIFIED}] shows only then": "{MODIFIED}: Modified, если последняя проверка нашла в нём файлы без подписи Nintendo, иначе пусто; так [{MODIFIED}] появляется только тогда",
 		"Keep the colons in the names": "Сохранять двоеточия в именах",
 		"Windows does not take a colon in a name: it is written as ꞉, a sign that looks the same, instead of being removed (Game꞉ Subtitle). Not with the Switch safe names, which keep ASCII only.": "Windows не допускает двоеточие в имени: вместо удаления оно пишется как ꞉, знак, который выглядит так же (Игра꞉ Подзаголовок). Не работает с безопасными для Switch именами, где только ASCII.",
+		"Shorten the names of the DLC": "Сокращать названия DLC",
+		"Without the name of the game, nor the word DLC when the template has it: Game (Pack), not Game (Game - Pack). Off: the whole name, as in the titles database.": "Без названия игры и без слова DLC, если оно уже есть в шаблоне: Игра (Набор), а не Игра (Игра - Набор). Выключено: полное название, как в базе названий.",
 		"A template for each kind of file":       "Шаблон для каждого вида файлов",
 		"Empty: the file name template is used.": "Пусто: используется шаблон имени файла.",
 		"Base games":                             "Основные игры",
