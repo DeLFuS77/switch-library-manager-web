@@ -1,10 +1,10 @@
-# Generates titles.json from blawar/titledb or borntohonk/titledb, the one changed last,
-# versions.json from the versions of both and other sources, titles.dlc.json with the DLC of each game, titles.regions.json with the
-# languages and NSUID of every store, and titles.switch2.json from the
-# title list of switchbrew, and publishes them
-# as assets of the rolling "data" release, which is the
-# default source of the app (settings.DATA_RELEASE_URL). Each file is published compressed too,
-# which the app downloads first, and only when it changed.
+# Generates titles.json from blawar/titledb and borntohonk/titledb (the one changed last, with the
+# titles only the other has), versions.json from the versions of both and other sources,
+# titles.dlc.json with the DLC of each game, titles.regions.json with the languages and NSUID of
+# every store, and titles.switch2.json from the title list of switchbrew, and publishes them as
+# assets of the rolling "data" release, which is the default source of the app
+# (settings.DATA_RELEASE_URL). Each file is published compressed too, which the app downloads
+# first, and only when it changed.
 # Adapted from https://github.com/trembon/switch-library-manager
 name: Update title data
 
@@ -53,8 +53,9 @@ jobs:
           git -C "$GITHUB_WORKSPACE/nut" fetch -q --depth 1 https://github.com/blawar/nut.git "$NUT_COMMIT"
           git -C "$GITHUB_WORKSPACE/nut" checkout -q FETCH_HEAD
           # the titles are data, followed as they change. blawar/titledb stops for weeks at times
-          # and borntohonk/titledb, with the same files, goes on: the one changed last is used.
-          # Only the newest commit of each is fetched, and only the files of the one used.
+          # and borntohonk/titledb, with the same files, goes on: the one changed last is used, and
+          # the titles only the other has are added to it (the next step). Only the newest commit
+          # of each is fetched, and only the files used.
           for source in blawar borntohonk; do
             git clone -q --depth 1 --filter=blob:none --no-checkout \
               "https://github.com/$source/titledb.git" "$GITHUB_WORKSPACE/titledb-$source"
@@ -83,6 +84,27 @@ jobs:
             if [ "$(basename "$plain")" != titles.json ] && [ ! -e "$plain" ]; then
               zstd -q -d "$packed" -o "$plain"
             fi
+          done
+
+      # each copy of titledb has hundreds of games and DLC the other does not know yet, or knows
+      # without their title ID. Only in the stores whose language is published and in the ones with
+      # titles of their own (Thailand): NUT joins all the stores, and the rest repeat these
+      - name: Add the titles of the other titledb
+        run: |
+          other=borntohonk
+          [ "$(cat titledb-source.txt)" = borntohonk ] && other=blawar
+          mkdir -p titles-other
+          for store in US.en GB.en JP.ja ES.es FR.fr DE.de IT.it BR.pt NL.nl RU.ru KR.ko HK.zh CN.zh TH.en; do
+            [ -f "nut/titledb/$store.json" ] || continue
+            added="titles-other/$store.json"
+            if ! git -C "titledb-$other" show "HEAD:$store.json" > "$added" 2>/dev/null; then
+              rm -f "$added"
+              if git -C "titledb-$other" show "HEAD:$store.json.zst" > "$added.zst" 2>/dev/null; then
+                zstd -q -d --rm "$added.zst" || rm -f "$added"
+              fi
+            fi
+            python .github/scripts/merge_titles.py "nut/titledb/$store.json" "$added" "nut/titledb/$store.json"
+            rm -f "$added" "$added.zst"
           done
 
       - name: Install NUT Python dependencies
@@ -257,7 +279,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
           NOTES: >-
-            Rolling `titles.json` in US English, generated from blawar/titledb or borntohonk/titledb (the one updated last) using blawar/nut;
+            Rolling `titles.json` in US English, generated from blawar/titledb and borntohonk/titledb (the one updated last, with the titles only the other has) using blawar/nut;
             `versions.json`, with the versions of blawar/titledb, borntohonk/titledb and 16BitWonder/nx-versions;
             `titles.<lang>.json` with names, descriptions and the covers that differ from the US store in Spanish, French, German, Italian, Portuguese,
             Dutch, Russian, Japanese, Korean and Chinese; and `titles.switch2.json`, the games of the
