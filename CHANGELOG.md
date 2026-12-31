@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### New
+
+- Several games go to a console at once: with games selected in the Library, "Send to console" shows what the console lacks of each, how much it takes and the room left on its SD card before anything is sent
+
+### Improvements
+
+- A folder found empty no longer empties the library, as its disk may not be connected: the page tells it, and a button says it is empty for real
+- The inbox tells the ZIP, RAR and 7z files waiting in it: the games inside are not seen until they are extracted
+
 ## 2.0.68
 
 ### Improvements

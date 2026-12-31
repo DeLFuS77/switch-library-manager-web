@@ -2655,7 +2655,16 @@ var Translations = map[string]map[string]string{
 		"Send to console": "Enviar a la consola",
 		"Send":            "Enviar",
 		"Ticked: the game and its newest update, unless the console is known to have them.": "Marcados: el juego y su actualización más reciente, salvo que se sepa que la consola ya los tiene.",
-		"The console asks before installing: open NXDock on it.":                            "La consola pregunta antes de instalar: abre NXDock en ella.",
+		"Nothing missing":                            "No le falta nada",
+		"Waiting for the console already":            "Ya espera a la consola",
+		"Nothing to send":                            "Nada que enviar",
+		"SD card: %v free, %v after this":            "Tarjeta SD: %v libres, %v después de esto",
+		"NSZ and XCZ take more room once installed.": "Los NSZ y XCZ ocupan más una vez instalados.",
+		"This console has not told what is installed on it: everything chosen goes.": "Esta consola no ha dicho lo que tiene instalado: va todo lo elegido.",
+		"At most 50 files wait for a console at once: %v are left to send later.":    "Como mucho esperan 50 archivos a la vez para una consola: quedan %v para enviar después.",
+		"Needs firmware %v": "Necesita el firmware %v",
+		"Sent: the console asks before installing. %v files are left: send them once it has installed these.": "Enviado: la consola pregunta antes de instalar. Quedan %v archivos: envíalos cuando haya instalado estos.",
+		"The console asks before installing: open NXDock on it.":                                              "La consola pregunta antes de instalar: abre NXDock en ella.",
 		"Internal memory": "Memoria interna",
 		"SD card":         "Tarjeta SD",
 		"Installed on this console: %v titles · updated %v": "Instalado en esta consola: %v títulos · actualizado %v",
@@ -3295,6 +3304,7 @@ var Translations = map[string]map[string]string{
 
 // texts used by web.js, sent to the browser in the page language
 var JSTexts = []string{
+	"Nothing missing", "Waiting for the console already", "Nothing to send", "SD card: %v free, %v after this", "NSZ and XCZ take more room once installed.", "This console has not told what is installed on it: everything chosen goes.", "At most 50 files wait for a console at once: %v are left to send later.", "Needs firmware %v", "Sent: the console asks before installing. %v files are left: send them once it has installed these.", "Looking at the files…", "The console asks before installing: open NXDock on it.", "1 DLC missing", "%v DLC",
 	"What is modified goes to the quarantine, where it can be put back.", "What is modified is deleted for good.", "I know they cannot be recovered",
 	"Could not save the folder", "Stop using the inbox?", "Its files stay in the folder: only the library stops looking at them.", "Move 1 file to the library", "Move %v files to the library", "They get the names and folders shown.", "They get the names and folders shown. No file is written over, and you can undo it from Actions.", "Some files stay in the inbox", "1 takes the place of a modified file", "%v take the place of a modified file", "What is modified stays on the disk, as an old version: Space and the automatic cleanup may delete it.", "1 file deleted, %v freed", "1 file moved to the library.", "%v files moved to the library.", "Could not move the files",
 	"Asked: the console asks before checking its games.", "Asked: the console asks before repairing each game.", "Sent: open NXDock on %v to get it ready.", "as the console", "Language: %v", "Cheats on: %v", "No cheats on", "The game needs firmware %v or newer: this console has %v.", "This console has no sigpatches: the game installs, but without them it does not start.", "Not enough room on the SD card: %v to install, %v free.", "Send anyway", "Delete the mod %v? It cannot be undone.", "The mod %v is in the library.", "With the game files", "Send",
