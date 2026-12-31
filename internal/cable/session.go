@@ -282,6 +282,9 @@ func (s *session) writeAll() error {
 		}
 		batch = s.fill(batch[:0])
 		s.mutex.Unlock()
+		if len(batch) == 0 {
+			continue // what was to be sent, the console no longer wants
+		}
 		if _, err := s.port.Write(padded(batch)); err != nil {
 			return err
 		}

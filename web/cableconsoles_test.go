@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/dtrunk90/switch-library-manager-web/db"
+	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
 )
 
@@ -92,6 +93,20 @@ func TestConsoleOnTheCableNeedsNoUser(t *testing.T) {
 	}
 	if got := person.do("GET", "/consoles.html", nil); got.Code != http.StatusOK || !strings.Contains(got.Body.String(), "Living room") {
 		t.Fatalf("the page of the consoles: %d", got.Code)
+	}
+
+	// a game sent from the web
+	kept, _ := web.netFilesKept(settings.ReadSettings(web.dataFolder).NetInstall)
+	if len(kept) != 1 {
+		t.Fatalf("the files: %+v", kept)
+	}
+	if got := sendJSON(person, "POST", "/api/install/push", pushBody(web.auth.cable.KeyRows("")[0].ID, kept[0].id)); got.Code != http.StatusOK {
+		t.Fatalf("sent from the web: %d %s", got.Code, got.Body.String())
+	}
+	var sent pushWaitAnswer
+	if got := console.do("GET", "/install/push/wait?timeout=1", nil, "Authorization", auth); got.Code != http.StatusOK ||
+		json.Unmarshal(got.Body.Bytes(), &sent) != nil || len(sent.Items) != 1 {
+		t.Fatalf("what the console is sent: %d %s", got.Code, got.Body.String())
 	}
 
 	// still there after a start, and gone once revoked

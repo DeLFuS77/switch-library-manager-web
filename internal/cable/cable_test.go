@@ -223,7 +223,9 @@ func shelf(t *testing.T, ports ...Port) *Listener {
 	mux.HandleFunc("/carried", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.Context().Value(carried{})) })
 	mux.HandleFunc("/gone", func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
 	server := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute,
-		ConnContext: func(ctx context.Context, conn net.Conn) context.Context { return context.WithValue(ctx, carried{}, Carries(conn)) }}
+		ConnContext: func(ctx context.Context, conn net.Conn) context.Context {
+			return context.WithValue(ctx, carried{}, Carries(conn))
+		}}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	t.Cleanup(func() {
