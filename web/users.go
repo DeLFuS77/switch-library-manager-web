@@ -114,7 +114,11 @@ const passwordCost = 12
 var dummyHash, _ = bcrypt.GenerateFromPassword([]byte("not a real password"), passwordCost)
 
 func loadUserStore(dataFolder string, reservedName string) (*UserStore, error) {
-	store := &UserStore{path: filepath.Join(dataFolder, USERS_FILENAME), users: map[string]*User{}, reservedName: reservedName}
+	return loadUserFile(filepath.Join(dataFolder, USERS_FILENAME), reservedName)
+}
+
+func loadUserFile(path string, reservedName string) (*UserStore, error) {
+	store := &UserStore{path: path, users: map[string]*User{}, reservedName: reservedName}
 	data, err := os.ReadFile(store.path)
 	if errors.Is(err, os.ErrNotExist) {
 		return store, nil
@@ -134,7 +138,7 @@ func loadUserStore(dataFolder string, reservedName string) (*UserStore, error) {
 
 // reload reads the users file again, after it was replaced.
 func (s *UserStore) reload() error {
-	loaded, err := loadUserStore(filepath.Dir(s.path), s.reservedName)
+	loaded, err := loadUserFile(s.path, s.reservedName)
 	if err != nil {
 		return err
 	}

@@ -50,7 +50,11 @@ func (web *Web) handleAPIKeys() {
 	web.router.HandleFunc("/api/keys", func(w http.ResponseWriter, r *http.Request) {
 		principal := principalFrom(r)
 		owner := principal.Name
-		if r.URL.Query().Get("all") == "true" && principal.IsAdmin() {
+		if !web.auth.Enabled() && principal.IsAdmin() {
+			// without users there are only the consoles on the USB cable
+			writeJSON(w, http.StatusOK, web.auth.cable.KeyRows(""))
+			return
+		} else if r.URL.Query().Get("all") == "true" && principal.IsAdmin() {
 			owner = ""
 		} else if owner == "" {
 			writeJSON(w, http.StatusOK, []KeyRow{})
@@ -104,7 +108,11 @@ func (web *Web) handleAPIKeys() {
 			writeGlobalError(w, http.StatusNotFound, lang, ErrAPIKeyNotFound.Error())
 			return
 		}
-		user, key, err := web.auth.users.DeleteAPIKey(owner, mux.Vars(r)["id"])
+		keys := web.auth.users
+		if !web.auth.Enabled() {
+			keys = web.auth.cable
+		}
+		user, key, err := keys.DeleteAPIKey(owner, mux.Vars(r)["id"])
 		if err != nil {
 			writeGlobalError(w, apiKeyStatus(err), lang, err.Error())
 			return

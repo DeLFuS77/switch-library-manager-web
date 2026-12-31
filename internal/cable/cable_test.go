@@ -181,6 +181,8 @@ func (e end) Close() error {
 	return nil
 }
 
+type carried struct{}
+
 // shelf is a web server on the cables of a listener whose ports are the ones given.
 func shelf(t *testing.T, ports ...Port) *Listener {
 	t.Helper()
@@ -218,8 +220,10 @@ func shelf(t *testing.T, ports ...Port) *Listener {
 		fmt.Fprintf(w, "%x", hash.Sum(nil))
 	})
 	mux.HandleFunc("/from", func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, r.RemoteAddr) })
+	mux.HandleFunc("/carried", func(w http.ResponseWriter, r *http.Request) { fmt.Fprint(w, r.Context().Value(carried{})) })
 	mux.HandleFunc("/gone", func(w http.ResponseWriter, r *http.Request) { <-r.Context().Done() })
-	server := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute}
+	server := &http.Server{Handler: mux, ReadHeaderTimeout: 5 * time.Second, IdleTimeout: time.Minute,
+		ConnContext: func(ctx context.Context, conn net.Conn) context.Context { return context.WithValue(ctx, carried{}, Carries(conn)) }}
 	done := make(chan error, 1)
 	go func() { done <- server.Serve(listener) }()
 	t.Cleanup(func() {
@@ -281,6 +285,9 @@ func TestRequestsOverTheCable(t *testing.T) {
 	wait.Wait()
 	if from, err := get(client, "/from"); err != nil || !strings.HasPrefix(string(from), "169.254.85.84:") {
 		t.Errorf("the console asks from %s, %v", from, err)
+	}
+	if told, err := get(client, "/carried"); err != nil || string(told) != "true" {
+		t.Errorf("a connection of the cable is not known as one: %s, %v", told, err)
 	}
 	if whole := near.whole.Load(); whole != 0 {
 		t.Errorf("%d of %d writes end in a whole packet", whole, near.writes.Load())

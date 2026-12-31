@@ -72,7 +72,7 @@ func (web *Web) netGameName(prefix string) string {
 // handleNetConsoleRemove asks a console of the user to remove a game installed on it.
 func (web *Web) handleNetConsoleRemove(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return

@@ -331,6 +331,10 @@
 {{- else if .Auth.IsAdmin}}
 {{- /* without sign-in this menu is the gear itself */}}
 <li><a class="dropdown-item{{if or (eq .Page "settings") (eq .Page "users") (eq .Page "activity") (eq .Page "diagnostics")}} active{{end}}" href="/settings.html"><span class="bi bi-gear me-2" aria-hidden="true"></span>{{t "Settings"}}</a></li>
+{{- if .Auth.Consoles}}
+{{- /* the ones on a USB cable, which need no users */}}
+<li><a class="dropdown-item{{if eq .Page "netsaves"}} active{{end}}" href="/saves"{{if eq .Page "netsaves"}} aria-current="page"{{end}}><span class="bi bi-cloud-arrow-up me-2" aria-hidden="true"></span>{{t "Saves"}}</a></li>
+{{- end}}
 {{- end}}
 <li><hr class="dropdown-divider"></li>
 <li><h6 class="dropdown-header">{{t "Theme"}}</h6></li>

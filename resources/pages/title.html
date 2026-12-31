@@ -53,7 +53,7 @@
 							{{- if and $t.Owned (gt $t.ArchiveFiles 1)}}
 							<a class="btn btn-primary rounded-pill" href="/api/titles/{{$t.Id}}/archive.zip"><span class="bi bi-file-earmark-zip me-2" aria-hidden="true"></span>{{t "Download all (%v files, %v)" $t.ArchiveFiles (formatSize $t.ArchiveSize)}}</a>
 							{{- end}}
-							{{- if and $t.Owned (or .Auth.Enabled .Demo)}}
+							{{- if and $t.Owned (or .Auth.Enabled .Auth.Consoles .Demo)}}
 							{{- /* shown by 24-net-push.js once it knows the user has a console */}}
 							<button type="button" class="btn btn-glass rounded-pill" data-net-send="{{$t.Id}}" hidden><span class="bi bi-nintendo-switch action-icon" aria-hidden="true"></span><span class="action-label">{{t "Send to console"}}</span></button>
 							{{- end}}
@@ -155,7 +155,7 @@
 							<audio data-jukebox-mini-audio preload="none"></audio>
 						</div>
 						{{- end}}
-						{{- if or .Auth.Enabled .Demo}}
+						{{- if or .Auth.Enabled .Auth.Consoles .Demo}}
 						{{- /* what of the game is installed on the consoles of the user (see 24-net-push.js) */}}
 						<div class="net-on" data-net-on="{{$t.Id}}" hidden></div>
 						{{- /* what NXDock chose for the game on each console: its language and the cheats on */}}
@@ -403,7 +403,7 @@
 			</section>
 			{{- end}}
 			{{- end}}
-			{{- if and $t.Owned .Auth.Enabled}}
+			{{- if and $t.Owned (or .Auth.Enabled .Auth.Consoles)}}
 			{{- /* the mods of the game kept in the library, which NXDock installs (see 24-net-push.js) */}}
 			<section class="mb-4 mods" data-mods="{{$t.Id}}" hidden>
 				<div class="section-head">
@@ -529,7 +529,7 @@
 			{{- template "coverSearch" $t}}
 			{{- template "coverCrop" $t}}
 			{{- if gt $t.PackFiles 1}}{{template "titlePack" $t}}{{end}}
-			{{- if and $t.Owned (or .Auth.Enabled .Demo)}}{{template "netSend" $t}}{{end}}
+			{{- if and $t.Owned (or .Auth.Enabled .Auth.Consoles .Demo)}}{{template "netSend" $t}}{{end}}
 			{{- if $t.CanOptimize}}{{template "titleOptimize" $t}}{{end}}
 			{{- if $t.EmuPackFiles}}{{template "titleEmuPack" $t}}{{end}}
 			{{- if .CanRename}}{{template "titleRename" .}}{{end}}

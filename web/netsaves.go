@@ -543,7 +543,7 @@ func (web *Web) handleNetSaveDownload(w http.ResponseWriter, r *http.Request) {
 
 // netSaver is the user of a request of the web who may have saves: one who may download.
 func (web *Web) netSaver(w http.ResponseWriter, r *http.Request) (*Principal, bool) {
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, web.requestLanguage(r), errNetSaveNotAllow.Error())
 	}
@@ -756,7 +756,7 @@ func (web *Web) HandleNetSavesPage() {
 	templates := web.mustParseTemplates(web.embedFS, "resources/layout.html", "resources/pages/netsaves.html")
 	web.router.HandleFunc(netSavesPage, func(w http.ResponseWriter, r *http.Request) {
 		data := NetSavesPageData{GlobalPageData: web.globalPageData("netsaves"), Groups: []NetSaveGroup{}, Games: web.netSaveGameChoices()}
-		if principal, ok := netPairer(r); ok {
+		if principal, ok := consoleOwner(r); ok {
 			data.Owner = true
 			if saves, err := web.netSavesOf(principal.Name, ""); err == nil {
 				data.Groups = netSaveGroups(saves)

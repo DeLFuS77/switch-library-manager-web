@@ -1018,6 +1018,7 @@ func (web *Web) Start() {
 		ReadTimeout:       5 * time.Minute,
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    64 << 10,
+		ConnContext:       cableContext,
 	}
 	web.server = server
 	served := make(chan error, 1)
@@ -1146,6 +1147,8 @@ func (web *Web) Start() {
 		web.StartUpdateChecker()
 		web.StartNetDiscovery()
 		web.StartOwnfoilDiscovery()
+		// users made by a sign-in portal, or where a hand over was cut
+		web.handOverCable()
 		web.StartEdenLocal()
 	}
 

@@ -12,6 +12,13 @@ var lookEvery = 2 * time.Second
 // NXDock is what NXDock tells of itself on a cable.
 var NXDock = Device{Vendor: 0x057E, Product: 0x3E50, Serial: "NXDOCKCABLE"}
 
+// Carries tells whether a connection came over a cable: a listener gave it. An address says nothing,
+// for any computer of a network can take one.
+func Carries(conn net.Conn) bool {
+	_, ok := conn.(*stream)
+	return ok
+}
+
 // Listener gives the connections of the consoles plugged into this computer, now and later, for
 // a web server to serve.
 type Listener struct {

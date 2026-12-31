@@ -220,7 +220,7 @@ func (web *Web) edenLocalPass() (edensync.Report, error) {
 		web.edenLocalRelease()
 		return edensync.Report{}, nil
 	}
-	user, ok := web.auth.users.Get(setting.User)
+	user, ok := web.auth.keysOf(setting.User).Get(setting.User)
 	if !ok || roleRank(user.Role) < roleRank(ROLE_VIEWER) {
 		web.edenLocalRelease()
 		return edensync.Report{}, nil

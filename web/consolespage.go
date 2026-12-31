@@ -384,7 +384,7 @@ func sortConsoleGames(games []ConsoleGameRow, order string) {
 func (web *Web) consolesPage(r *http.Request, lang string, now time.Time) ConsolesPageData {
 	appSettings := settings.ReadSettings(web.dataFolder)
 	data := ConsolesPageData{GlobalPageData: web.globalPageData("consoles"), Enabled: netInstallEnabled(appSettings), Consoles: []ConsoleCard{}}
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		return data
 	}

@@ -110,7 +110,9 @@ func principalFrom(r *http.Request) *Principal {
 
 // Auth authenticates and authorizes the requests.
 type Auth struct {
-	users       *UserStore
+	users *UserStore
+	// the consoles on a USB cable while there are no users (see cableconsoles.go)
+	cable       *UserStore
 	envUser     string
 	envPassword string
 	secret      []byte
@@ -185,7 +187,7 @@ func newAuth(dataFolder string) (*Auth, error) {
 	if err != nil {
 		return nil, err
 	}
-	auth := &Auth{users: users, envUser: envUser, envPassword: envPassword, secret: secret, limiter: newLoginLimiter(), oidcLimiter: newLoginLimiter(),
+	auth := &Auth{users: users, cable: loadCableKeys(dataFolder), envUser: envUser, envPassword: envPassword, secret: secret, limiter: newLoginLimiter(), oidcLimiter: newLoginLimiter(),
 		revoked: loadRevokedSessions(dataFolder), seen: loadSeenSessions(dataFolder), remoteWithoutLogin: os.Getenv(REMOTE_WITHOUT_LOGIN_ENV) == "true",
 		envPasswordWeak: weakEnvPassword(envUser, envPassword)}
 	auth.portalEnv, auth.portalEnvSet = readPortalEnv()
@@ -437,7 +439,7 @@ func isPublicRequest(r *http.Request) bool {
 // anonymous is who sends a request of a public path without being signed in: a guest, or an
 // administrator where login is off and any other page would take the request as one.
 func (a *Auth) anonymous(r *http.Request) *Principal {
-	if !a.Enabled() && (a.remoteWithoutLogin || (isLocalRequest(r) && allowedHost(r.Host))) {
+	if !a.Enabled() && !overCable(r) && (a.remoteWithoutLogin || (isLocalRequest(r) && allowedHost(r.Host))) {
 		return &Principal{Role: ROLE_ADMIN}
 	}
 	return &Principal{Role: ROLE_GUEST}
@@ -547,6 +549,13 @@ func (a *Auth) middleware(next http.Handler) http.Handler {
 			}
 			if principal == nil {
 				next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), principalKey{}, a.anonymous(r))))
+				return
+			}
+		case !a.Enabled() && overCable(r):
+			// a console and not a person: without its key it only asks to be accepted
+			if principal = a.fromCable(r); principal == nil {
+				w.Header().Set("WWW-Authenticate", `Bearer realm="Switch Library Manager", error="invalid_token"`)
+				http.Error(w, "unauthorized", http.StatusUnauthorized)
 				return
 			}
 		case !a.Enabled():
@@ -1072,6 +1081,11 @@ func (web *Web) authInfo(r *http.Request) AuthInfo {
 		}
 		if _, pairs := netPairer(r); pairs {
 			info.Consoles = len(web.netUserConsoles(principal.Name)) > 0
+		}
+	}
+	if !enabled && web.auth != nil && !isDemoMode() {
+		if owner, pairs := consoleOwner(r); pairs {
+			info.Consoles = len(web.netUserConsoles(owner.Name)) > 0
 		}
 	}
 	info.CanClose = web.canClose(r)

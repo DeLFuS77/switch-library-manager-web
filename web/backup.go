@@ -264,6 +264,7 @@ func (web *Web) restoreBackup(data []byte, firstUsers func() error) error {
 			return err
 		}
 		web.auth.forget()
+		web.handOverCable()
 		// users came back: the setup code is not asked any more
 		web.auth.endSetupCode()
 	}
