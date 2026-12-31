@@ -98,6 +98,18 @@ func TestEmptiedLibrary(t *testing.T) {
 	if games, folders := libraryGames(web), web.emptiedFolders(); games != 0 || len(folders) != 0 {
 		t.Fatalf("an empty library: %d games, %+v", games, folders)
 	}
+
+	// the answer was for that time: with games again, the folder is told when it empties, and a
+	// folder that is not there at all keeps its games too
+	game := filepath.Join(library, "Four [0100000000040000][v0].nsp")
+	if err := os.WriteFile(game, make([]byte, 400), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	rescan(1, 0)
+	os.Remove(game)
+	rescan(1, 1)
+	os.Remove(library)
+	rescan(1, 1)
 }
 
 // The games deleted in the app are gone for good, the last ones too.
