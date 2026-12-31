@@ -94,7 +94,7 @@ func TestInboxTellsTheArchives(t *testing.T) {
 	web.state.set(switchDB, localDB)
 	found := look()
 	if len(found) != 5 || found["Third.zip"].Archive != "ZIP" || found["Nested.zip"].Archive != "ZIP" || found["Coming.zip"].Size != 5 ||
-		found["Fourth.part1.rar"].Size != 50 || found["Fourth.part1.rar"].Game != "Fourth.part1" || found["Fifth.7z"].Folder != "Download" {
+		found["Fourth.part1.rar"].Size != 50 || found["Fourth.part1.rar"].Game != "Fourth" || found["Fifth.7z"].Folder != "Download" {
 		t.Fatalf("%+v", found)
 	}
 

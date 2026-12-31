@@ -18,6 +18,8 @@ import (
 type inboxArchive struct {
 	// the only file of it, or the first volume
 	Path string
+	// its name without what tells its volumes and its kind
+	Name string
 	// "ZIP", "RAR" or "7z"
 	Kind string
 	// all its volumes together
@@ -25,10 +27,12 @@ type inboxArchive struct {
 }
 
 var (
-	rarPart    = regexp.MustCompile(`^(.+)\.part0*(\d+)\.rar$`)
-	rarVolume  = regexp.MustCompile(`^(.+)\.r\d{2,3}$`)
-	zipVolume  = regexp.MustCompile(`^(.+)\.z\d{2}$`)
-	splitInOne = regexp.MustCompile(`^(.+\.(?:zip|7z))\.(\d{3})$`)
+	rarPart   = regexp.MustCompile(`^(.+)\.part0*(\d+)\.rar$`)
+	rarVolume = regexp.MustCompile(`^(.+)\.r\d{2,3}$`)
+	zipVolume = regexp.MustCompile(`^(.+)\.z\d{2}$`)
+	// what the name of an archive ends in: .zip, .part01.rar, .7z.001
+	archiveVolume = regexp.MustCompile(`(?i)(?:\.part\d+)?\.(?:rar|zip|7z|r\d{2,3}|z\d{2})(?:\.\d{3})?$`)
+	splitInOne    = regexp.MustCompile(`^(.+\.(?:zip|7z))\.(\d{3})$`)
 	// a name that speaks of a game of the Switch: a title ID, a version or the kind of its file
 	gameArchiveName = regexp.MustCompile(`(?i)01[0-9a-f]{14}|\[v\d+\]|\b(?:ns[pz]|xc[iz]|nup|switch|nsw)\b`)
 )
@@ -104,6 +108,7 @@ func inboxArchives(localDB *db.LocalSwitchFilesDB, inbox process.Inbox) []inboxA
 			games = !inbox.Flat || gameArchiveName.MatchString(filepath.Base(archive.Path))
 		}
 		if games {
+			archive.Name = archiveVolume.ReplaceAllString(filepath.Base(archive.Path), "")
 			archives = append(archives, *archive)
 		}
 	}

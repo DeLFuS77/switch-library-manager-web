@@ -129,7 +129,7 @@ func TestEmptiedNotice(t *testing.T) {
 			t.Fatal(err)
 		}
 		page := out.String()
-		for _, want := range []string{"games is empty", "It had 1,234 files in the last scan", `data-empty-folder="/mnt/games"`} {
+		for _, want := range []string{"Is the disk of games connected?", "It had 1,234 files in the last scan", `data-empty-folder="/mnt/games"`} {
 			if strings.Contains(page, want) != admin {
 				t.Errorf("admin %v: %s", admin, want)
 			}

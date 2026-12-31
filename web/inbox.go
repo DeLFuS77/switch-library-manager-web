@@ -467,7 +467,7 @@ func (web *Web) inboxPage(lang string) InboxPage {
 	}
 	for _, archive := range inboxArchives(localDB, inbox) {
 		file := row(archive.Path, archive.Size)
-		file.Archive = archive.Kind
+		file.Archive, file.Game = archive.Kind, archive.Name
 		file.Notes = []InboxNote{{Text: i18n.Translate(lang, "Extract it here first"), Help: i18n.Translate(lang, "The games inside a ZIP, RAR or 7z are not seen. Once extracted, look for new files.")}}
 		page.Files = append(page.Files, file)
 	}
