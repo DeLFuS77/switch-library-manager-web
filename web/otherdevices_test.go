@@ -161,3 +161,37 @@ func TestOtherDevicesBoxOfEachSystem(t *testing.T) {
 		t.Errorf("the box without a network: %s", none)
 	}
 }
+
+// Settings gives its page an address of the local network, for the code of a page opened with
+// localhost (#278); none is told where the addresses are not known, as in a container.
+func TestSettingsTellTheAddressForThePhone(t *testing.T) {
+	set, err := parseTemplates(os.DirFS(".."), "resources/layout.html", "resources/partials/*.html", "resources/pages/settings.html")
+	if err != nil {
+		t.Fatal(err)
+	}
+	web := newTestWeb(t)
+	listeningPort.Store(41235)
+	t.Cleanup(func() { listeningPort.Store(0) })
+	data := web.settingsPageFor(httptest.NewRequest(http.MethodGet, "/settings.html", nil))
+	want := ""
+	if addresses := otherDevices(3000, "en").Addresses; len(addresses) > 0 {
+		want = addresses[0].Url
+	}
+	if data.LanAddress != want || (want != "" && !strings.HasSuffix(want, ":41235")) {
+		t.Fatalf("the address for the phone: %q, want %q", data.LanAddress, want)
+	}
+	data.Auth = AuthInfo{IsAdmin: true, Role: ROLE_ADMIN}
+	for address, told := range map[string]bool{"http://192.168.1.20:3000": true, "": false} {
+		data.LanAddress = address
+		var out strings.Builder
+		if err := set["en"].ExecuteTemplate(&out, "layout", data); err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(out.String(), `data-mobile-lan="http://192.168.1.20:3000"`); got != told {
+			t.Errorf("the address %q in the page: %v", address, got)
+		}
+		if !strings.Contains(out.String(), "data-mobile-others hidden") {
+			t.Error("no way to the other addresses")
+		}
+	}
+}

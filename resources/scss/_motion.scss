@@ -1924,6 +1924,10 @@
 }
 
 // Diagnostics > Open from other devices: the QR code of the address chosen and the addresses
+.other-devices {
+	scroll-margin-top: 5.5rem;
+}
+
 .other-devices-body {
 	display: flex;
 	flex-wrap: wrap;

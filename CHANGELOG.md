@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- The code to open the app on the phone, in Settings, has the address of the local network when the page is opened with localhost. Thanks to @gosseux for reporting it (#278)
+
 ## 2.0.67
 
 ### Fixes

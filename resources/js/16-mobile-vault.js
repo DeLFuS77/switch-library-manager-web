@@ -45,14 +45,22 @@ function initMobileApp() {
 		prompt.userChoice.finally(() => showMobileStatus());
 	});
 
-	const address = window.location.origin + '/';
+	// opened on the computer of the app, its address there is no use on the phone: the one of the
+	// local network is shown, and Diagnostics has the others
+	const here = ['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+	const lan = here ? section.dataset.mobileLan : '';
+	const address = (lan || window.location.origin) + '/';
 	const addressText = section.querySelector('[data-mobile-address]');
 	if (addressText) {
 		addressText.textContent = address;
 	}
 	const localNote = section.querySelector('[data-mobile-local]');
 	if (localNote) {
-		localNote.hidden = !['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname);
+		localNote.hidden = !here || !!lan;
+	}
+	const others = section.querySelector('[data-mobile-others]');
+	if (others) {
+		others.hidden = !lan;
 	}
 	const qr = section.querySelector('[data-mobile-qr]');
 	if (qr) {

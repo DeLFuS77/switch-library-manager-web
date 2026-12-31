@@ -70,6 +70,9 @@ type SettingsPageData struct {
 	Portal PortalView
 	// installing over the network needs users: there are some
 	NetInstallReady bool
+	// the address of the app on the local network, for a page opened on this computer (localhost),
+	// whose own address is no use on a phone (#278); empty when it is not known
+	LanAddress string
 }
 
 type SettingsForm struct {
@@ -669,6 +672,9 @@ func verifySpeedOptions() []VerifySpeedOption {
 func (web *Web) settingsPageFor(r *http.Request) SettingsPageData {
 	data := web.settingsPageData()
 	data.ConsoleFirmwares = web.netUserFirmwares(playUser(r))
+	if addresses := otherDevices(data.Settings.Port, web.requestLanguage(r)).Addresses; len(addresses) > 0 {
+		data.LanAddress = addresses[0].Url
+	}
 	return data
 }
 
