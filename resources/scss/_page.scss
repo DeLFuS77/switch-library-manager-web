@@ -693,6 +693,22 @@ main:has(#panelInbox:not([hidden])) .organize-context {
 	flex-shrink: 0;
 	cursor: pointer;
 
+	&.is-archive {
+		display: grid;
+		place-items: center;
+		width: 4rem;
+		height: 4rem;
+		border-radius: $border-radius;
+		background: var(--bs-tertiary-bg);
+		font-size: 1.75rem;
+
+		@include media-breakpoint-down(sm) {
+			width: 3rem;
+			height: 3rem;
+			font-size: 1.35rem;
+		}
+	}
+
 	img {
 		display: block;
 		width: 4rem;

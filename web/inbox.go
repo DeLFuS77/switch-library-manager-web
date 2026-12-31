@@ -52,8 +52,10 @@ type InboxFile struct {
 	Cover  string
 	// what it holds, translated: "Game", "Update", "DLC"
 	Kinds []string
-	Check string
-	Notes []InboxNote
+	// "ZIP", "RAR" or "7z" for an archive, whose games are not seen until it is extracted
+	Archive string
+	Check   string
+	Notes   []InboxNote
 	// where it goes, below the library folder when it is there; "" for a file that cannot move
 	NewName   string
 	NewFolder string
@@ -461,6 +463,12 @@ func (web *Web) inboxPage(lang string) InboxPage {
 			look(&file, prefix)
 		}
 		leftover(&file, leftovers[path])
+		page.Files = append(page.Files, file)
+	}
+	for _, archive := range inboxArchives(localDB, inbox) {
+		file := row(archive.Path, archive.Size)
+		file.Archive = archive.Kind
+		file.Notes = []InboxNote{{Text: i18n.Translate(lang, "Extract it here first"), Help: i18n.Translate(lang, "The games inside a ZIP, RAR or 7z are not seen. Once extracted, look for new files.")}}
 		page.Files = append(page.Files, file)
 	}
 	for i := range page.Files {
