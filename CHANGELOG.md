@@ -8,7 +8,7 @@
 
 ### Fixes
 
-- Organize no longer takes away the name of a DLC that is called as its game, nor the one in the name of its file when the titles database has none. Thanks to @iManu900809 for reporting it (#279)
+- Organize no longer takes away the name of a DLC that is called as its game, the one in the name of its file when the titles database has none, nor the one of a DLC of a game with a very long name. Thanks to @iManu900809 for reporting it (#279)
 - The code to open the app on the phone, in Settings, has the address of the local network when the page is opened with localhost. Thanks to @gosseux for reporting it (#278)
 
 ## 2.0.67

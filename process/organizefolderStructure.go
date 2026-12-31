@@ -1995,6 +1995,10 @@ var (
 	looseFields = []string{settings.TEMPLATE_REGION, settings.TEMPLATE_LANGUAGE, settings.TEMPLATE_MODIFIED,
 		settings.TEMPLATE_SIZE_GB, settings.TEMPLATE_SIZE_MB}
 	looseInBrackets = regexp.MustCompile(` ?\\[\[(]` + looseMark + `\\[\])]`)
+	// what the other fields write, which may be where another template has the name of the DLC: a region,
+	// languages as No-Intro writes them, a version, a size, a type, or a mark
+	otherField = regexp.MustCompile(`^(?:[A-Z]{2}|[A-Z][a-z](?:-[A-Za-z]+)?(?:[,+][A-Z][a-z](?:-[A-Za-z]+)?)*|(?i:v[\d.]+|[\d.,]+ ?[KMGT]i?B|` +
+		`USA|EUR|JPN|World|Europe|Japan|Asia|Base|App|Upd|Update|DLC|Modified))$`)
 )
 
 // looseMark and nameMark stand in a name for what a field of its template wrote.
@@ -2054,11 +2058,12 @@ func dlcNameOfFile(options settings.OrganizeOptions, fileName string, templateDa
 		if open <= 0 {
 			return ""
 		}
-		if own = name[open+1:]; strings.ContainsAny(own, "[](){}<>") {
+		// the brackets of the name of the game itself, as it is written, are not the ones of its DLC
+		if own = name[open+1:]; strings.ContainsAny(own, "[](){}<>") || strings.Contains(strings.ToLower(before), strings.ToLower(name[open:])) {
 			return ""
 		}
 	}
-	if own = strings.TrimSpace(own); !hasLetter(own) || written(own) == without {
+	if own = strings.TrimSpace(own); !hasLetter(own) || otherField.MatchString(own) || written(own) == without {
 		return ""
 	}
 	return own
@@ -2357,27 +2362,40 @@ func fittingTemplate(templateData map[string]string, style nameStyle, template s
 	if NameBytes(result) <= budget {
 		return result
 	}
-	data := make(map[string]string, len(templateData))
-	for key, value := range templateData {
-		data[key] = value
+	data := maps.Clone(templateData)
+	if !style.whole {
+		// shortened once, with the whole name of its game
+		data[settings.TEMPLATE_DLC_NAME] = shortDlcName(strings.TrimSpace(data[settings.TEMPLATE_DLC_NAME]), templateData, style, template)
+		style.whole = true
+	}
+	dlcName := data[settings.TEMPLATE_DLC_NAME]
+	cut := func(key string, less int) {
+		runes := []rune(data[key])
+		data[key] = strings.TrimSpace(string(runes[:len(runes)-min(less, len(runes))]))
+		result = applyTemplate(data, style, template, nameTry)
 	}
 	for _, key := range []string{settings.TEMPLATE_DLC_NAME, settings.TEMPLATE_TITLE_NAME} {
-		for NameBytes(result) > budget {
-			runes := []rune(data[key])
-			if len(runes) == 0 {
-				break
-			}
+		for NameBytes(result) > budget && data[key] != "" {
 			// a few characters at a time: names made safe change length
-			cut := (NameBytes(result) - budget + 2) / 3
-			if cut < 1 {
-				cut = 1
-			}
-			if cut > len(runes) {
-				cut = len(runes)
-			}
-			data[key] = strings.TrimSpace(string(runes[:len(runes)-cut]))
-			result = applyTemplate(data, style, template, nameTry)
+			cut(key, max((NameBytes(result)-budget+2)/3, 1))
 		}
+	}
+	if words.MatchString(data[settings.TEMPLATE_DLC_NAME]) || !words.MatchString(dlcName) || !strings.Contains(template, "{"+settings.TEMPLATE_DLC_NAME+"}") {
+		return result
+	}
+	// a long name of the game took the place of the one of its DLC, which would look like any other
+	// of the game: the longest of the two gives room (#279)
+	data[settings.TEMPLATE_TITLE_NAME], data[settings.TEMPLATE_DLC_NAME] = templateData[settings.TEMPLATE_TITLE_NAME], dlcName
+	result = applyTemplate(data, style, template, nameTry)
+	for NameBytes(result) > budget {
+		key := settings.TEMPLATE_TITLE_NAME
+		if NameBytes(data[settings.TEMPLATE_DLC_NAME]) > NameBytes(data[key]) {
+			key = settings.TEMPLATE_DLC_NAME
+		}
+		if data[key] == "" {
+			break
+		}
+		cut(key, 1)
 	}
 	return result
 }

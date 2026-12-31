@@ -105,6 +105,13 @@ func TestDlcKeepsTheNameOfItsFile(t *testing.T) {
 		{"no name in the file", bracketsTemplate, "", "Sky Garden " + end, "Sky Garden " + end, false},
 		{"no name in the file, modified", bracketsTemplate, "", "[Modified] Sky Garden " + end, "Sky Garden " + end, false},
 		{"no name in the file, the game had another", "{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}]", "", "The Garden (2020) " + id, "Sky Garden " + id, false},
+		{"another region in its place", bracketsTemplate, "", "Sky Garden [EU]" + id + "[v0]", "Sky Garden " + end, false},
+		{"its region in its place", bracketsTemplate, "", "The Garden [US]" + id + "[v0]", "Sky Garden " + end, false},
+		{"its type in its place", bracketsTemplate, "", "Sky Garden [DLC]" + id + "[v0]", "Sky Garden " + end, false},
+		{"its version in its place", bracketsTemplate, "", "Sky Garden [v65536]" + id, "Sky Garden " + end, false},
+		{"its languages in its place", bracketsTemplate, "", "Sky Garden [En,Ja,Fr]" + id + "[v0]", "Sky Garden " + end, false},
+		{"its size in its place", bracketsTemplate, "", "Sky Garden [1.2 GB]" + id + "[v0]", "Sky Garden " + end, false},
+		{"it was modified, in its place", bracketsTemplate, "", "Sky Garden [Modified]" + id + "[v0]", "Sky Garden " + end, false},
 		{"only a number", bracketsTemplate, "", "Sky Garden [2]" + end, "Sky Garden " + end, false},
 		{"another template", bracketsTemplate, "", "Sky Garden Bees " + id, "Sky Garden " + end, false},
 		{"the region next to it", "{TITLE_NAME} [{REGION}][{DLC_NAME}][{TITLE_ID}]", "", "The Garden [US]" + id, "Sky Garden [US]" + id, false},
@@ -120,6 +127,18 @@ func TestDlcKeepsTheNameOfItsFile(t *testing.T) {
 			t.Errorf("%s, again: %q, want %q", c.name, again, got)
 		}
 	}
+	// the brackets of the name of the game are not the name of its DLC
+	spaced := organizeOptions()
+	spaced.SwitchSafeFileNames, spaced.FileNameTemplate = false, "{TITLE_NAME} ({DLC_NAME}) [{TITLE_ID}]"
+	for file, want := range map[string]string{
+		"Sky Garden (Deluxe) " + id:        "Sky Garden (Deluxe) " + id,
+		"SKY GARDEN (Deluxe) " + id:        "Sky Garden (Deluxe) " + id,
+		"Sky Garden (Deluxe) (Bees) " + id: "Sky Garden (Deluxe) (Bees) " + id,
+	} {
+		if got, _ := dlcFileFixture(t, "Sky Garden (Deluxe)", "", file+".nsp", spaced); got != want+".nsp" {
+			t.Errorf("a game with brackets, %q: %q, want %q", file, got, want+".nsp")
+		}
+	}
 	// its folder has that name too, and "DLC" with none
 	options := organizeOptions()
 	options.FoldersWithIds, options.FileNameTemplate = true, bracketsTemplate
@@ -128,5 +147,34 @@ func TestDlcKeepsTheNameOfItsFile(t *testing.T) {
 	}
 	if _, folder := dlcFileFixture(t, "Sky Garden", "", "", options); folder != "DLC "+id {
 		t.Errorf("the folder without a name: %q", folder)
+	}
+}
+
+// A name of the game that fills the file name gives room to the one of its DLC, in place of leaving
+// it out; one that fits, or fits cut, stays as it was (#279).
+func TestLongGameGivesRoomToItsDlc(t *testing.T) {
+	game := strings.Repeat("하늘 정원 이야기 ", 4) + "끝"
+	for _, whole := range []bool{false, true} {
+		options := organizeOptions()
+		options.SwitchSafeFileNames, options.FileNameTemplate, options.WholeDlcNames = false, bracketsTemplate, whole
+		seen := map[string]bool{}
+		for _, dlc := range []string{"꿀벌 세트", "나비 세트", strings.Repeat("고양이 옷 ", 20)} {
+			name, _ := dlcFileFixture(t, game, dlc, "", options)
+			start, rest, _ := strings.Cut(name, " [")
+			if NameBytes(name) > maxNameBytes || !strings.HasPrefix(start, "하늘 정원 이야기") || !strings.HasPrefix(rest, string([]rune(dlc)[:5])) ||
+				!strings.HasSuffix(name, "["+strings.ToUpper(dlcOneID)+"][US][v0].nsp") || seen[name] {
+				t.Errorf("whole %v: %d bytes: %q", whole, NameBytes(name), name)
+			}
+			seen[name] = true
+			if again, _ := dlcFileFixture(t, game, dlc, name, options); again != name {
+				t.Errorf("whole %v, again: %q, want %q", whole, again, name)
+			}
+		}
+	}
+	// a name that is only cut leaves the one of the game whole
+	options := organizeOptions()
+	options.SwitchSafeFileNames, options.FileNameTemplate = false, bracketsTemplate
+	if name, _ := dlcFileFixture(t, "Sky Garden", "Sky Garden - "+strings.Repeat("Bees and honey ", 30), "", options); !strings.HasPrefix(name, "Sky Garden [Bees and honey Bees") || NameBytes(name) > maxNameBytes {
+		t.Errorf("only cut: %q", name)
 	}
 }
