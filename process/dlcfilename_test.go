@@ -211,6 +211,32 @@ func TestDlcFileNamesTellTheWordDlcOnce(t *testing.T) {
 	}
 }
 
+// The sign between the game and its DLC goes with the space next to it: no file name takes the sign,
+// and the space alone would stay, as in "Sky Garden ( Bees)".
+func TestDlcFileNameLeavesNoLooseSpace(t *testing.T) {
+	for _, style := range []nameStyle{{}, {colons: true}, {safe: true}} {
+		for dlc, want := range map[string]string{
+			"Sky Garden: Bees":      "Bees",
+			"Sky Garden : Bees":     "Bees",
+			"Sky Garden | Bees":     "Bees",
+			"Sky Garden / Bees":     "Bees",
+			"Sky Garden? Bees":      "Bees",
+			"Sky Garden \"Bees\"":   "Bees",
+			"Sky Garden: \"Bees\"":  "Bees",
+			"Sky Garden - Bees":     "Bees",
+			"Sky Garden Bees":       "Bees",
+			"Bees | Sky Garden":     "Bees",
+			"Sky Garden: 80s Bees?": "80s Bees",
+			"Sky Garden:":           "Sky Garden",
+		} {
+			data := map[string]string{settings.TEMPLATE_TITLE_NAME: "Sky Garden", settings.TEMPLATE_DLC_NAME: dlc, settings.TEMPLATE_TITLE_ID: dlcOneID}
+			if got, want := applyTemplate(data, style, "{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}]", 0), "Sky Garden ("+want+")["+strings.ToUpper(dlcOneID)+"]"; got != want {
+				t.Errorf("%+v, %q: %q, want %q", style, dlc, got, want)
+			}
+		}
+	}
+}
+
 // Without the names for the Switch the long dash of a DLC stays as it was.
 func TestDlcFileNameKeepsLongDashNotForTheSwitch(t *testing.T) {
 	data := map[string]string{settings.TEMPLATE_TITLE_NAME: "Sky Garden", settings.TEMPLATE_DLC_NAME: "Sky Garden – Bees – Honey"}
