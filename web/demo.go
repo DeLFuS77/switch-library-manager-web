@@ -352,6 +352,23 @@ func (web *Web) demoReadOnly(next http.Handler) http.Handler {
 	})
 }
 
+// demoGameAdded makes up when a game of the demo came to the library: some day of this year
+// that is not after now.
+func demoGameAdded(index int, now time.Time) time.Time {
+	month := 1 + (index*7)%int(now.Month())
+	when := time.Date(now.Year(), time.Month(month), 1+(index*5)%27, 20, 0, 0, 0, now.Location())
+	if when.After(now) {
+		when = now.Add(-time.Hour * time.Duration(24*index))
+	}
+	if when.Year() != now.Year() {
+		// in the first days of January the days before are of last year: what the year has so
+		// far is shared out
+		start := time.Date(now.Year(), time.January, 1, 0, 0, 0, 0, now.Location())
+		when = start.Add(now.Sub(start) / time.Duration(index+1))
+	}
+	return when
+}
+
 // writeDemoHistory makes up when the games of the demo came to the library: a few were there
 // at the first scan, last year, and the others came month after month this year, so the
 // statistics and the summary of the year have something to show.
@@ -365,7 +382,6 @@ func (web *Web) writeDemoHistory(switchDB *db.SwitchTitlesDB, localDB *db.LocalS
 	sort.Strings(keys)
 
 	data := historyData{Since: since, Contents: map[string]historyEntry{}}
-	months := int(now.Month())
 	added := map[string]time.Time{}
 	gameIndex := 0
 	for _, key := range keys {
@@ -376,11 +392,7 @@ func (web *Web) writeDemoHistory(switchDB *db.SwitchTitlesDB, localDB *db.LocalS
 		when := since
 		// the first games were already there, the others came this year
 		if gameIndex >= 4 {
-			month := 1 + (gameIndex*7)%months
-			when = time.Date(now.Year(), time.Month(month), 1+(gameIndex*5)%27, 20, 0, 0, 0, time.Local)
-			if when.After(now) {
-				when = now.Add(-time.Hour * time.Duration(24*gameIndex))
-			}
+			when = demoGameAdded(gameIndex, now)
 		}
 		added[strings.ToLower(id[:12])] = when
 		gameIndex++
