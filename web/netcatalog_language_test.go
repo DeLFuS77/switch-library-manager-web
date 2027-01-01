@@ -142,28 +142,56 @@ func TestNetCoverKnownTakesTheCoversInOtherLanguages(t *testing.T) {
 	}
 }
 
-// A name changed by hand is given the same with a language or without one: the name in the
-// language when the titles database has one, else the one of the list.
+// A name given by hand is the one the consoles show, as on the page: in every language, also in one
+// with a name of its own in the titles database, and without a language (NXDock #25).
 func TestNetCatalogNameChangedByHand(t *testing.T) {
+	const id, mine = "0100000000020000", "My Own Name"
 	web, admin, key := netWeb(t)
-	cover := strings.Repeat("ab", 32) + ".jpg"
-	netLanguageLibrary(t, web, cover)
-	switchDB, localDB := web.state.get()
-	edited := *switchDB
-	edited.Edited = map[string]db.EditedTitle{"0100000000020000": {Name: "My Own Name"}}
-	edited.Localized = map[string]map[string]db.LocalizedTitle{"ko": switchDB.Localized["ko"], "ja": {}}
-	web.state.set(&edited, localDB)
-	web.netFilesForget()
+	netLanguageLibrary(t, web, strings.Repeat("ab", 32)+".jpg")
+	switchDB, _ := web.state.get()
+	switchDB.Localized["ja"] = map[string]db.LocalizedTitle{}
 	console := &client{t: t, handler: admin.handler}
 	auth := basic("switch", key)
-	plain := netCatalogOf(t, console, "/install/catalog", auth).Games[0]
-	japanese := netCatalogOf(t, console, "/install/catalog?lang=ja", auth)
-	if japanese.Games[0].Name != plain.Name || japanese.Language == nil || *japanese.Language != "ja" {
-		t.Fatalf("without a name in the language: %q, the list %q", japanese.Games[0].Name, plain.Name)
+	names := func(want map[string]string) {
+		t.Helper()
+		shown, _ := web.state.get()
+		for lang, name := range want {
+			address := "/install/catalog"
+			if lang != "" {
+				address += "?lang=" + lang
+			}
+			game := netCatalogOf(t, console, address, auth).Games[0]
+			if game.Name != name {
+				t.Errorf("language %q: the console shows %q, not %q", lang, game.Name, name)
+			}
+			if page := titleName(shown, lang, id, "Known Game"); lang != "" && page != name {
+				t.Errorf("language %q: the page shows %q, not %q", lang, page, name)
+			}
+			if want := netSafeName(name); lang == "" && !strings.HasPrefix(game.Files[0].Name, want) {
+				t.Errorf("the file is called %q, not after %q", game.Files[0].Name, want)
+			}
+		}
 	}
-	if korean := netCatalogOf(t, console, "/install/catalog?lang=ko", auth).Games[0]; korean.Name != "알려진 게임" {
-		t.Fatalf("with a name in the language: %q", korean.Name)
+	names(map[string]string{"": "Known Game", "ko": "알려진 게임", "ja": "Known Game", "en": "Known Game"})
+	// named on the page, the list the console asks for next has it: nothing is started again
+	rename := func(name string) {
+		t.Helper()
+		if _, err := web.titleOverrides().set(id, TitleOverride{Name: name}); err != nil {
+			t.Fatal(err)
+		}
+		web.applyTitleOverrides()
+		web.netFilesKept(settings.ReadSettings(web.dataFolder).NetInstall)
+		waitFor(t, "the list with the names of now", func() bool {
+			web.netList.mutex.Lock()
+			defer web.netList.mutex.Unlock()
+			return web.netList.making == nil && web.netList.stamp == web.libraryStamp()
+		})
 	}
+	rename(mine)
+	names(map[string]string{"": mine, "ko": mine, "ja": mine, "en": mine})
+	// and back to the one of the game once it is taken away
+	rename("")
+	names(map[string]string{"": "Known Game", "ko": "알려진 게임", "ja": "Known Game", "en": "Known Game"})
 }
 
 // A game the titles database knows from the Japanese store only is named in the catalog as on the
