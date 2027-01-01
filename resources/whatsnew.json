@@ -1,4 +1,72 @@
 {
+  "2.0.69": {
+    "en": [
+      "NXDock can use your library over a USB cable, with no network and no users to create: plug the console into the computer and accept its code. It needs NXDock 1.1.0-beta.1 or newer, and does not work in Docker.",
+      "With several games selected in the Library, \"Send to console\" shows what the console lacks of each and the room left on its SD card before anything is sent.",
+      "A folder found empty no longer empties the library: its disk may not be connected. The page tells it, and a button says it is really empty.",
+      "The Inbox tells the ZIP, RAR and 7z files waiting in it, whose games are not seen until they are extracted."
+    ],
+    "es": [
+      "NXDock puede usar tu biblioteca por un cable USB, sin red y sin crear usuarios: enchufa la consola al ordenador y acepta su código. Necesita NXDock 1.1.0-beta.1 o posterior, y no funciona en Docker.",
+      "Con varios juegos seleccionados en la Biblioteca, «Enviar a la consola» enseña lo que le falta de cada uno y el sitio que queda en su tarjeta SD antes de enviar nada.",
+      "Una carpeta que aparece vacía ya no vacía la biblioteca: puede que su disco no esté conectado. La página lo dice, y un botón confirma que está vacía de verdad.",
+      "La Entrada avisa de los ZIP, RAR y 7z que esperan en ella: sus juegos no se ven hasta que se extraen."
+    ],
+    "de": [
+      "NXDock kann deine Bibliothek über ein USB-Kabel nutzen, ohne Netzwerk und ohne Benutzer anzulegen: Schließe die Konsole an den Computer an und nimm ihren Code an. Dafür ist NXDock 1.1.0-beta.1 oder neuer nötig; in Docker geht es nicht.",
+      "Sind in der Bibliothek mehrere Spiele ausgewählt, zeigt „An die Konsole senden“ vor dem Senden, was der Konsole von jedem fehlt und wie viel Platz auf ihrer SD-Karte bleibt.",
+      "Ein leer vorgefundener Ordner leert die Bibliothek nicht mehr: Vielleicht ist seine Festplatte nicht angeschlossen. Die Seite weist darauf hin, und eine Schaltfläche bestätigt, dass er wirklich leer ist.",
+      "Der Eingang meldet die ZIP-, RAR- und 7z-Dateien, die dort warten: Ihre Spiele sind erst nach dem Entpacken zu sehen."
+    ],
+    "fr": [
+      "NXDock peut utiliser votre bibliothèque par un câble USB, sans réseau et sans créer d'utilisateur : branchez la console à l'ordinateur et acceptez son code. Il faut NXDock 1.1.0-beta.1 ou plus récent, et cela ne marche pas dans Docker.",
+      "Avec plusieurs jeux sélectionnés dans la Bibliothèque, « Envoyer à la console » montre ce qui manque de chacun et la place qui reste sur sa carte SD avant tout envoi.",
+      "Un dossier trouvé vide ne vide plus la bibliothèque : son disque n'est peut-être pas connecté. La page le signale, et un bouton confirme qu'il est vraiment vide.",
+      "Arrivée signale les fichiers ZIP, RAR et 7z qui y attendent : leurs jeux ne sont vus qu'une fois extraits."
+    ],
+    "it": [
+      "NXDock può usare la tua libreria con un cavo USB, senza rete e senza creare utenti: collega la console al computer e accetta il suo codice. Serve NXDock 1.1.0-beta.1 o successivo, e non funziona in Docker.",
+      "Con più giochi selezionati nella Libreria, «Invia alla console» mostra cosa manca di ciascuno e lo spazio che resta sulla sua scheda SD prima di inviare qualcosa.",
+      "Una cartella trovata vuota non svuota più la libreria: forse il suo disco non è collegato. La pagina lo segnala, e un pulsante conferma che è davvero vuota.",
+      "In arrivo segnala i file ZIP, RAR e 7z in attesa: i loro giochi non si vedono finché non vengono estratti."
+    ],
+    "pt": [
+      "O NXDock pode usar a tua biblioteca por um cabo USB, sem rede e sem criar utilizadores: liga a consola ao computador e aceita o seu código. Precisa do NXDock 1.1.0-beta.1 ou posterior, e não funciona no Docker.",
+      "Com vários jogos selecionados na Biblioteca, «Enviar para a consola» mostra o que lhe falta de cada um e o espaço que fica no cartão SD antes de enviar.",
+      "Uma pasta encontrada vazia já não esvazia a biblioteca: o disco pode não estar ligado. A página avisa, e um botão confirma que está mesmo vazia.",
+      "A Entrada avisa dos ficheiros ZIP, RAR e 7z que lá esperam: os jogos só se veem depois de extraídos."
+    ],
+    "nl": [
+      "NXDock kan je bibliotheek via een USB-kabel gebruiken, zonder netwerk en zonder gebruikers aan te maken: sluit de console aan op de computer en accepteer de code. Hiervoor is NXDock 1.1.0-beta.1 of nieuwer nodig; in Docker werkt het niet.",
+      "Met meerdere games geselecteerd in de Bibliotheek laat \"Naar de console sturen\" zien wat de console van elk mist en hoeveel ruimte er op de SD-kaart overblijft, voordat er iets wordt verstuurd.",
+      "Een map die leeg wordt aangetroffen maakt de bibliotheek niet meer leeg: misschien is de schijf niet aangesloten. De pagina meldt het, en een knop bevestigt dat de map echt leeg is.",
+      "De Inbox meldt de ZIP-, RAR- en 7z-bestanden die er wachten: de games erin zijn pas te zien als ze zijn uitgepakt."
+    ],
+    "ru": [
+      "NXDock может работать с библиотекой по USB-кабелю, без сети и без создания пользователей: подключите консоль к компьютеру и примите её код. Нужен NXDock 1.1.0-beta.1 или новее; в Docker это не работает.",
+      "Если в Библиотеке выбрано несколько игр, «Отправить на консоль» до отправки показывает, чего из каждой не хватает и сколько места останется на SD-карте.",
+      "Папка, которая оказалась пустой, больше не опустошает библиотеку: возможно, её диск не подключён. Страница сообщает об этом, а кнопка подтверждает, что папка действительно пуста.",
+      "«Входящие» сообщают о файлах ZIP, RAR и 7z, которые там ждут: игры внутри не видны, пока их не распакуют."
+    ],
+    "ja": [
+      "NXDock が USB ケーブルでライブラリを使えるようになりました。ネットワークもユーザーの作成も不要です。本体をパソコンにつなぎ、コードを承認してください。NXDock 1.1.0-beta.1 以降が必要で、Docker では使えません。",
+      "ライブラリで複数のゲームを選ぶと、「本体に送信」で、送る前にそれぞれの足りないものと SD カードの残り容量を確認できます。",
+      "フォルダーが空に見えても、ライブラリが空になることはなくなりました。ディスクが接続されていない可能性があるため、ページで知らせ、本当に空の場合はボタンで確定できます。",
+      "受信フォルダーで待っている ZIP、RAR、7z を知らせます。中のゲームは展開するまで表示されません。"
+    ],
+    "ko": [
+      "NXDock에서 USB 케이블로 라이브러리를 사용할 수 있습니다. 네트워크도 사용자 생성도 필요 없습니다. 콘솔을 컴퓨터에 연결하고 코드를 수락하세요. NXDock 1.1.0-beta.1 이상이 필요하며 Docker에서는 작동하지 않습니다.",
+      "라이브러리에서 여러 게임을 선택하면 \"콘솔로 보내기\"가 보내기 전에 게임마다 콘솔에 없는 것과 SD 카드에 남을 공간을 보여 줍니다.",
+      "폴더가 비어 있는 것으로 보여도 라이브러리가 더 이상 비워지지 않습니다. 디스크가 연결되지 않았을 수 있기 때문입니다. 페이지에서 알려 주며, 정말 비어 있다면 버튼으로 확인할 수 있습니다.",
+      "받은 폴더에서 기다리는 ZIP, RAR, 7z 파일을 알려 줍니다. 안에 든 게임은 압축을 풀기 전에는 보이지 않습니다."
+    ],
+    "zh": [
+      "NXDock 可以通过 USB 数据线使用你的游戏库，无需网络，也无需创建用户：把主机连接到电脑并接受它的代码即可。需要 NXDock 1.1.0-beta.1 或更高版本，在 Docker 中无法使用。",
+      "在游戏库中选择多个游戏后，“发送到主机”会在发送前显示主机缺少每个游戏的哪些内容，以及 SD 卡剩余的空间。",
+      "发现文件夹为空时，不再清空游戏库：它的磁盘可能没有连接。页面会给出提示，如果确实是空的，可以用按钮确认。",
+      "收件夹会提示其中等待的 ZIP、RAR 和 7z 文件：里面的游戏在解压之前不会显示。"
+    ]
+  },
   "2.0.68": {
     "en": [
       "In Organize you can turn off \"Shorten the names of the DLC\": the files then have the whole name of the DLC, as in the titles database.",
