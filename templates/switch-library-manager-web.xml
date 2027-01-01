@@ -22,7 +22,9 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.69
+  <Changes>### 2.0.70
+- NXDock no longer shows in Japanese the games known only from the Japanese store: they have the name of the page
+### 2.0.69
 - Several games go to a console at once, with what it lacks of each and the room left on its SD card
 - A folder found empty no longer empties the library: the page asks whether its disk is connected
 - The inbox tells the ZIP, RAR and 7z files waiting in it

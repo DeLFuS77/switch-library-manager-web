@@ -1,4 +1,39 @@
 {
+  "2.0.70": {
+    "en": [
+      "NXDock no longer shows in Japanese the games that the titles database knows only from the Japanese store: they have the name you see on the page."
+    ],
+    "es": [
+      "NXDock ya no enseña en japonés los juegos que la base de datos de títulos solo conoce de la tienda japonesa: salen con el nombre que ves en la página."
+    ],
+    "de": [
+      "NXDock zeigt Spiele, die die Titeldatenbank nur aus dem japanischen Store kennt, nicht mehr auf Japanisch an: Sie haben den Namen, den du auf der Seite siehst."
+    ],
+    "fr": [
+      "NXDock n'affiche plus en japonais les jeux que la base de données des titres ne connaît que de la boutique japonaise : ils portent le nom que vous voyez sur la page."
+    ],
+    "it": [
+      "NXDock non mostra più in giapponese i giochi che il database dei titoli conosce solo dallo store giapponese: hanno il nome che vedi nella pagina."
+    ],
+    "pt": [
+      "O NXDock já não mostra em japonês os jogos que a base de dados de títulos só conhece da loja japonesa: têm o nome que vês na página."
+    ],
+    "nl": [
+      "NXDock toont games die de titeldatabase alleen uit de Japanse winkel kent niet meer in het Japans: ze hebben de naam die je op de pagina ziet."
+    ],
+    "ru": [
+      "NXDock больше не показывает на японском игры, которые база данных знает только из японского магазина: у них то же название, что и на странице."
+    ],
+    "ja": [
+      "タイトルデータベースに日本のストアの情報しかないゲームが、NXDock で日本語以外の言語を使っていても日本語名で表示されることがなくなりました。ページと同じ名前になります。"
+    ],
+    "ko": [
+      "타이틀 데이터베이스에 일본 스토어 정보만 있는 게임이 NXDock에서 더 이상 일본어로 표시되지 않습니다. 페이지에 보이는 이름과 같습니다."
+    ],
+    "zh": [
+      "对于标题数据库仅从日本商店得知的游戏，NXDock 不再显示日文名称，而是显示与页面相同的名称。"
+    ]
+  },
   "2.0.69": {
     "en": [
       "NXDock can use your library over a USB cable, with no network and no users to create: plug the console into the computer and accept its code. It needs NXDock 1.1.0-beta.1 or newer, and does not work in Docker.",
