@@ -5,6 +5,7 @@
 ### New
 
 - Several games go to a console at once: with games selected in the Library, "Send to console" shows what the console lacks of each, how much it takes and the room left on its SD card before anything is sent
+- NXDock can use the library over a USB cable, with no network and no users to create: plug the console into the computer and accept its code. For NXDock 1.1.0-beta.1 or newer, with the programs for Windows, macOS and Linux (not Docker). Thanks to @gosseux for the idea and for testing the cable (DeLFuS77/NXDock#25)
 
 ### Improvements
 

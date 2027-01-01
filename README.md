@@ -99,6 +99,9 @@ Linux, Docker, NAS and Raspberry Pi.
   console of this project, coming soon), DBI, the installers that read an index of Tinfoil (CyberFoil) and Sphaira, as a shop of the kind of Ownfoil, see it over the network. Off until you turn it on
 - NXDock finds the app by itself and is paired with a code; send a game to a console from its page and follow its install
   queue from the web. NXDock also keeps the saves of its games in the app and uploads the games the console dumps
+- Without a network, NXDock can use the library over a USB cable to the computer the app runs on (Windows, macOS or
+  Linux, not Docker), with no users to create. On Linux, the user that runs the app needs the group of the serial
+  ports, usually `dialout`
 
 **Save vault**
 - Keep the backups of your saves on your server: **JKSV** on the console uploads them over WebDAV, a ZIP per backup,
