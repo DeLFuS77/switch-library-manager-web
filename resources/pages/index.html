@@ -135,6 +135,8 @@
 					<button type="button" class="btn btn-outline-secondary" data-library-action="add"><span class="bi bi-bookmark-plus me-1" aria-hidden="true"></span>{{t "Add"}}</button>
 					<button type="button" class="btn btn-outline-secondary" data-library-action="remove"><span class="bi bi-bookmark-dash me-1" aria-hidden="true"></span>{{t "Remove"}}</button>
 				</div>
+				{{- /* shown by 24-net-batch.js once it knows the user has a console */}}
+				<button type="button" class="btn btn-sm btn-work rounded-pill" data-net-batch-open hidden><span class="bi bi-send me-1" aria-hidden="true"></span>{{t "Send to console"}}</button>
 				<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill admin-only" data-library-action="ignore"><span class="bi bi-eye-slash me-1" aria-hidden="true"></span>{{t "Ignore their updates"}}</button>
 				<button type="button" class="btn btn-sm btn-link selection-clear" data-library-none title="{{t "Clear selection"}}"><span class="bi bi-x-lg" aria-hidden="true"></span><span class="visually-hidden">{{t "Clear selection"}}</span></button>
 				<datalist id="collectionNames">
@@ -143,6 +145,7 @@
 					{{- end}}
 				</datalist>
 			</div>
+			{{template "netBatch" .}}
 			{{- /* only the view the browser shows is on the page (viewCookie): the other one is most
 				of the page, and comes with a reload when it is chosen */}}
 			{{- if .Filter.TableView}}
@@ -162,4 +165,44 @@
 			{{- else}}
 			{{- template "setupChecklist" .Setup}}
 			{{- end}}
+{{- end}}
+{{- define "netBatch"}}
+			{{- /* several games sent to a console: what it lacks of each and the room it has, before anything is sent */}}
+			<div class="modal fade editor-only" id="netBatch" tabindex="-1" aria-labelledby="netBatchTitle" aria-hidden="true">
+				<div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+					<form class="modal-content" data-net-batch>
+						<div class="modal-header">
+							<h2 class="modal-title fs-5" id="netBatchTitle"><span class="bi bi-nintendo-switch me-2" aria-hidden="true"></span>{{t "Send to console"}}</h2>
+							<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{t "Close"}}"></button>
+						</div>
+						<div class="modal-body">
+							<div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+								<div class="flex-grow-1">
+									<label class="form-label small fw-semibold" for="net_batch_console">{{t "Console"}}</label>
+									<select class="form-select" id="net_batch_console" data-net-batch-console></select>
+								</div>
+								<div class="form-check form-switch mb-2">
+									<input class="form-check-input" type="checkbox" role="switch" id="net_batch_dlc" checked data-net-batch-dlc>
+									<label class="form-check-label small" for="net_batch_dlc">{{t "With their DLC"}}</label>
+								</div>
+							</div>
+							<ul class="net-batch-games list-unstyled mb-0" data-net-batch-games></ul>
+							<ul class="net-send-warnings list-unstyled mt-3 mb-0" role="status" data-net-batch-warnings hidden></ul>
+							<div class="net-error small mt-2" role="alert" data-net-batch-error hidden></div>
+						</div>
+						<div class="net-batch-total" aria-live="polite">
+							<div class="d-flex flex-wrap justify-content-between gap-2">
+								<span class="fw-semibold" data-net-batch-total></span>
+								<span class="small text-body-secondary" data-net-batch-free></span>
+							</div>
+							<div class="net-batch-bar" aria-hidden="true" data-net-batch-bar hidden><span class="is-used"></span><span class="is-new"></span></div>
+							<p class="small text-body-secondary mb-0" data-net-batch-note></p>
+						</div>
+						<div class="modal-footer">
+							<button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal">{{t "Cancel"}}</button>
+							<button type="submit" class="btn btn-work rounded-pill" data-net-batch-send disabled><span class="bi bi-send me-2" aria-hidden="true"></span>{{t "Send"}}</button>
+						</div>
+					</form>
+				</div>
+			</div>
 {{- end}}

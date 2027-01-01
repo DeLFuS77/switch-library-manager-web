@@ -29,7 +29,7 @@ const (
 	TITLE_JSON_FILENAME    = "titles.json"
 	VERSIONS_JSON_FILENAME = "versions.json"
 	SLM_VERSION            = "1.4.0"
-	SLM_WEB_VERSION        = "2.0.67"
+	SLM_WEB_VERSION        = "2.0.68"
 	REPOSITORY_OWNER       = "DeLFuS77"
 	// the release where the "Update title data" workflow of this repository publishes the files
 	// it generates; next to each one it publishes the same file compressed (see CompressedFirst)
@@ -123,6 +123,9 @@ type OrganizeOptions struct {
 	BaseFileNameTemplate   string `json:"base_file_name_template,omitempty"`
 	UpdateFileNameTemplate string `json:"update_file_name_template,omitempty"`
 	DlcFileNameTemplate    string `json:"dlc_file_name_template,omitempty"`
+	// the file of a DLC has its whole name, as the titles database writes it, instead of the short one
+	// that does not repeat the name of its game nor the word DLC (#279)
+	WholeDlcNames bool `json:"whole_dlc_names,omitempty"`
 	// the language of the names of the games and DLC in files and folders, one of the interface;
 	// empty, the names of the titles database, mostly in English. A name with no translation keeps
 	// that one, and the name given to a game by hand is always used (#266)

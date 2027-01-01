@@ -1,4 +1,61 @@
 {
+  "2.0.68": {
+    "en": [
+      "In Organize you can turn off \"Shorten the names of the DLC\": the files then have the whole name of the DLC, as in the titles database.",
+      "Organize no longer takes away the name of some DLC. If the titles database has none, the one in the file stays.",
+      "The QR code to open the app on the phone, in Settings, works when the page is open with localhost."
+    ],
+    "es": [
+      "En Organizar puedes desactivar «Acortar los nombres de los DLC»: los archivos llevan entonces el nombre entero del DLC, como en la base de datos de títulos.",
+      "Organizar ya no quita el nombre de algunos DLC. Si la base de datos de títulos no lo tiene, se queda el que lleva el archivo.",
+      "El código QR para abrir la app en el teléfono, en Ajustes, funciona al tener la página abierta con localhost."
+    ],
+    "de": [
+      "Unter Organisieren lässt sich „Namen der DLCs kürzen“ ausschalten: Die Dateien tragen dann den ganzen Namen des DLC wie in der Titeldatenbank.",
+      "Beim Organisieren verschwindet der Name mancher DLCs nicht mehr. Fehlt er in der Titeldatenbank, bleibt der Name aus der Datei.",
+      "Der QR-Code zum Öffnen der App auf dem Handy, in den Einstellungen, funktioniert auch, wenn die Seite mit localhost geöffnet ist."
+    ],
+    "fr": [
+      "Dans Organiser, vous pouvez désactiver « Raccourcir les noms des DLC » : les fichiers portent alors le nom entier du DLC, comme dans la base des titres.",
+      "Organiser ne retire plus le nom de certains DLC. S'il manque dans la base des titres, celui du fichier est gardé.",
+      "Le code QR pour ouvrir l'application sur le téléphone, dans les paramètres, fonctionne quand la page est ouverte avec localhost."
+    ],
+    "it": [
+      "In Organizza puoi disattivare «Accorcia i nomi dei DLC»: i file hanno allora il nome intero del DLC, come nel database dei titoli.",
+      "Organizza non toglie più il nome di alcuni DLC. Se il database dei titoli non lo ha, resta quello del file.",
+      "Il codice QR per aprire l'app sul telefono, nelle impostazioni, funziona quando la pagina è aperta con localhost."
+    ],
+    "pt": [
+      "Em Organizar podes desativar «Encurtar os nomes dos DLC»: os ficheiros ficam então com o nome inteiro do DLC, como na base de dados de títulos.",
+      "Organizar já não retira o nome de alguns DLC. Se a base de dados de títulos não o tiver, fica o do ficheiro.",
+      "O código QR para abrir a app no telemóvel, em Configurações, funciona quando a página está aberta com localhost."
+    ],
+    "nl": [
+      "Bij Ordenen kun je \"De namen van de DLC inkorten\" uitzetten: de bestanden krijgen dan de hele naam van de DLC, zoals in de titeldatabase.",
+      "Ordenen haalt de naam van sommige DLC niet meer weg. Staat die niet in de titeldatabase, dan blijft de naam uit het bestand.",
+      "De QR-code om de app op de telefoon te openen, in de instellingen, werkt als de pagina met localhost is geopend."
+    ],
+    "ru": [
+      "В «Упорядочить» можно выключить «Сокращать названия DLC»: тогда у файлов будет полное название DLC, как в базе названий.",
+      "«Упорядочить» больше не убирает названия некоторых DLC. Если в базе названий его нет, остаётся название из файла.",
+      "QR-код для открытия приложения на телефоне, в настройках, работает, когда страница открыта через localhost."
+    ],
+    "ja": [
+      "整理で「DLC の名前を短くする」をオフにできます。オフにすると、ファイル名はタイトルデータベースのままの DLC 名になります。",
+      "整理しても一部の DLC の名前が消えなくなりました。タイトルデータベースに名前がない場合は、ファイルにある名前を残します。",
+      "設定にある、スマートフォンでアプリを開くための QR コードが、localhost でページを開いているときも使えるようになりました。"
+    ],
+    "ko": [
+      "파일 정리에서 \"DLC 이름 줄이기\"를 끌 수 있습니다. 끄면 파일에 타이틀 DB에 있는 DLC 이름이 그대로 들어갑니다.",
+      "정리할 때 일부 DLC의 이름이 더 이상 사라지지 않습니다. 타이틀 DB에 이름이 없으면 파일에 있는 이름을 그대로 둡니다.",
+      "설정에서 휴대폰으로 앱을 여는 QR 코드가 localhost로 페이지를 열었을 때도 작동합니다."
+    ],
+    "zh": [
+      "在整理中可以关闭“缩短 DLC 名称”：文件将使用标题数据库中完整的 DLC 名称。",
+      "整理时不再丢掉某些 DLC 的名称。标题数据库中没有名称时，保留文件里已有的名称。",
+      "设置中用于在手机上打开应用的二维码，在用 localhost 打开页面时也能使用。"
+    ]
+  },
   "2.0.67": {
     "en": [
       "On Windows, the Explorer and other programs can now also rename the folder of a game while the folders are watched.",

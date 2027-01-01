@@ -70,6 +70,11 @@ type LocalSwitchDBManager struct {
 	// original (checked whole and sound, and every NCA signed by Nintendo) or a modified one (an NCA
 	// is not signed). Neither when nothing is known. Nil when nothing is known of the checks.
 	CheckedSignatures func(path string) (original bool, modified bool)
+	// MayBeEmpty tells the folders that are found empty without anything being wrong: the inbox,
+	// and one the user says is empty (see emptied). Nil when there is none.
+	MayBeEmpty func(folder string) bool
+	// the files the app deleted since the last scan
+	removed removedFiles
 }
 
 func NewLocalSwitchDBManager(dataFolder string) (*LocalSwitchDBManager, error) {
@@ -335,6 +340,7 @@ func (ldb *LocalSwitchDBManager) ScanLibrary(switchDB *SwitchTitlesDB, dataFolde
 			}
 		}
 
+		removed := ldb.removed.list()
 		ldb.leftovers, ldb.emptyFolders = nil, nil
 		unreadable := []string{}
 		exclude := settings.ReadSettings(dataFolder).ExcludeFolders
@@ -347,6 +353,9 @@ func (ldb *LocalSwitchDBManager) ScanLibrary(switchDB *SwitchTitlesDB, dataFolde
 				// read as empty, as a folder that cannot be reached
 				return nil, fmt.Errorf("the library folder %s cannot be read: %w", folder, err)
 			}
+		}
+		if emptied := ldb.emptied(folders, files, removed); len(emptied) > 0 {
+			return nil, &EmptiedError{Folders: emptied}
 		}
 		if loose != "" {
 			games, leftovers, err := looseGames(loose)
@@ -374,6 +383,7 @@ func (ldb *LocalSwitchDBManager) ScanLibrary(switchDB *SwitchTitlesDB, dataFolde
 		if err := ldb.db.AddEntries(DB_TABLE_LOCAL_LIBRARY, map[string]interface{}{"files": files, "skipped": skipped, "titles": titles, "mods": mods}); err != nil {
 			return nil, err
 		}
+		ldb.removed.forget(removed)
 	}
 
 	if progress != nil {

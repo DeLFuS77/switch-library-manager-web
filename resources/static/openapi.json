@@ -734,6 +734,252 @@
         }
       }
     },
+    "/api/install/consoles/{id}/games": {
+      "get": {
+        "summary": "What a console lacks of several games",
+        "description": "What the console lacks of each game chosen: the game, its newest update and, with dlc=true, its DLC. It is what POST sends.",
+        "tags": [
+          "Consoles"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the key of the console, from GET /api/install/consoles",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          },
+          {
+            "name": "ids",
+            "in": "query",
+            "required": true,
+            "description": "The title IDs of the games, with commas between them, 200 at most",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "dlc",
+            "in": "query",
+            "required": false,
+            "description": "With their DLC",
+            "schema": {
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "What it lacks",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "console": {
+                      "type": "string"
+                    },
+                    "known": {
+                      "type": "boolean",
+                      "description": "The console told what is installed on it; if not, everything chosen goes"
+                    },
+                    "system": {
+                      "type": "object",
+                      "description": "The system of the console, as it told it, with the free space of its SD card"
+                    },
+                    "games": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "titleId": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": "string"
+                          },
+                          "installed": {
+                            "type": "boolean",
+                            "description": "The game is on the console already"
+                          },
+                          "files": {
+                            "type": "array",
+                            "items": {
+                              "type": "object",
+                              "properties": {
+                                "fileId": {
+                                  "type": "string"
+                                },
+                                "titleId": {
+                                  "type": "string"
+                                },
+                                "game": {
+                                  "type": "string"
+                                },
+                                "name": {
+                                  "type": "string"
+                                },
+                                "kind": {
+                                  "type": "string",
+                                  "enum": [
+                                    "game",
+                                    "update",
+                                    "dlc"
+                                  ]
+                                },
+                                "version": {
+                                  "type": "integer"
+                                },
+                                "size": {
+                                  "type": "integer",
+                                  "format": "int64"
+                                }
+                              }
+                            }
+                          },
+                          "size": {
+                            "type": "integer",
+                            "description": "Bytes of its files",
+                            "format": "int64"
+                          },
+                          "waiting": {
+                            "type": "integer",
+                            "description": "Files of it that wait for the console already"
+                          },
+                          "needsFirmware": {
+                            "type": "string",
+                            "description": "The firmware it needs, when the console has an older one"
+                          }
+                        }
+                      }
+                    },
+                    "files": {
+                      "type": "integer",
+                      "description": "The files to send, in all"
+                    },
+                    "size": {
+                      "type": "integer",
+                      "description": "Their bytes, in all",
+                      "format": "int64"
+                    },
+                    "compressed": {
+                      "type": "boolean",
+                      "description": "Some are compressed: they take more room once installed"
+                    },
+                    "room": {
+                      "type": "integer",
+                      "description": "How many files may still wait for the console"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Title IDs that are not as described"
+          },
+          "403": {
+            "description": "Not a user who may download"
+          },
+          "404": {
+            "description": "No such console of the user"
+          },
+          "409": {
+            "description": "The network install is off"
+          }
+        }
+      },
+      "post": {
+        "summary": "Send several games to a console",
+        "description": "Sends what the console lacks of each game chosen, as Send to console does: NXDock lists it and asks on the console before installing. At most 50 installs wait for a console: the files past that are left, to send again later. Noted in the activity.",
+        "tags": [
+          "Consoles"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the key of the console, from GET /api/install/consoles",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "titleIds"
+                ],
+                "properties": {
+                  "titleIds": {
+                    "type": "array",
+                    "maxItems": 200,
+                    "items": {
+                      "type": "string",
+                      "pattern": "^[0-9A-Fa-f]{16}$"
+                    },
+                    "description": "The games, in the order they go"
+                  },
+                  "dlc": {
+                    "type": "boolean",
+                    "description": "With their DLC"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Sent",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "queued": {
+                      "type": "integer",
+                      "description": "The files sent"
+                    },
+                    "left": {
+                      "type": "integer",
+                      "description": "The files not sent, as 50 already wait"
+                    },
+                    "console": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "A body that is not the one described"
+          },
+          "403": {
+            "description": "Not a user who may download"
+          },
+          "404": {
+            "description": "No such console of the user"
+          },
+          "409": {
+            "description": "The network install is off"
+          },
+          "429": {
+            "description": "50 installs already wait for the console"
+          }
+        }
+      }
+    },
     "/api/install/consoles/{id}/update": {
       "post": {
         "summary": "Bring a console up to date",

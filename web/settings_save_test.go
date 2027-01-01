@@ -2,6 +2,7 @@ package web
 
 import (
 	"net/http"
+	"net/http/httptest"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -60,6 +61,32 @@ func TestOrganizeFormSavesTemplatesOfEachKind(t *testing.T) {
 	}
 	if settings.ReadSettings(web.dataFolder).OrganizeOptions.UpdateFileNameTemplate != "" {
 		t.Fatal("a wrong template is not saved")
+	}
+}
+
+// The names of the DLC are short until the switch is turned off (#279).
+func TestOrganizeFormDlcNames(t *testing.T) {
+	web := newTestWeb(t)
+	web.embedFS = os.DirFS("..")
+	web.HandleOrganize()
+	page := func() string {
+		response := httptest.NewRecorder()
+		web.router.ServeHTTP(response, httptest.NewRequest(http.MethodGet, "/organize.html", nil))
+		return response.Body.String()
+	}
+	if !strings.Contains(page(), `name="short_dlc_names" value="true" aria-describedby="short_dlc_names_help" checked`) {
+		t.Fatal("on from the start")
+	}
+	form := url.Values{"rename_files": {"true"}, "file_name_template": {"{TITLE_NAME} [{TITLE_ID}]"}, "folder_name_template": {"{TITLE_NAME}"}, "short_dlc_names": {"true"}}
+	if response := postForm(web, "/organize.html", form); response.Code != http.StatusOK || settings.ReadSettings(web.dataFolder).OrganizeOptions.WholeDlcNames {
+		t.Fatalf("on: %d %s", response.Code, response.Body.String())
+	}
+	form.Del("short_dlc_names")
+	if response := postForm(web, "/organize.html", form); response.Code != http.StatusOK || !settings.ReadSettings(web.dataFolder).OrganizeOptions.WholeDlcNames {
+		t.Fatalf("off: %d", response.Code)
+	}
+	if strings.Contains(page(), `aria-describedby="short_dlc_names_help" checked`) {
+		t.Fatal("off on the page too")
 	}
 }
 

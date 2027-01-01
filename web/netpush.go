@@ -1048,6 +1048,8 @@ func (web *Web) handleNetPush() {
 	web.router.HandleFunc(netInstallConsoles, web.handleNetConsoles).Methods(http.MethodGet)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}", web.handleNetConsoleDetail).Methods(http.MethodGet)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/update", web.handleNetConsoleUpdate).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/games", web.handleNetBatch).Methods(http.MethodGet)
+	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/games", web.handleNetBatchSend).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/remove", web.handleNetConsoleRemove).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/verify", web.handleNetConsoleVerify).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/repair", web.handleNetConsoleRepair).Methods(http.MethodPost)

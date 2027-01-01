@@ -36,7 +36,9 @@ func TestDlcFileNamesTellTheGameOnce(t *testing.T) {
 		{"in capitals", "Sky Garden Story", "", "SKY GARDEN STORY - Bees", "Sky Garden Story (Bees)"},
 		{"with other signs", "Sky Garden: Story", "", "Sky Garden – Story Bees", "Sky Garden Story (Bees)"},
 		{"without the subtitle", "Sky Garden: The Story", "", "Sky Garden - Bees", "Sky Garden The Story (Bees)"},
-		{"in capitals, with nothing else", "Sky Garden Story", "", "SKY GARDEN STORY", "Sky Garden Story "},
+		{"in capitals, with nothing else", "Sky Garden Story", "", "SKY GARDEN STORY", "Sky Garden Story (SKY GARDEN STORY)"},
+		{"the same, with nothing else", "Sky Garden Story", "", "Sky Garden Story", "Sky Garden Story (Sky Garden Story)"},
+		{"the name of the game given another", "Sky Garden Story", "My Garden", "Sky Garden Story", "My Garden (Sky Garden Story)"},
 		{"the game was given a name", "Sky Garden Story", "My Garden", "Sky Garden Story: Bees", "My Garden (Bees)"},
 		{"the game was given a name, in capitals", "Sky Garden Story", "My Garden", "SKY GARDEN STORY DLC 1", "My Garden (DLC 1)"},
 		{"another game", "Sky Garden Story", "", "Sky Racing Pack", "Sky Garden Story (Sky Racing Pack)"},
@@ -44,7 +46,7 @@ func TestDlcFileNamesTellTheGameOnce(t *testing.T) {
 		{"after a long dash", "Sky Garden Story", "", "Sky Garden Story – Bees", "Sky Garden Story (Bees)"},
 		{"after a long dash and other spaces", "Sky Garden Story", "", "Sky Garden Story\u00a0—\u00a0Bees", "Sky Garden Story (Bees)"},
 		{"before a long dash", "Sky Garden Story", "", "Bees – Sky Garden Story", "Sky Garden Story (Bees)"},
-		{"with nothing but a long dash", "Sky Garden Story", "", "Sky Garden Story –", "Sky Garden Story "},
+		{"with nothing but a long dash", "Sky Garden Story", "", "Sky Garden Story –", "Sky Garden Story (Sky Garden Story)"},
 		{"between long dashes", "Sky Garden Story", "", "Sky Garden Story –Bees–", "Sky Garden Story (Bees)"},
 		{"closed by a long dash", "Sky Garden Story", "", "Sky Garden Story - Pack – Bees –", "Sky Garden Story (Pack - Bees -)"},
 		{"another game, with a long dash", "Sky Garden Story", "", "Sky Racing – Pack –", "Sky Garden Story (Sky Racing - Pack -)"},
@@ -206,6 +208,32 @@ func TestDlcFileNamesTellTheWordDlcOnce(t *testing.T) {
 	options.FileNameTemplate = settings.DEFAULT_FILE_NAME_TEMPLATE
 	if got, want := dlcNames(t, local, remote, options)[dlcOneID], "Sky Garden Story (Bees Edition DLC)["+strings.ToUpper(dlcOneID)+"][v0].nsp"; got != want {
 		t.Errorf("the usual template: %q, want %q", got, want)
+	}
+}
+
+// The sign between the game and its DLC goes with the space next to it: no file name takes the sign,
+// and the space alone would stay, as in "Sky Garden ( Bees)".
+func TestDlcFileNameLeavesNoLooseSpace(t *testing.T) {
+	for _, style := range []nameStyle{{}, {colons: true}, {safe: true}} {
+		for dlc, want := range map[string]string{
+			"Sky Garden: Bees":      "Bees",
+			"Sky Garden : Bees":     "Bees",
+			"Sky Garden | Bees":     "Bees",
+			"Sky Garden / Bees":     "Bees",
+			"Sky Garden? Bees":      "Bees",
+			"Sky Garden \"Bees\"":   "Bees",
+			"Sky Garden: \"Bees\"":  "Bees",
+			"Sky Garden - Bees":     "Bees",
+			"Sky Garden Bees":       "Bees",
+			"Bees | Sky Garden":     "Bees",
+			"Sky Garden: 80s Bees?": "80s Bees",
+			"Sky Garden:":           "Sky Garden",
+		} {
+			data := map[string]string{settings.TEMPLATE_TITLE_NAME: "Sky Garden", settings.TEMPLATE_DLC_NAME: dlc, settings.TEMPLATE_TITLE_ID: dlcOneID}
+			if got, want := applyTemplate(data, style, "{TITLE_NAME} ({DLC_NAME})[{TITLE_ID}]", 0), "Sky Garden ("+want+")["+strings.ToUpper(dlcOneID)+"]"; got != want {
+				t.Errorf("%+v, %q: %q, want %q", style, dlc, got, want)
+			}
+		}
 	}
 }
 
