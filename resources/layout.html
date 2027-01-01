@@ -202,6 +202,9 @@
 			{{- /* to the administrators, who can free space: it tells the paths of the folders */}}
 			{{- if .Auth.IsAdmin}}{{range $i, $disk := .LowDisks}}
 			{{- template "notice" (dict "Id" (print "noticeDisk" $i) "Tone" "danger" "Icon" "bi-device-hdd" "Title" (t "%v left on %v" (formatSize $disk.Free) (fileBase $disk.Folder)) "Text" (t "Compressions wait until there is room. Free duplicates and old versions, or move files to another disk.") "Folder" $disk.Folder "Href" "/space.html" "Action" (t "Free space") "Short" (t "Free up") "Closes" false "Remember" "")}}
+			{{- end}}
+			{{- range $i, $emptied := .EmptiedFolders}}
+			{{- template "notice" (dict "Id" (print "noticeEmptied" $i) "Tone" "warning" "Icon" "bi-hdd" "Title" (t "Is the disk of %v connected?" (fileBase $emptied.Folder)) "Text" (t "It had %v files in the last scan: its disk may not be connected. The library stays as it was." (num $emptied.Files)) "Folder" $emptied.Folder "Href" "" "Action" (t "It is really empty") "Short" "" "Closes" false "Remember" "" "EmptyFolder" $emptied.Folder)}}
 			{{- end}}{{end}}
 			{{- if .Auth.WeakEnvPassword}}
 			{{- template "notice" (dict "Id" "noticePassword" "Tone" "warning" "Icon" "bi-shield-exclamation" "Title" (t "The password of SLM_AUTH_PASSWORD is weak.") "Text" (t "It still works, but change it to one of at least 10 characters that is not common, in the settings of the container, and restart it.") "Folder" "" "Href" "" "Action" "" "Short" "" "Closes" false "Remember" "")}}

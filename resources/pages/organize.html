@@ -450,11 +450,15 @@
 							{{- else}}
 							<span class="inbox-tick inbox-lock bi bi-pause-circle" aria-hidden="true"></span>
 							{{- end}}
+							{{- if .Archive}}
+							<span class="inbox-cover is-archive" aria-hidden="true"><span class="bi bi-file-earmark-zip"></span></span>
+							{{- else}}
 							<label class="inbox-cover"{{if .Ready}} for="inbox{{$i}}"{{end}} aria-hidden="true"><img src="{{if .Cover}}{{.Cover}}{{else}}/resources/static/noimage.png{{end}}" alt="" loading="lazy" decoding="async"></label>
+							{{- end}}
 							<div class="inbox-body">
 								<div class="inbox-game">
 									{{- if .GameId}}<a class="fw-semibold" href="/title/{{.GameId}}.html">{{.Game}}</a>{{else}}<span class="fw-semibold">{{.Game}}</span>{{end}}
-									<span class="small text-body-secondary">{{range .Kinds}}{{.}} &middot; {{end}}{{formatSize .Size}}</span>
+									<span class="small text-body-secondary">{{range .Kinds}}{{.}} &middot; {{end}}{{with .Archive}}{{.}} &middot; {{end}}{{formatSize .Size}}</span>
 									{{- if eq .Check "damaged"}}
 									<span class="chip chip-danger"><span class="bi bi-heartbreak" aria-hidden="true"></span>{{t "Damaged"}}</span>
 									{{- else if eq .Check "modified"}}

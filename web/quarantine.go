@@ -210,14 +210,23 @@ func quarantineReason(reason string) string {
 	return QUARANTINE_DELETED
 }
 
+// noteRemoved tells the scan that the app took a file off the library, when it did (err is how it
+// went): a folder it leaves empty is not one whose disk is not connected.
+func (web *Web) noteRemoved(path string, err error) error {
+	if err == nil && web.localDbManager != nil {
+		web.localDbManager.NoteRemoved(path)
+	}
+	return err
+}
+
 // discard takes a file the library no longer wants off its folder: to the quarantine when it
 // is on, deleted otherwise.
 func (web *Web) discard(path string, reason string) error {
 	appSettings := settings.ReadSettings(web.dataFolder)
 	if !quarantineOn(appSettings.Quarantine) {
-		return os.Remove(path)
+		return web.noteRemoved(path, os.Remove(path))
 	}
-	return web.putInQuarantine(appSettings, path, quarantineReason(reason))
+	return web.noteRemoved(path, web.putInQuarantine(appSettings, path, quarantineReason(reason)))
 }
 
 // discardOriginal deletes the original of a file just written and checked (compressed,
@@ -225,9 +234,9 @@ func (web *Web) discard(path string, reason string) error {
 func (web *Web) discardOriginal(path string, reason string) error {
 	appSettings := settings.ReadSettings(web.dataFolder)
 	if !quarantineOn(appSettings.Quarantine) || !appSettings.Quarantine.Originals {
-		return os.Remove(path)
+		return web.noteRemoved(path, os.Remove(path))
 	}
-	return web.putInQuarantine(appSettings, path, reason)
+	return web.noteRemoved(path, web.putInQuarantine(appSettings, path, reason))
 }
 
 // discardReplaced is discard for the modified file of the library an original of the inbox takes the
@@ -236,9 +245,9 @@ func (web *Web) discardOriginal(path string, reason string) error {
 func (web *Web) discardReplaced(path string, reason string) error {
 	appSettings := settings.ReadSettings(web.dataFolder)
 	if !quarantineOn(appSettings.Quarantine) {
-		return os.Remove(path)
+		return web.noteRemoved(path, os.Remove(path))
 	}
-	return web.keepInQuarantine(appSettings, path, quarantineReason(reason))
+	return web.noteRemoved(path, web.keepInQuarantine(appSettings, path, quarantineReason(reason)))
 }
 
 // putInQuarantine keeps a file in the quarantine. One it cannot keep (another disk, a folder that

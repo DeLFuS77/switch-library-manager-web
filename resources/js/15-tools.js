@@ -568,6 +568,18 @@ function initIssueKeep() {
 	}));
 }
 
+// A folder of the library found empty: it is, and the library is scanned again without its games
+function initEmptyFolders() {
+	document.querySelectorAll('[data-empty-folder]').forEach(button => button.addEventListener('click', () => {
+		setButtonBusy(button, true);
+		runAsTask(() => postForm('/library/empty-folder', { folder: button.dataset.emptyFolder }))
+			.catch(error => {
+				setButtonBusy(button, false);
+				showFailure(t('Synchronization could not be started.'), error.message, () => button.click());
+			});
+	}));
+}
+
 // The files of a game named as Organize would, from its page (#266): the window asks what changes
 // each time it opens, old and new, and the folder of the game can be left as it is
 function initTitleRename() {

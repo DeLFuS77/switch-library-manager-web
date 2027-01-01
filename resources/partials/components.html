@@ -21,6 +21,9 @@
 				{{- with .Href}}
 				<a class="alert-link notice-action" href="{{.}}"><span class="d-none d-sm-inline">{{$.Action}}</span><span class="d-sm-none">{{$.Short}}</span></a>
 				{{- end}}
+				{{- with .EmptyFolder}}
+				<button type="button" class="btn btn-link alert-link notice-action" data-empty-folder="{{.}}">{{$.Action}}</button>
+				{{- end}}
 				{{- if .Closes}}
 				<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="{{t "Close"}}"></button>
 				{{- end}}

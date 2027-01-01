@@ -2031,6 +2031,97 @@
 	}
 }
 
+// several games sent to a console: a row for each with what goes of it, the ones the console has
+// whole in grey, and at the bottom the room of its SD card, what is taken and what this adds
+.net-batch-games {
+	display: grid;
+	gap: .15rem;
+}
+
+.net-batch-game {
+	display: grid;
+	grid-template-columns: auto 1fr auto;
+	align-items: center;
+	gap: 0 .75rem;
+	min-height: 3rem;
+	padding: .3rem .6rem;
+	border-radius: .6rem;
+	cursor: pointer;
+	transition: background-color .15s;
+
+	&:hover {
+		background: rgba(var(--slm-work-rgb), .08);
+	}
+
+	&.is-whole {
+		color: var(--bs-secondary-color);
+		cursor: default;
+		background: none;
+	}
+
+	.form-check-input {
+		margin: 0;
+	}
+
+	.net-batch-size {
+		font-variant-numeric: tabular-nums;
+		white-space: nowrap;
+	}
+}
+
+.net-batch-what {
+	font-size: var(--slm-text-sm);
+	color: var(--bs-secondary-color);
+
+	.is-warning {
+		color: var(--bs-warning-text-emphasis);
+	}
+}
+
+.net-batch-total {
+	display: grid;
+	gap: .5rem;
+	padding: .75rem 1rem;
+	border-top: 1px solid var(--bs-border-color);
+}
+
+.net-batch-bar {
+	display: flex;
+	height: .6rem;
+	overflow: hidden;
+	border-radius: 50rem;
+	background: var(--bs-secondary-bg);
+
+	&[hidden] {
+		display: none;
+	}
+
+	span {
+		width: 0;
+		transition: width .45s cubic-bezier(.2, .8, .2, 1);
+	}
+
+	.is-used {
+		background: var(--bs-secondary-color);
+		opacity: .45;
+	}
+
+	.is-new {
+		background: rgb(var(--slm-work-rgb));
+	}
+
+	&.is-over .is-new {
+		background: var(--bs-warning);
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.net-batch-bar span,
+	.net-batch-game {
+		transition: none;
+	}
+}
+
 .mods-list {
 	display: grid;
 }
