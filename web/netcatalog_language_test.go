@@ -166,6 +166,48 @@ func TestNetCatalogNameChangedByHand(t *testing.T) {
 	}
 }
 
+// A game the titles database knows from the Japanese store only is named in the catalog as on the
+// page: by the name it gives itself in the language of the console, else in English (NXDock #25).
+func TestNetCatalogNameOfTheGameItself(t *testing.T) {
+	const id, japanese = "0100000000020000", "ランタンの谷"
+	web, admin, key := netWeb(t)
+	netLanguageLibrary(t, web, strings.Repeat("ab", 32)+".jpg")
+	switchDB, localDB := web.state.get()
+	switchDB.TitlesMap["0100000000020"].Attributes.Name = japanese
+	switchDB.Localized = map[string]map[string]db.LocalizedTitle{"fr": {}, "de": {}, "ja": {}}
+	localDB.TitlesMap["0100000000020"].File.Metadata.Ncap = &switchfs.Nacp{TitleName: map[string]switchfs.NacpTitle{
+		"AmericanEnglish": {Title: "Lantern Valley"}, "French": {Title: "La vallée des lanternes"}, "Japanese": {Title: japanese}}}
+	lookup, previous := web.libraryNacp, fileNacp.Load()
+	fileNacp.Store(&lookup)
+	t.Cleanup(func() { fileNacp.Store(previous); nacpNamesFirst.Store(false) })
+	web.invalidateDerived()
+	web.netFilesForget()
+	console := &client{t: t, handler: admin.handler}
+	auth := basic("switch", key)
+	check := func(lang string, want string) {
+		t.Helper()
+		got := netCatalogOf(t, console, "/install/catalog?lang="+lang, auth).Games[0].Name
+		if page := titleName(switchDB, lang, id, switchDB.TitlesMap["0100000000020"].Attributes.Name); got != want || page != want {
+			t.Errorf("%s: the console shows %q and the page %q, not %q", lang, got, page, want)
+		}
+	}
+	check("fr", "La vallée des lanternes")
+	check("en", "Lantern Valley")
+	check("de", "Lantern Valley") // it has no German name
+	check("ja", japanese)
+	// a name that can be read stays, unless the setting asks for the names of the game files
+	switchDB.TitlesMap["0100000000020"].Attributes.Name = "Lantern Valley"
+	web.netFilesForget()
+	check("fr", "Lantern Valley")
+	nacpNamesFirst.Store(true)
+	check("fr", "La vallée des lanternes")
+	// and one changed by hand stays as it is, whatever its files say
+	switchDB.Edited = map[string]db.EditedTitle{id: {Name: "My Lanterns"}}
+	switchDB.TitlesMap["0100000000020"].Attributes.Name = "My Lanterns"
+	web.netFilesForget()
+	check("fr", "My Lanterns")
+}
+
 // The covers in the languages are made once for the list, not for each cover asked; a cover
 // downloaded after a miss counts once they are made again.
 func TestNetCoverKnownKeepsTheCoversInTheLanguages(t *testing.T) {
