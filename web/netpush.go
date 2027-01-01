@@ -56,7 +56,7 @@ const (
 	netPushWaitMax     = 55
 	// the titles kept of what is installed on a console at most, and the longest request that
 	// tells them, with the system of the console and the time played
-	netInventoryMax     = 5000
+	netInventoryMax     = 20000
 	netInventoryMaxBody = 4 << 20
 	// the folder of the data folder with what is installed on each console
 	netInventoryFolder = "consoles"
@@ -811,7 +811,7 @@ func (web *Web) handleNetInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(body.Items) > netInventoryMax {
-		http.Error(w, "at most 5000 titles", http.StatusRequestEntityTooLarge)
+		http.Error(w, "at most 20000 titles", http.StatusRequestEntityTooLarge)
 		return
 	}
 	if len(body.Play) > netPlayMax {
