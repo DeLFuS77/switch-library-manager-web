@@ -11,6 +11,10 @@
 - A folder found empty no longer empties the library, as its disk may not be connected: the page tells it, and a button says it is empty for real
 - The inbox tells the ZIP, RAR and 7z files waiting in it: the games inside are not seen until they are extracted
 
+### Fixes
+
+- "Your year on Switch" is no longer empty in the demo in January
+
 ## 2.0.68
 
 ### Improvements
