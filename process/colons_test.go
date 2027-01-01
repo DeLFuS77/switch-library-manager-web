@@ -56,8 +56,8 @@ func TestKeepColonsInDlcNames(t *testing.T) {
 	if got := applyTemplate(data, nameStyle{colons: true}, settings.DEFAULT_FILE_NAME_TEMPLATE, 0); got != "Game꞉ Subtitle (Big Pack)[0100000000011001][v0]" {
 		t.Errorf("on: %q", got)
 	}
-	// as before without the option
-	if got := applyTemplate(data, nameStyle{}, settings.DEFAULT_FILE_NAME_TEMPLATE, 0); got != "Game Subtitle ( Big Pack)[0100000000011001][v0]" {
+	// without the option the colons go, and so does the space after them
+	if got := applyTemplate(data, nameStyle{}, settings.DEFAULT_FILE_NAME_TEMPLATE, 0); got != "Game Subtitle (Big Pack)[0100000000011001][v0]" {
 		t.Errorf("off: %q", got)
 	}
 }

@@ -265,14 +265,24 @@ func (web *Web) buildYearReview(year int, lang string, now time.Time) YearReview
 	return review
 }
 
+// yearToOpen is the year the page opens on: this one, or in January the last one while
+// nothing has come to the library this year.
+func (web *Web) yearToOpen(lang string, now time.Time) int {
+	year := now.Year()
+	if now.Month() == time.January && web.yearReview(year, lang).Empty() && !web.yearReview(year-1, lang).Empty() {
+		return year - 1
+	}
+	return year
+}
+
 func (web *Web) HandleYear() {
 	templates := web.mustParseTemplates(web.embedFS, "resources/layout.html", "resources/pages/year.html")
 	web.router.HandleFunc("/year.html", func(w http.ResponseWriter, r *http.Request) {
 		lang := web.requestLanguage(r)
 		now := time.Now()
-		year := now.Year()
-		if value, err := strconv.Atoi(r.URL.Query().Get("y")); err == nil && value >= 2017 && value <= now.Year() {
-			year = value
+		year, err := strconv.Atoi(r.URL.Query().Get("y"))
+		if err != nil || year < 2017 || year > now.Year() {
+			year = web.yearToOpen(lang, now)
 		}
 		web.render(w, r, templates, YearPageData{GlobalPageData: web.globalPageData("statistics"), Review: web.yearReview(year, lang),
 			Play: web.netYearPlay(playUser(r), year, lang)})

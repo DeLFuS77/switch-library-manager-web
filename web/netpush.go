@@ -298,7 +298,7 @@ func (web *Web) netUserConsoles(user string) []KeyRow {
 	if isDemoMode() {
 		return demoConsoleKeys(user)
 	}
-	for _, key := range web.auth.users.KeyRows(user) {
+	for _, key := range web.auth.keysOf(user).KeyRows(user) {
 		if key.Role == ROLE_CONSOLE && strings.EqualFold(key.User, user) {
 			consoles = append(consoles, key)
 		}
@@ -334,7 +334,7 @@ func netPushName(file netFile) string {
 // handleNetPushSend sends files of the library to a console of the user.
 func (web *Web) handleNetPushSend(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return
@@ -929,7 +929,7 @@ func (web *Web) netConsoleRows(user string, prefix string, counted bool) []netCo
 func (web *Web) handleNetConsoles(w http.ResponseWriter, r *http.Request) {
 	enabled := netInstallEnabled(settings.ReadSettings(web.dataFolder))
 	rows := []netConsoleRow{}
-	if principal, ok := netPairer(r); ok {
+	if principal, ok := consoleOwner(r); ok {
 		rows = web.netConsoleRows(principal.Name, "", enabled)
 	}
 	w.Header().Set("Cache-Control", "no-store")
@@ -960,7 +960,7 @@ func (web *Web) handleNetGame(w http.ResponseWriter, r *http.Request) {
 	appSettings := settings.ReadSettings(web.dataFolder)
 	answer := map[string]any{"enabled": netInstallEnabled(appSettings), "consoles": []netConsoleRow{}, "files": []netGameFile{}}
 	w.Header().Set("Cache-Control", "no-store")
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	prefix := netGamePrefix(mux.Vars(r)["titleId"])
 	if !ok || prefix == "" {
 		writeJSON(w, http.StatusOK, answer)
@@ -1022,7 +1022,7 @@ func (web *Web) handleNetGame(w http.ResponseWriter, r *http.Request) {
 // handleNetInventoryForget forgets what is installed on a console of the user.
 func (web *Web) handleNetInventoryForget(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return
@@ -1048,6 +1048,8 @@ func (web *Web) handleNetPush() {
 	web.router.HandleFunc(netInstallConsoles, web.handleNetConsoles).Methods(http.MethodGet)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}", web.handleNetConsoleDetail).Methods(http.MethodGet)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/update", web.handleNetConsoleUpdate).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/games", web.handleNetBatch).Methods(http.MethodGet)
+	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/games", web.handleNetBatchSend).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/remove", web.handleNetConsoleRemove).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/verify", web.handleNetConsoleVerify).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/repair", web.handleNetConsoleRepair).Methods(http.MethodPost)

@@ -632,15 +632,15 @@ func sortedKeys[V any](m map[string]V) []string {
 }
 
 // netInstallGate answers a request the network install does not take, and tells whether it
-// takes it: turned on, with users (never without a password), and from the local network
-// unless allowed.
+// takes it: turned on, with users (never without a password, but for a console on a USB cable), and
+// from the local network unless allowed.
 func (web *Web) netInstallGate(w http.ResponseWriter, r *http.Request) (settings.NetInstallOptions, bool) {
 	appSettings := settings.ReadSettings(web.dataFolder)
 	if !netInstallEnabled(appSettings) || isDemoMode() {
 		http.NotFound(w, r)
 		return appSettings.NetInstall, false
 	}
-	if !web.auth.Enabled() {
+	if !web.auth.Enabled() && !overCable(r) {
 		http.Error(w, "installing over the network needs a user with a password", http.StatusForbidden)
 		return appSettings.NetInstall, false
 	}

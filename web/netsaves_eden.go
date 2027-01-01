@@ -213,7 +213,7 @@ var errEdenUnchanged = errors.New("unchanged")
 // edenDevices are the computers of a user, by the id of their keys, with the app itself.
 func (web *Web) edenDevices(user string) map[string]KeyRow {
 	devices := map[string]KeyRow{edenLocalDevice: {ID: edenLocalDevice, Name: edenLocalName()}}
-	for _, key := range web.auth.users.KeyRows(user) {
+	for _, key := range web.auth.keysOf(user).KeyRows(user) {
 		if key.Role == ROLE_PC && strings.EqualFold(key.User, user) {
 			devices[key.ID] = key
 		}
@@ -733,7 +733,7 @@ func (web *Web) edenSection(user string, saves []netSave) EdenSection {
 		return section
 	}
 	devices := web.edenDevices(user)
-	for _, key := range web.auth.users.KeyRows(user) {
+	for _, key := range web.auth.keysOf(user).KeyRows(user) {
 		if key.Role != ROLE_PC || !strings.EqualFold(key.User, user) {
 			continue
 		}

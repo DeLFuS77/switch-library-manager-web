@@ -44,9 +44,10 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      # with the zstd library in C (cgo, the default here), as the programs are built
+      # with the zstd library in C (cgo, the default here), as the programs are built; the tests of
+      # ./web/ are in the job below
       - name: Test
-        run: go test -race -timeout 60m ./... ./switchfs/_crypto/
+        run: go test -race -timeout 30m $(go list ./... | grep -v '/web$') ./switchfs/_crypto/
 
       - name: The zstd library in C is the one tested
         run: |
@@ -62,6 +63,34 @@ jobs:
 
       - name: Build
         run: make build
+
+  # the tests of the web are over nine tenths of the time of all the tests: in four parts at once
+  web:
+    name: web (${{ matrix.part }} of 4)
+    runs-on: ubuntu-24.04
+    strategy:
+      # a part that fails does not hide what the others find
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 22
+          cache: npm
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+        with:
+          go-version-file: go.mod
+      - name: Build assets
+        run: npm ci && npm run build
+      - name: Test
+        run: bash .github/scripts/test_part.sh ${{ matrix.part }} 4 ./web/ -race
 
   # the programs of a release, built as the release builds them (Zig, the zstd library in C,
   # static on Linux), so a change that breaks one shows here and not on the day of a release

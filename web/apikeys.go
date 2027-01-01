@@ -464,7 +464,11 @@ func requestKey(r *http.Request) (string, bool) {
 // fromAPIKey returns who a key signs in: its user, with the lower of the roles of the key and of
 // the user now.
 func (a *Auth) fromAPIKey(secret string) (*Principal, APIKey, bool) {
-	user, key, ok := a.users.FindAPIKey(secret)
+	return principalOfKey(a.users, secret)
+}
+
+func principalOfKey(store *UserStore, secret string) (*Principal, APIKey, bool) {
+	user, key, ok := store.FindAPIKey(secret)
 	if !ok {
 		return nil, APIKey{}, false
 	}
@@ -482,7 +486,7 @@ func (a *Auth) fromAPIKey(secret string) (*Principal, APIKey, bool) {
 // by address. The key itself is never passed.
 func (a *Auth) keyAttempt(user string, key APIKey, ip string, result string) {
 	if result == "ok" {
-		a.users.NoteAPIKeyUse(user, key.ID, time.Now())
+		a.keysOf(user).NoteAPIKeyUse(user, key.ID, time.Now())
 	}
 	if a.onKey == nil {
 		return

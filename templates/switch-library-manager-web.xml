@@ -22,7 +22,12 @@
   <ReadMe>https://raw.githubusercontent.com/DeLFuS77/switch-library-manager-web/master/README.md</ReadMe>
   <ExtraSearchTerms>nintendo switch nsp nsz xci xcz backup library titledb</ExtraSearchTerms>
   <License>AGPL-3.0</License>
-  <Changes>### 2.0.68
+  <Changes>### 2.0.69
+- Several games go to a console at once, with what it lacks of each and the room left on its SD card
+- A folder found empty no longer empties the library: the page asks whether its disk is connected
+- The inbox tells the ZIP, RAR and 7z files waiting in it
+- The name of a DLC no longer starts with a loose space
+### 2.0.68
 - A switch in Organize to have the whole names of the DLC, as in the titles database
 - Organize no longer takes away the name of some DLC
 - The QR code to open the app on the phone works when the page is open with localhost
@@ -288,7 +293,7 @@
 - The queue of tasks can be put in order and tells when it is done, Organize tells the files it left and why, and games the titles database does not list get their updates, publisher and IGDB details
 ### 1.54.0
 - A queue of tasks, tabs in Organize, Compress and Statistics, faster pages, tasks that follow the files Organize moved, a fan of the tasks next to Synchronize on phones, and a measure of the server that saves its setting</Changes>
-  <Date>2026-12-31</Date>
+  <Date>2027-01-01</Date>
   <MinVer>6.9.0</MinVer>
   <ExtraParams/>
   <PostArgs/>

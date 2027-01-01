@@ -23,6 +23,7 @@ func TestFromThisComputer(t *testing.T) {
 		{"[::1]:50000", "", true},
 		{"192.168.1.20:50000", "", true},
 		{"192.168.1.30:50000", "", false},
+		{"169.254.85.84:7", "", false}, // a console on a USB cable
 		{"8.8.8.8:50000", "", false},
 		{"127.0.0.1:50000", "X-Forwarded-For", false},
 		{"127.0.0.1:50000", "X-Forwarded-Host", false},

@@ -256,7 +256,7 @@ func (web *Web) handleNetQueueRead(w http.ResponseWriter, r *http.Request) {
 	queues := []netQueueLive{}
 	// what each console is sent now, or was sent last if that ended lately (see netprogress.go)
 	sends := []NetSendView{}
-	if principal, ok := netPairer(r); ok {
+	if principal, ok := consoleOwner(r); ok {
 		if isDemoMode() {
 			web.demoNetSend(time.Now())
 		}
@@ -293,7 +293,7 @@ func (web *Web) handleNetQueueRead(w http.ResponseWriter, r *http.Request) {
 // handleNetQueueAsk asks something of the queue of a console of the user: it takes it the next
 // time it says what it does, and asks on its screen before cancelling.
 func (web *Web) handleNetQueueAsk(w http.ResponseWriter, r *http.Request) {
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		http.Error(w, "only a user who may download asks a console", http.StatusForbidden)
 		return

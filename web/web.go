@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
+	"github.com/dtrunk90/switch-library-manager-web/internal/cable"
 	"github.com/dtrunk90/switch-library-manager-web/internal/i18n"
 	"github.com/dtrunk90/switch-library-manager-web/internal/jukebox"
 	"github.com/dtrunk90/switch-library-manager-web/internal/launch"
@@ -277,7 +278,9 @@ type Web struct {
 	lastSpace    atomic.Pointer[SpacePageData]
 	lastOrganize atomic.Int64
 	// the volumes of the library short of free space
-	disks         diskWatch
+	disks diskWatch
+	// the folders of the library found emptied
+	emptied       emptiedWatch
 	fallbackMutex sync.Mutex
 	thumbs        *thumbnails
 	thumbsOnce    sync.Once
@@ -506,6 +509,8 @@ type GlobalPageData struct {
 	VaultEnabled bool
 	// the volumes of the library short of free space
 	LowDisks []LowDisk
+	// the folders of the library found empty that had files
+	EmptiedFolders []db.EmptiedFolder
 	// the network install is on: the saves NXDock uploads are in the menu of the account
 	NetInstall bool
 }
@@ -896,6 +901,7 @@ func (web *Web) globalPageData(page string) GlobalPageData {
 		WizardAuto:          web.wizardAuto(),
 		VaultEnabled:        vaultEnabled(settings.ReadSettings(web.dataFolder)) || isDemoMode(),
 		LowDisks:            web.lowDisks(),
+		EmptiedFolders:      web.emptiedFolders(),
 		NetInstall:          netInstallEnabled(settings.ReadSettings(web.dataFolder)),
 	}
 }
@@ -1017,10 +1023,15 @@ func (web *Web) Start() {
 		ReadTimeout:       5 * time.Minute,
 		IdleTimeout:       2 * time.Minute,
 		MaxHeaderBytes:    64 << 10,
+		ConnContext:       cableContext,
 	}
 	web.server = server
 	served := make(chan error, 1)
 	go func() { served <- server.Serve(listener) }()
+	// a console on a USB cable, which needs no network: closed with the server
+	if !isDemoMode() {
+		go server.Serve(cable.Listen(cable.NXDock, web.sugarLogger.Infof))
+	}
 	if launch.ShouldOpenBrowser() && !isDemoMode() {
 		go launch.OpenBrowserWhenReady(web.appSettings.Port, web.sugarLogger)
 	}
@@ -1050,6 +1061,7 @@ func (web *Web) Start() {
 	web.localDbManager = localDbManager
 	localDbManager.CheckedPartly = web.checkedPartly
 	localDbManager.CheckedSignatures = web.checkedSignatures
+	localDbManager.MayBeEmpty = web.mayBeEmpty
 	defer localDbManager.Close()
 
 	if isDemoMode() {
@@ -1141,6 +1153,8 @@ func (web *Web) Start() {
 		web.StartUpdateChecker()
 		web.StartNetDiscovery()
 		web.StartOwnfoilDiscovery()
+		// users made by a sign-in portal, or where a hand over was cut
+		web.handOverCable()
 		web.StartEdenLocal()
 	}
 
@@ -1544,7 +1558,9 @@ func (web *Web) buildLocalDB(switchDB *db.SwitchTitlesDB, ignoreCache bool) (*db
 	if inbox := inboxOf(settingsObj); inbox.Flat {
 		loose = inbox.Folder
 	}
-	return web.localDbManager.ScanLibrary(switchDB, web.dataFolder, scanFolders(settingsObj), loose, web, true, ignoreCache)
+	localDB, err := web.localDbManager.ScanLibrary(switchDB, web.dataFolder, scanFolders(settingsObj), loose, web, true, ignoreCache)
+	web.noteScan(err)
+	return localDB, err
 }
 
 // loadLocalizedTitles loads the names and descriptions of the title languages. With

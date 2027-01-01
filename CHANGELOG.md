@@ -1,5 +1,23 @@
 # Changelog
 
+## 2.0.69
+
+### New
+
+- Several games go to a console at once: with games selected in the Library, "Send to console" shows what the console lacks of each, how much it takes and the room left on its SD card before anything is sent
+- NXDock can use the library over a USB cable, with no network and no users to create: plug the console into the computer and accept its code. For NXDock 1.1.0-beta.1 or newer, with the programs for Windows, macOS and Linux (not Docker). Thanks to @gosseux for the idea and for testing the cable (DeLFuS77/NXDock#25)
+
+### Improvements
+
+- A folder found empty no longer empties the library, as its disk may not be connected: the page tells it, and a button says it is empty for real
+- The inbox tells the ZIP, RAR and 7z files waiting in it: the games inside are not seen until they are extracted
+- In January, "Your year on Switch" opens on last year while nothing has come to the library this year
+
+### Fixes
+
+- "Your year on Switch" is no longer empty in the demo in January
+- The name of a DLC no longer starts with a loose space, as in "Game ( Pack)", when the titles database writes it after a colon. Thanks to internethostage for reporting it on Discord
+
 ## 2.0.68
 
 ### Improvements

@@ -46,9 +46,10 @@ const (
 var (
 	// the texts of the system of a console: a version, a name
 	netConsoleTextPattern = regexp.MustCompile(`^[0-9A-Za-z .+_()-]*$`)
-	// what a user asks of a console of theirs: to bring it up to date, to remove a game, to check
-	// all its games and repair the damaged ones, to get another console ready as it is
-	netConsoleAskPattern = regexp.MustCompile(`^` + netInstallConsoles + `/[0-9a-f]{16}/(update|remove|verify|repair|prepare)$`)
+	// what a user asks of a console of theirs: to bring it up to date, to install several games
+	// (see netbatch.go), to remove a game, to check all its games and repair the damaged ones, to
+	// get another console ready as it is
+	netConsoleAskPattern = regexp.MustCompile(`^` + netInstallConsoles + `/[0-9a-f]{16}/(update|games|remove|verify|repair|prepare)$`)
 	errNetConsoleUnknown = errors.New("the console has not told what is installed on it")
 )
 
@@ -692,7 +693,7 @@ func (web *Web) netConsoleCompared(console KeyRow, options settings.NetInstallOp
 // the library has newer of them and the files that bring it up to date.
 func (web *Web) handleNetConsoleDetail(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return
@@ -713,7 +714,7 @@ func (web *Web) handleNetConsoleDetail(w http.ResponseWriter, r *http.Request) {
 // many as fit in what may wait for it: it tells how many were sent and how many are left.
 func (web *Web) handleNetConsoleUpdate(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return

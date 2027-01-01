@@ -123,11 +123,11 @@ func (web *Web) netHello() netHelloAnswer {
 }
 
 // netPairGate answers a console that the app does not take now: without users (never without a
-// password), or from outside the local network unless that is allowed. It works with the
+// password, but for a console on a USB cable), or from outside the local network unless that is allowed. It works with the
 // network install turned off, so a console can ask and an administrator turn it on as they accept.
 func (web *Web) netPairGate(w http.ResponseWriter, r *http.Request) bool {
 	appSettings := settings.ReadSettings(web.dataFolder)
-	if !web.auth.Enabled() {
+	if !web.auth.Enabled() && !overCable(r) {
 		http.Error(w, "installing over the network needs a user with a password", http.StatusForbidden)
 		return false
 	}
@@ -302,7 +302,7 @@ func netPairer(r *http.Request) (*Principal, bool) {
 
 // handleNetPairList gives the consoles waiting, to the users who may accept them.
 func (web *Web) handleNetPairList(w http.ResponseWriter, r *http.Request) {
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	rows := []netPairRow{}
 	if !ok {
 		writeJSON(w, http.StatusOK, rows)
@@ -330,7 +330,7 @@ func (web *Web) handleNetPairList(w http.ResponseWriter, r *http.Request) {
 // of the user who accepted it; an administrator may turn the network install on at once.
 func (web *Web) handleNetPairDecide(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, "only a user who may download accepts a console")
 		return
@@ -380,7 +380,7 @@ func (web *Web) handleNetPairDecide(w http.ResponseWriter, r *http.Request) {
 			}
 			name = string([]rune(console)[:min(len([]rune(console)), maxAPIKeyName-len(suffix))]) + suffix
 		}
-		secret, key, err = web.auth.users.AddAPIKey(principal.Name, name, role)
+		secret, key, err = web.auth.keysOf(principal.Name).AddAPIKey(principal.Name, name, role)
 		if !errors.Is(err, ErrAPIKeyName) {
 			break
 		}
@@ -399,7 +399,7 @@ func (web *Web) handleNetPairDecide(w http.ResponseWriter, r *http.Request) {
 	pairs.mutex.Unlock()
 	if !found {
 		// it ran out of time while the key was made: the key would be of nobody
-		web.auth.users.DeleteAPIKey(principal.Name, key.ID)
+		web.auth.keysOf(principal.Name).DeleteAPIKey(principal.Name, key.ID)
 		writeGlobalError(w, http.StatusGone, lang, errNetPairGone.Error())
 		return
 	}

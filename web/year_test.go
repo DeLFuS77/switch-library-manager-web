@@ -75,3 +75,25 @@ func TestYearReviewOldestIsOlderThanNewest(t *testing.T) {
 		}
 	}
 }
+
+func TestYearPageOpensOnLastYearInJanuary(t *testing.T) {
+	web := demoWeb(t)
+	// the games of the demo came this year, and last year only had the first scan
+	year := time.Now().Year()
+	for _, test := range []struct {
+		now  time.Time
+		want int
+	}{
+		{time.Date(year+1, time.January, 1, 0, 0, 0, 0, time.Local), year},
+		{time.Date(year+1, time.January, 31, 23, 59, 0, 0, time.Local), year},
+		{time.Date(year+1, time.February, 1, 0, 0, 0, 0, time.Local), year + 1},
+		// something came this year
+		{time.Date(year, time.January, 5, 0, 0, 0, 0, time.Local), year},
+		// nothing came in either
+		{time.Date(year+2, time.January, 5, 0, 0, 0, 0, time.Local), year + 2},
+	} {
+		if got := web.yearToOpen("en", test.now); got != test.want {
+			t.Errorf("on %v it opens on %d, want %d", test.now, got, test.want)
+		}
+	}
+}
