@@ -559,16 +559,19 @@ func netLanguageCovers(switchDB *db.SwitchTitlesDB, localDB *db.LocalSwitchFiles
 
 // netGameInLanguage is the name and the cover of the game of file in lang, for the catalog of a
 // console that names its language; the ones of the list when the titles database is not loaded.
-// The name is the one of the titles database in lang when it has one, else the one of the list,
-// as a catalog without a language gives it (titleName is not used: it would give a name changed by
-// hand or taken from the files of the game in a language only, so two consoles would differ).
+// The name is the one of the titles database in lang when it has one. Else it is the one of the list,
+// which gives way to the one the game gives itself as on the page, or a game known from the Japanese
+// store only would be in Japanese on any console (NXDock #25); a name changed by hand stays.
 func netGameInLanguage(switchDB *db.SwitchTitlesDB, localDB *db.LocalSwitchFilesDB, lang string, file netFile) (string, string) {
 	if switchDB == nil || localDB == nil {
 		return file.game, file.cover
 	}
 	name, cover := file.game, file.cover
-	if localized, ok := switchDB.Localized[lang][strings.ToUpper(file.gameKey)+"000"]; ok && usableName(localized.Name) {
+	titleId := strings.ToUpper(file.gameKey) + "000"
+	if localized, ok := switchDB.Localized[lang][titleId]; ok && usableName(localized.Name) {
 		name = localized.Name
+	} else if edited, _ := switchDB.EditedTitle(titleId); edited.Name == "" {
+		name = nameOfTheFiles(lang, titleId, name)
 	}
 	if local := localDB.TitlesMap[file.gameKey]; local != nil {
 		cover = gameIconIn(switchDB, file.gameKey, local, lang)
