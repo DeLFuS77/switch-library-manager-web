@@ -26,8 +26,11 @@ import (
 
 // Organizing logic based on https://github.com/trembon/switch-library-manager
 
+// signsLeftOut are the signs no file name takes.
+const signsLeftOut = `/\?%*:;=|"<>`
+
 var (
-	folderIllegalCharsRegex = regexp.MustCompile(`[/\\?%*:;=|"<>]`)
+	folderIllegalCharsRegex = regexp.MustCompile("[" + regexp.QuoteMeta(signsLeftOut) + "]")
 	nonAscii                = regexp.MustCompile("[a-zA-Z0-9áéíóú@#%&',.\\s-\\[\\]\\(\\)\\+]")
 	cjk                     = regexp.MustCompile("[⽰-⾡぀-ヿ㐀-䶿一-鿿豈-﫿ｦ-ﾟ\\p{Katakana}\\p{Hiragana}\\p{Hangul}]")
 	whitespace              = regexp.MustCompile(`\s+`)
@@ -2539,10 +2542,9 @@ func shortDlcName(whole string, templateData map[string]string, style nameStyle,
 	dlcName = strings.TrimSpace(dlcName)
 	dlcName = strings.TrimPrefix(dlcName, "-")
 	dlcName = strings.TrimSpace(dlcName)
-	// "Game: Pack" is "Pack", not "꞉ Pack", when the colons stay
-	if style.keepsColons() {
-		dlcName = strings.TrimSpace(strings.TrimPrefix(dlcName, ":"))
-	}
+	// "Game: Pack" is "Pack". No file name takes the colon, but the space next to it would stay
+	// ("Game ( Pack)"), or a loose "꞉" when the colons stay
+	dlcName = strings.Trim(dlcName, signsLeftOut+" ")
 	if !words.MatchString(dlcName) && words.MatchString(whole) {
 		dlcName = strings.Trim(whole, " -–—:|")
 	}

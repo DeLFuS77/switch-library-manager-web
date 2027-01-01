@@ -15,6 +15,7 @@
 ### Fixes
 
 - "Your year on Switch" is no longer empty in the demo in January
+- The name of a DLC no longer starts with a loose space, as in "Game ( Pack)", when the titles database writes it after a colon. Thanks to internethostage for reporting it on Discord
 
 ## 2.0.68
 
