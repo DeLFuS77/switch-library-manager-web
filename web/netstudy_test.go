@@ -12,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/dtrunk90/switch-library-manager-web/internal/activity"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
@@ -236,6 +237,177 @@ func TestNetModsUploadedListedAndDeleted(t *testing.T) {
 	}
 	if len(web.netMods(game, netInstallMods, false, "")) != 0 || !noted(web, activity.ACTION_MOD_DELETE, "alice", game+": HD textures.zip") {
 		t.Fatal("gone, and noted")
+	}
+}
+
+// A check of all the games of a console that is cut halfway does not stay running for ever (NXDock
+// #25): once the console is not heard, or is heard again after a silence, the card says it stopped,
+// what it found can be repaired and it can be asked again. Any NXDock: it tells nothing of its end.
+func TestNetConsoleVerifyCut(t *testing.T) {
+	web, _, bob, console, auth, keyId := consolesWeb(t)
+	path := "/api/install/consoles/" + keyId
+	wait := func() pushWaitAnswer {
+		t.Helper()
+		var answer pushWaitAnswer
+		json.Unmarshal(console.do("GET", "/install/push/wait?timeout=1", nil, "Authorization", auth).Body.Bytes(), &answer)
+		return answer
+	}
+	card := func(has []string, hasNot ...string) {
+		t.Helper()
+		body := bob.do("GET", "/consoles.html", nil).Body.String()
+		for _, want := range has {
+			if !strings.Contains(body, want) {
+				t.Errorf("the card has no %s", want)
+			}
+		}
+		for _, other := range hasNot {
+			if strings.Contains(body, other) {
+				t.Errorf("the card has %s", other)
+			}
+		}
+	}
+	// nothing heard of the console for two minutes: all it told and was asked is that old
+	quiet := func() {
+		t.Helper()
+		before := time.Now().Add(-2 * netConsoleSilence)
+		web.netHeard.mutex.Lock()
+		web.netHeard.since, web.netHeard.last[keyId] = before, before
+		web.netHeard.mutex.Unlock()
+		web.netPushes.mutex.Lock()
+		for _, push := range web.netPushes.delivered {
+			push.made = before
+		}
+		web.netPushes.mutex.Unlock()
+		if state, ok := web.readNetVerify(keyId); ok {
+			state.Updated = before
+			if err := web.saveNetVerify(state); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	const check, stop = `data-console-verify="`, `data-console-verify-stop="`
+	disabled := `data-console-verify="` + keyId + `" disabled`
+	cut := "NXDock was closed or lost the connection"
+
+	// the question given to NXDock, which is closed without an answer: asked again once it is open
+	sendJSON(bob, "POST", path+"/verify", "")
+	card([]string{"Asked: the console asks", stop, disabled})
+	if got := wait(); len(got.Items) != 1 || got.Items[0].Action != "verify-all" {
+		t.Fatalf("the console gets the question: %+v", got.Items)
+	}
+	card([]string{"Asked: the console asks", stop, disabled})
+	quiet()
+	card([]string{check}, "Asked: the console asks", stop, disabled)
+	sendJSON(bob, "POST", path+"/verify", "")
+	answer := wait()
+	if len(answer.Items) != 1 {
+		t.Fatalf("asked again: %+v", answer.Items)
+	}
+	sendJSON(console, "POST", "/install/push/answer", `{"id":"`+answer.Items[0].Id+`","accepted":true}`, "Authorization", auth)
+
+	// it checks, and NXDock is closed
+	bad := `"bad":[{"titleId":"0100000000020000","name":"Made-up Quest","parts":["v1.0.1"]}]`
+	running := `{"done":1,"total":3,"running":true,` + bad + `}`
+	sendJSON(console, "POST", "/install/verify/result", running, "Authorization", auth)
+	card([]string{"Checking all games", stop, disabled}, cut)
+	quiet()
+	card([]string{"1 of 3 games", "1 damaged", cut, "data-console-repair"}, "Checking all games", stop, disabled, "data-consoles-counting")
+
+	// opened again, it is heard but tells nothing of that check: still stopped, and repaired
+	wait()
+	card([]string{cut}, "Checking all games", disabled)
+	if code := sendJSON(bob, "POST", path+"/repair", "").Code; code != http.StatusOK {
+		t.Fatalf("what it found is repaired: %d", code)
+	}
+	// it only slept: what it tells next counts
+	sendJSON(console, "POST", "/install/verify/result", `{"done":2,"total":3,"running":true,`+bad+`}`, "Authorization", auth)
+	card([]string{"Checking all games", "2 of 3 games"}, cut)
+	// and while it waits for what is sent to it, a long game is no silence
+	wait()
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		(&client{t: t, handler: console.handler}).do("GET", "/install/push/wait?timeout=5", nil, "Authorization", auth)
+	}()
+	waitFor(t, "the console waits for what is sent to it", func() bool {
+		web.netHeard.mutex.Lock()
+		defer web.netHeard.mutex.Unlock()
+		return web.netHeard.open[keyId] > 0
+	})
+	quiet()
+	card([]string{"Checking all games"}, cut)
+	<-done
+
+	// the last word of it never came: heard for an hour with nothing new, it is over too
+	state, _ := web.readNetVerify(keyId)
+	state.Updated = time.Now().Add(-netVerifyNoNews - time.Minute)
+	web.saveNetVerify(state)
+	web.netHeard.note(keyId, time.Now())
+	card([]string{cut}, "Checking all games", disabled)
+}
+
+// The user stops the check of a console: the card says so at once, the console is told, and it can
+// be asked again. A question it did not get yet is only taken back.
+func TestNetConsoleVerifyStop(t *testing.T) {
+	web, _, bob, console, auth, keyId := consolesWeb(t)
+	path := "/api/install/consoles/" + keyId
+	stop := func() {
+		t.Helper()
+		if code := sendJSON(bob, "POST", path+"/verify/stop", "").Code; code != http.StatusOK {
+			t.Fatalf("stopped: %d", code)
+		}
+	}
+	wait := func() []netPushItem {
+		t.Helper()
+		var answer pushWaitAnswer
+		json.Unmarshal(console.do("GET", "/install/push/wait?timeout=1", nil, "Authorization", auth).Body.Bytes(), &answer)
+		return answer.Items
+	}
+	if code := sendJSON(console, "POST", path+"/verify/stop", "", "Authorization", auth).Code; code == http.StatusOK {
+		t.Fatal("only the user stops it from here")
+	}
+	sendJSON(bob, "POST", path+"/verify", "")
+	stop()
+	if got := wait(); len(got) != 0 || web.netVerifyRunning(keyId) {
+		t.Fatalf("taken back before the console got it: %+v", got)
+	}
+
+	// on the screen of the console already
+	sendJSON(bob, "POST", path+"/verify", "")
+	wait()
+	stop()
+	if got := wait(); len(got) != 1 || got[0].Action != "verify-stop" {
+		t.Fatalf("the console is told: %+v", got)
+	}
+
+	sendJSON(console, "POST", "/install/verify/result", `{"done":1,"total":3,"running":true,"bad":[]}`, "Authorization", auth)
+	stop()
+	if web.netPushes.waiting(keyId) != 0 {
+		t.Fatal("to stop is not something the user waits for")
+	}
+	body := bob.do("GET", "/consoles.html", nil).Body.String()
+	if !strings.Contains(body, "Stopped before the end.") || !strings.Contains(body, "1 of 3 games") || strings.Contains(body, "data-console-verify-stop") || strings.Contains(body, "Checking all games") {
+		t.Fatal("the card says it was stopped")
+	}
+	got := wait()
+	if len(got) != 1 || got[0].Action != "verify-stop" {
+		t.Fatalf("the console is told once: %+v", got)
+	}
+	if code := sendJSON(console, "POST", "/install/push/answer", `{"id":"`+got[0].Id+`","accepted":true}`, "Authorization", auth).Code; code != http.StatusOK {
+		t.Fatalf("its answer: %d", code)
+	}
+	sendJSON(console, "POST", "/install/verify/result", `{"done":1,"total":3,"running":false,"stopped":"asked","bad":[]}`, "Authorization", auth)
+	if state, _ := web.readNetVerify(keyId); state.Running || state.Stopped != netVerifyAsked {
+		t.Fatalf("kept as stopped: %+v", state)
+	}
+	sendJSON(bob, "POST", path+"/verify", "")
+	if got := wait(); len(got) != 1 || got[0].Action != "verify-all" {
+		t.Fatalf("asked again: %+v", got)
+	}
+	// a check that ends by itself is not stopped
+	sendJSON(console, "POST", "/install/verify/result", `{"done":3,"total":3,"running":false,"bad":[]}`, "Authorization", auth)
+	if body := bob.do("GET", "/consoles.html", nil).Body.String(); strings.Contains(body, "Stopped before the end.") || !strings.Contains(body, "3 of 3 games") {
+		t.Fatal("a whole check says nothing of stopping")
 	}
 }
 

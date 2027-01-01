@@ -1147,7 +1147,7 @@
     "/api/install/consoles/{id}/verify": {
       "post": {
         "summary": "Check all the games of a console",
-        "description": "Asks a console of the user to check every game installed on it: it waits with what is sent to the console (GET /install/push/wait), as an item with action verify-all. NXDock asks on the console first and answers on POST /install/push/answer; while it checks it tells how far it is with POST /install/verify/result, which the card of the console shows. Asked again before the console answers, it is not asked twice. Noted in the activity.",
+        "description": "Asks a console of the user to check every game installed on it: it waits with what is sent to the console (GET /install/push/wait), as an item with action verify-all. NXDock asks on the console first and answers on POST /install/push/answer; while it checks it tells how far it is with POST /install/verify/result, which the card of the console shows. A console not heard for a minute is not checking any more: its check is told as stopped. Asked again before the console answers, it is not asked twice. Noted in the activity.",
         "tags": [
           "Consoles"
         ],
@@ -1175,6 +1175,62 @@
                       "type": "string",
                       "enum": [
                         "asked"
+                      ]
+                    },
+                    "console": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The network install is off"
+          },
+          "429": {
+            "description": "50 installs already wait for the console"
+          },
+          "403": {
+            "description": "Not a user who may download"
+          },
+          "404": {
+            "description": "No such console of the user"
+          }
+        }
+      }
+    },
+    "/api/install/consoles/{id}/verify/stop": {
+      "post": {
+        "summary": "Stop the check of all the games of a console",
+        "description": "Takes back a check the console was asked for, or stops the one it is doing: the card of the console says so at once, and the console is told with an item with action verify-stop (GET /install/push/wait). Nothing to stop is no error.",
+        "tags": [
+          "Consoles"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "ID of the key of the console, from GET /api/install/consoles",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{16}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stopped",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "state": {
+                      "type": "string",
+                      "enum": [
+                        "stopped"
                       ]
                     },
                     "console": {

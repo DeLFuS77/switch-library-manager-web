@@ -65,6 +65,9 @@ type ConsoleVerify struct {
 	// asked to repair the damaged ones, and the console has not answered all of them yet
 	Repairing bool
 	When      string
+	// it ended before its last game: it was stopped ("asked"), or the console was not heard any more
+	// ("cut")
+	Stopped string
 }
 
 // ConsoleBadGame is a damaged game a check found, with the parts of it that are damaged.
@@ -454,8 +457,8 @@ func (web *Web) consolesPage(r *http.Request, lang string, now time.Time) Consol
 // consoleVerify is the check of all the games of a console for its card: asked and not answered,
 // running, or the last one it told; nil when there is none.
 func (web *Web) consoleVerify(keyId string, lang string, now time.Time) *ConsoleVerify {
-	asked := len(web.netPushes.asked(keyId, netPushVerifyAll)) > 0
-	state, told := web.readNetVerify(keyId)
+	asked := web.netVerifyWaits(keyId, now)
+	state, told := web.netVerifyNow(keyId, now)
 	if !asked && !told {
 		return nil
 	}
@@ -463,7 +466,7 @@ func (web *Web) consoleVerify(keyId string, lang string, now time.Time) *Console
 	if !told {
 		return verify
 	}
-	verify.Running, verify.Done, verify.Total = state.Running, state.Done, state.Total
+	verify.Running, verify.Done, verify.Total, verify.Stopped = state.Running, state.Done, state.Total, state.Stopped
 	if state.Total > 0 {
 		verify.Percent = min(100, state.Done*100/state.Total)
 	}

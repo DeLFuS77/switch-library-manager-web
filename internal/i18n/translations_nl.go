@@ -163,6 +163,8 @@ func init() {
 		"%v damaged":              "%v beschadigd",
 		"Asked: the console asks before checking its games.": "Gevraagd: de console vraagt het voordat hij zijn games controleert.",
 		"checked %v":              "gecontroleerd %v",
+		"Stopped before the end.": "Gestopt voor het einde.",
+		"It stopped before the end: NXDock was closed or lost the connection. Open it and choose Check all games to go on.": "Gestopt voor het einde: NXDock werd gesloten of verloor de verbinding. Open het en kies “Alle games controleren” om verder te gaan.",
 		"Asked to repair":         "Herstel gevraagd",
 		"Repair the damaged ones": "De beschadigde herstellen",
 		"On your consoles":        "Op je consoles",
