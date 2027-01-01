@@ -149,6 +149,12 @@ func titleName(switchDB *db.SwitchTitlesDB, lang string, titleId string, fallbac
 	if localized, ok := switchDB.LocalizedTitle(lang, titleId); ok && usableName(localized.Name) {
 		return localized.Name
 	}
+	return nameOfTheFiles(lang, titleId, fallback)
+}
+
+// nameOfTheFiles is the rest of titleName, for a title without a name in lang in the titles
+// database: the name the game gives itself when it is the one to show, or fallback.
+func nameOfTheFiles(lang string, titleId string, fallback string) string {
 	// the database has no name in this language: the one the game gives itself in it (#218)
 	if nacpNamesFirst.Load() {
 		if lookup := fileNacp.Load(); lookup != nil {

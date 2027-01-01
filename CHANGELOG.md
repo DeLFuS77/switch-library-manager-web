@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixes
+
+- NXDock no longer shows in Japanese the games that the titles database knows only from the Japanese store: they have the name of the page. Thanks to @gosseux for reporting it (DeLFuS77/NXDock#25)
+
 ## 2.0.69
 
 ### New
