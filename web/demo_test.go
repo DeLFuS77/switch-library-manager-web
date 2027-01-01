@@ -8,6 +8,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestDemoLibrary(t *testing.T) {
@@ -90,5 +91,18 @@ func TestDemoTitlePagesExist(t *testing.T) {
 	web.loadDemo()
 	if _, ok := web.getTitleDetail(demoTitleId(0), "en"); !ok {
 		t.Fatal("the title page of a demo game must exist")
+	}
+}
+
+func TestDemoGamesComeThisYearOnAnyDay(t *testing.T) {
+	for _, hour := range []time.Duration{0, time.Second, 9 * time.Hour, 24*time.Hour - time.Second} {
+		for day := time.Date(2027, 1, 1, 0, 0, 0, 0, time.Local); day.Year() == 2027; day = day.AddDate(0, 0, 1) {
+			now := day.Add(hour)
+			for index := 4; index < 60; index++ {
+				if when := demoGameAdded(index, now); when.Year() != now.Year() || when.After(now) {
+					t.Fatalf("on %v the game %d came on %v", now, index, when)
+				}
+			}
+		}
 	}
 }
