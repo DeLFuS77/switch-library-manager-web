@@ -297,7 +297,7 @@ func (web *Web) handleNetReportList(w http.ResponseWriter, r *http.Request) {
 func (web *Web) netReportRows() []netReportRow {
 	keys := map[string]KeyRow{}
 	if web.auth != nil {
-		for _, key := range web.auth.users.KeyRows("") {
+		for _, key := range append(web.auth.users.KeyRows(""), web.auth.cable.KeyRows("")...) {
 			keys[key.ID] = key
 		}
 	}
@@ -308,6 +308,9 @@ func (web *Web) netReportRows() []netReportRow {
 			continue
 		}
 		owner := web.netReportOwnerOf(folder.Name(), keys)
+		if owner.Owner == cableOwner {
+			owner.Owner = "" // no user
+		}
 		for _, name := range web.netReportNames(folder.Name()) {
 			info, err := os.Stat(filepath.Join(web.netReportsRoot(), folder.Name(), name))
 			if err != nil {

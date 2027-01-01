@@ -293,6 +293,7 @@ func (web *Web) createUser(w http.ResponseWriter, r *http.Request) {
 	}
 	web.sugarLogger.Infof("User %q (%s) created", name, role)
 	if firstUser {
+		web.handOverCable()
 		web.auth.endSetupCode()
 		http.SetCookie(w, web.auth.sessionCookie(r, name))
 		http.Redirect(w, r, "/users.html?done=enabled", http.StatusSeeOther)

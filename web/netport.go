@@ -1,6 +1,7 @@
 package web
 
 import (
+	"github.com/dtrunk90/switch-library-manager-web/internal/cable"
 	"net"
 	"net/http"
 	"os"
@@ -20,7 +21,8 @@ import (
 //
 // Only a request that tells it truly is believed:
 //   - it comes straight from another device of the local network: not from this computer itself
-//     (in a container that is the health check, on the port inside) and without anything a
+//     (in a container that is the health check, on the port inside), not from a console on a USB
+//     cable, which reaches the app without a port, and without anything a
 //     reverse proxy adds (forwarded addresses, host, protocol or port), as the port of a proxy
 //     may be of another computer or of https, not the one the consoles reach;
 //   - it names the computer by an address of the local network or a name of it (a name without a
@@ -55,7 +57,7 @@ func lanPortOf(r *http.Request, principal *Principal) (int, bool) {
 		return 0, false
 	}
 	remote := net.ParseIP(remoteHost(r))
-	if remote == nil || remote.IsLoopback() || !isLocalAddress(remote.String()) {
+	if remote == nil || remote.IsLoopback() || cable.IsConsole(remote) || !isLocalAddress(remote.String()) {
 		return 0, false
 	}
 	if len(forwardedAddresses(r)) > 0 {

@@ -232,7 +232,7 @@ func (web *Web) handleNetAsks(w http.ResponseWriter, r *http.Request) {
 // oldest first.
 func (web *Web) handleNetAskList(w http.ResponseWriter, r *http.Request) {
 	rows := []netAskRow{}
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok || isDemoMode() {
 		writeJSON(w, http.StatusOK, rows)
 		return
@@ -276,7 +276,7 @@ func (web *Web) handleNetAskList(w http.ResponseWriter, r *http.Request) {
 // the console decides.
 func (web *Web) handleNetAskDecide(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok || isDemoMode() {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return

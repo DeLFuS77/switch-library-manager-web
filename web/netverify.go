@@ -172,7 +172,7 @@ func (web *Web) handleNetVerifyResult(w http.ResponseWriter, r *http.Request) {
 // console of the path, with the network install on. ok is false when it was answered already.
 func (web *Web) netAskConsole(w http.ResponseWriter, r *http.Request) (*Principal, KeyRow, string, bool) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return nil, KeyRow{}, lang, false

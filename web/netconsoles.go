@@ -693,7 +693,7 @@ func (web *Web) netConsoleCompared(console KeyRow, options settings.NetInstallOp
 // the library has newer of them and the files that bring it up to date.
 func (web *Web) handleNetConsoleDetail(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return
@@ -714,7 +714,7 @@ func (web *Web) handleNetConsoleDetail(w http.ResponseWriter, r *http.Request) {
 // many as fit in what may wait for it: it tells how many were sent and how many are left.
 func (web *Web) handleNetConsoleUpdate(w http.ResponseWriter, r *http.Request) {
 	lang := web.requestLanguage(r)
-	principal, ok := netPairer(r)
+	principal, ok := consoleOwner(r)
 	if !ok {
 		writeGlobalError(w, http.StatusForbidden, lang, errNetPushNotAllow.Error())
 		return
