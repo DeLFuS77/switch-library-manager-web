@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/dtrunk90/switch-library-manager-web/db"
 	"github.com/dtrunk90/switch-library-manager-web/internal/tasklog"
 	"github.com/dtrunk90/switch-library-manager-web/settings"
 	"github.com/dtrunk90/switch-library-manager-web/switchfs"
@@ -205,6 +206,144 @@ func TestVerificationGoesOnAfterARestart(t *testing.T) {
 	}
 	if task.Resume != nil {
 		t.Fatal("a check that ended by itself does not go on after a restart")
+	}
+}
+
+// interruptedCheck leaves a check of these files (nil: the whole library) the app was stopped in the
+// middle of, begun at since and asked to check again what was checked longer ago than recheck.
+func interruptedCheck(web *Web, id int64, paths []string, recheck time.Duration, since time.Time) {
+	before := tasklog.Load(web.dataFolder)
+	before.Edit(func(tasks []*tasklog.Task) []*tasklog.Task {
+		return append([]*tasklog.Task{{Id: id, Kind: tasklog.TASK_VERIFY, Trigger: tasklog.TRIGGER_MANUAL, Status: tasklog.TASK_RUNNING, Started: since,
+			Resume: &tasklog.Resume{Paths: paths, Level: tasklog.VERIFY_LEVEL_HASH, Recheck: recheck, Since: since}}}, tasks...)
+	})
+	before.Flush()
+	web.tasks = tasklog.Load(web.dataFolder)
+}
+
+// A check of a big library stopped night after night goes on each time with what is left: what it
+// checked the first night is not due again on the third one.
+func TestVerificationStoppedTwiceKeepsWhatItChecked(t *testing.T) {
+	web := newTestWeb(t)
+	dir := t.TempDir()
+	paths := []string{filepath.Join(dir, "a.nsp"), filepath.Join(dir, "b.nsp"), filepath.Join(dir, "c.nsp")}
+	for _, path := range paths {
+		os.WriteFile(path, []byte("data"), 0644)
+	}
+	reading, checked := make(chan string, 8), make(chan string, 8)
+	hold := make(chan struct{})
+	saved := verifyLibraryFile
+	verifyLibraryFile = func(ctx context.Context, path string, progress func(int64, int64)) (switchfs.FileCheck, error) {
+		reading <- path
+		select {
+		case <-hold:
+			checked <- path
+			return switchfs.FileCheck{}, nil
+		case <-ctx.Done():
+			return switchfs.FileCheck{}, ctx.Err()
+		}
+	}
+	t.Cleanup(func() { verifyLibraryFile = saved })
+
+	// the first night checked a.nsp a minute after it began, two hours ago
+	since := time.Now().Add(-2 * time.Hour)
+	note := func(path string, when time.Time) {
+		info, _ := os.Stat(path)
+		web.verifications().set(path, verifyRecord{Size: info.Size(), ModTime: info.ModTime().UnixNano(), OK: true, Checked: when, Checker: verifyChecker})
+	}
+	note(paths[0], since.Add(time.Minute))
+	interruptedCheck(web, 4, paths, verifyRecheckAll, since)
+	web.resumeInterrupted()
+	<-reading
+	// what the second run keeps for the next one, as the app is stopped in the middle of it
+	kept := web.taskLog().Snapshot()[0].Resume
+	web.compressor.mutex.Lock()
+	web.compressor.cancel()
+	web.compressor.mutex.Unlock()
+	waitForTask(t, web, tasklog.TASK_VERIFY)
+	if kept == nil || !kept.Since.Equal(since) {
+		t.Fatalf("what is left of the second run: %+v", kept)
+	}
+	for len(reading) > 0 {
+		<-reading
+	}
+
+	// the third one, an hour later: b.nsp was checked in the second, and only c.nsp is left
+	later := kept.Since.Add(-time.Hour)
+	note(paths[0], later.Add(time.Minute))
+	note(paths[1], later.Add(2*time.Hour))
+	web.tasks = nil
+	os.Remove(filepath.Join(web.dataFolder, tasklog.TASKS_FILENAME))
+	interruptedCheck(web, 9, paths, kept.Recheck, later)
+	close(hold)
+	web.resumeInterrupted()
+	waitForTask(t, web, tasklog.TASK_VERIFY)
+	close(checked)
+	got := []string{}
+	for path := range checked {
+		got = append(got, path)
+	}
+	if !reflect.DeepEqual(got, paths[2:]) {
+		t.Fatalf("only the file not checked since it began: %v", got)
+	}
+}
+
+// A check of the library stopped in the middle waits while the disk of the games is not there: it
+// used to end at once with nothing checked, and what was left was lost. Another task that was
+// stopped is not held by it.
+func TestVerificationWaitsForTheDiskOfTheGames(t *testing.T) {
+	web := newTestWeb(t)
+	dir := t.TempDir()
+	away := filepath.Join(dir, "away")
+	settings.UpdateSettings(web.dataFolder, func(s *settings.AppSettings) { s.ScanFolders = []string{away} })
+	web.state.set(&db.SwitchTitlesDB{}, &db.LocalSwitchFilesDB{TitlesMap: map[string]*db.SwitchGameFiles{}})
+	checked := make(chan string, 8)
+	saved := verifyLibraryFile
+	verifyLibraryFile = func(ctx context.Context, path string, progress func(int64, int64)) (switchfs.FileCheck, error) {
+		checked <- path
+		return switchfs.FileCheck{}, nil
+	}
+	t.Cleanup(func() { verifyLibraryFile = saved })
+
+	since := time.Now().Add(-time.Hour)
+	other := filepath.Join(dir, "other.nsp")
+	os.WriteFile(other, []byte("data"), 0644)
+	interruptedCheck(web, 3, []string{other}, verifyRecheckAll, since)
+	interruptedCheck(web, 4, nil, verifyRecheckAll, since)
+	resumes := func(id int64) bool {
+		for _, task := range web.taskLog().Snapshot() {
+			if task.Id == id {
+				return task.Resume != nil
+			}
+		}
+		t.Fatalf("no task %d", id)
+		return false
+	}
+	web.resumeInterrupted()
+	waitForTask(t, web, tasklog.TASK_VERIFY)
+	if !resumes(4) {
+		t.Fatal("the check of the library is kept for when the games are there")
+	}
+	if resumes(3) || len(checked) != 1 {
+		t.Fatalf("the other check goes on meanwhile: %d files checked", len(checked))
+	}
+	<-checked
+	web.resumeInterrupted()
+	if web.compressionRunning() || !resumes(4) {
+		t.Fatal("still waiting")
+	}
+
+	// the disk is there again, and the scan found its games
+	os.MkdirAll(away, 0755)
+	game := filepath.Join(away, "game [0100000000010000][v0].nsp")
+	os.WriteFile(game, []byte("data"), 0644)
+	web.state.set(&db.SwitchTitlesDB{}, &db.LocalSwitchFilesDB{TitlesMap: map[string]*db.SwitchGameFiles{"0100000000010": {BaseExist: true,
+		File: db.SwitchFileInfo{ExtendedInfo: db.ExtendedFileInfo{FileName: filepath.Base(game), BaseFolder: away, Size: 4},
+			Metadata: &switchfs.ContentMetaAttributes{TitleId: "0100000000010000"}}}}})
+	web.resumeInterrupted()
+	waitForTask(t, web, tasklog.TASK_VERIFY)
+	if resumes(4) || len(checked) != 1 || <-checked != game {
+		t.Fatal("it goes on with the games once they are there")
 	}
 }
 

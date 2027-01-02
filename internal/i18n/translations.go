@@ -164,6 +164,8 @@ var Translations = map[string]map[string]string{
 		"%v damaged":              "%v dañados",
 		"Asked: the console asks before checking its games.": "Pedido: la consola pregunta antes de comprobar sus juegos.",
 		"checked %v":              "comprobado %v",
+		"Stopped before the end.": "Parado antes de terminar.",
+		"It stopped before the end: NXDock was closed or lost the connection. Open it and choose Check all games to go on.": "Se paró antes de terminar: NXDock se cerró o perdió la conexión. Ábrelo y elige Comprobar todos los juegos para seguir.",
 		"Asked to repair":         "Reparación pedida",
 		"Repair the damaged ones": "Reparar los dañados",
 		"On your consoles":        "En tus consolas",

@@ -1037,8 +1037,10 @@ func (web *Web) startVerificationAt(level string, paths []string, recheck time.D
 // checked since it began are left out, whatever it was asked to check again.
 func (web *Web) resumeVerification(resume *tasklog.Resume) bool {
 	recheck := resume.Recheck
-	if recheck < 0 {
-		// all the files: those checked since the check began are done
+	if recheck != 0 {
+		// all the files, or the ones of a check that went on before: those checked since the check
+		// began are done. Counted again each time: kept as it was the first one, a check stopped
+		// every night had the files of its first nights due again, and never ended
 		recheck = max(time.Since(resume.Since), time.Second)
 	}
 	return web.startVerificationSince(resume.Level, resume.Paths, recheck, tasklog.TRIGGER_RESUME, resume.Since)
