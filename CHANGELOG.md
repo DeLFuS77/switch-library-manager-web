@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.0.71
+
+### Improvements
+
+- The names given by hand show on the consoles too, in NXDock and DBI, whatever their language. Thanks to @gosseux for the idea (DeLFuS77/NXDock#25)
+- "Check all games" of a console can be cancelled; to stop one under way, or go on with it after closing NXDock, NXDock 1.1.0-beta.3 or newer is needed. Thanks to @gosseux for reporting it (DeLFuS77/NXDock#25)
+
+### Fixes
+
+- "Check all games" of a console is no longer shown as running for ever when NXDock closes halfway. Thanks to @gosseux for reporting it (DeLFuS77/NXDock#25)
+- A check of the library stopped more than once goes on without losing what it checked, and waits for the disk of the games when it is not connected yet
+- The list of a console with more than 5000 titles installed, DLC included, is no longer refused
+
 ## 2.0.70
 
 ### Fixes

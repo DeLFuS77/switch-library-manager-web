@@ -1,4 +1,61 @@
 {
+  "2.0.71": {
+    "en": [
+      "The names you give your games by hand show on the consoles too, in NXDock and DBI, whatever their language.",
+      "\"Check all games\" of a console can be cancelled, and is no longer shown as running when NXDock closes halfway. To stop one under way or go on with it, NXDock 1.1.0-beta.3 or newer is needed.",
+      "A check of the library stopped more than once goes on without losing what it checked."
+    ],
+    "es": [
+      "Los nombres que pones a mano a tus juegos salen también en las consolas, en NXDock y en DBI, estén en el idioma que estén.",
+      "«Comprobar todos los juegos» de una consola se puede cancelar, y ya no sale como en marcha si NXDock se cierra a medias. Para parar una en marcha o seguir con ella hace falta NXDock 1.1.0-beta.3 o posterior.",
+      "Una comprobación de la biblioteca que se para más de una vez sigue sin perder lo que ya había comprobado."
+    ],
+    "de": [
+      "Die Namen, die du deinen Spielen von Hand gibst, erscheinen auch auf den Konsolen, in NXDock und DBI, egal in welcher Sprache.",
+      "„Alle Spiele prüfen“ einer Konsole lässt sich abbrechen und wird nicht mehr als laufend angezeigt, wenn NXDock mittendrin geschlossen wird. Um eine laufende Prüfung anzuhalten oder fortzusetzen, ist NXDock 1.1.0-beta.3 oder neuer nötig.",
+      "Eine mehrmals unterbrochene Prüfung der Bibliothek geht weiter, ohne das bereits Geprüfte zu verlieren."
+    ],
+    "fr": [
+      "Les noms que vous donnez à la main à vos jeux apparaissent aussi sur les consoles, dans NXDock et DBI, quelle que soit leur langue.",
+      "« Vérifier tous les jeux » d'une console peut être annulé, et n'est plus affiché comme en cours si NXDock se ferme en chemin. Pour arrêter une vérification en cours ou la reprendre, il faut NXDock 1.1.0-beta.3 ou plus récent.",
+      "Une vérification de la bibliothèque arrêtée plusieurs fois reprend sans perdre ce qui était déjà vérifié."
+    ],
+    "it": [
+      "I nomi che dai a mano ai tuoi giochi compaiono anche sulle console, in NXDock e DBI, in qualunque lingua siano.",
+      "«Controlla tutti i giochi» di una console si può annullare, e non risulta più in corso se NXDock si chiude a metà. Per fermare un controllo in corso o riprenderlo serve NXDock 1.1.0-beta.3 o successivo.",
+      "Un controllo della libreria fermato più volte riprende senza perdere ciò che era già stato controllato."
+    ],
+    "pt": [
+      "Os nomes que dás à mão aos teus jogos aparecem também nas consolas, no NXDock e no DBI, seja qual for o idioma.",
+      "«Verificar todos os jogos» de uma consola pode ser cancelado, e já não aparece como em curso se o NXDock fechar a meio. Para parar uma verificação em curso ou continuá-la é preciso o NXDock 1.1.0-beta.3 ou posterior.",
+      "Uma verificação da biblioteca parada mais de uma vez continua sem perder o que já tinha verificado."
+    ],
+    "nl": [
+      "De namen die je je games zelf geeft, staan ook op de consoles, in NXDock en DBI, in welke taal ze ook zijn ingesteld.",
+      "\"Alle games controleren\" van een console kan worden geannuleerd en staat niet meer als bezig als NXDock halverwege sluit. Om een lopende controle te stoppen of te hervatten is NXDock 1.1.0-beta.3 of nieuwer nodig.",
+      "Een controle van de bibliotheek die meer dan eens is gestopt, gaat verder zonder te verliezen wat al was gecontroleerd."
+    ],
+    "ru": [
+      "Названия, которые вы задали играм вручную, видны и на консолях, в NXDock и DBI, на любом языке.",
+      "«Проверить все игры» на консоли можно отменить, и проверка больше не показывается как идущая, если NXDock закрылся на полпути. Чтобы остановить идущую проверку или продолжить её, нужен NXDock 1.1.0-beta.3 или новее.",
+      "Проверка библиотеки, остановленная несколько раз, продолжается, не теряя уже проверенного."
+    ],
+    "ja": [
+      "手動で付けたゲームの名前が、言語の設定にかかわらず、本体の NXDock と DBI にも表示されるようになりました。",
+      "本体の「すべてのゲームを確認」をキャンセルできるようになり、途中で NXDock を閉じても実行中と表示されたままになりません。実行中の確認を止めたり続きから再開したりするには、NXDock 1.1.0-beta.3 以降が必要です。",
+      "ライブラリの確認が何度か中断されても、確認済みの分を失わずに続きから再開します。"
+    ],
+    "ko": [
+      "직접 지정한 게임 이름이 언어 설정과 관계없이 콘솔의 NXDock과 DBI에도 표시됩니다.",
+      "콘솔의 \"전체 게임 검사\"를 취소할 수 있으며, 도중에 NXDock을 닫아도 계속 진행 중으로 표시되지 않습니다. 진행 중인 검사를 멈추거나 이어서 하려면 NXDock 1.1.0-beta.3 이상이 필요합니다.",
+      "라이브러리 검사가 여러 번 중단되어도 이미 검사한 내용을 잃지 않고 이어집니다."
+    ],
+    "zh": [
+      "您手动为游戏设置的名称也会显示在主机上的 NXDock 和 DBI 中，不受语言设置影响。",
+      "主机的“检查所有游戏”可以取消，NXDock 中途关闭后也不再一直显示为正在进行。要停止或继续正在进行的检查，需要 NXDock 1.1.0-beta.3 或更高版本。",
+      "多次中断的库检查会继续进行，不会丢失已检查的内容。"
+    ]
+  },
   "2.0.70": {
     "en": [
       "NXDock no longer shows in Japanese the games that the titles database knows only from the Japanese store: they have the name you see on the page."
