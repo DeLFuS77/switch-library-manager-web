@@ -135,6 +135,24 @@ function initConsoleVerify() {
 	document.querySelectorAll('[data-console-verify]').forEach(button => {
 		button.addEventListener('click', () => ask(button, 'verify', t('Asked: the console asks before checking its games.')));
 	});
+	// Cancel takes the question back or stops the check, also one of an NXDock that is closed
+	const stop = button => {
+		setButtonBusy(button, true);
+		apiFetch('/api/install/consoles/' + encodeURIComponent(button.dataset.consoleVerifyStop) + '/verify/stop', { method: 'POST' })
+			.then(response => readJSON(response).then(json => {
+				if (!response.ok) {
+					throw new Error(netErrorMessage(response, json));
+				}
+				window.location.reload();
+			}))
+			.catch(e => {
+				setButtonBusy(button, false);
+				showFailure(t('Could not cancel'), e.message, () => stop(button));
+			});
+	};
+	document.querySelectorAll('[data-console-verify-stop]').forEach(button => {
+		button.addEventListener('click', () => stop(button));
+	});
 	document.querySelectorAll('[data-console-repair]').forEach(button => {
 		button.addEventListener('click', () => ask(button, 'repair', t('Asked: the console asks before repairing each game.')));
 	});

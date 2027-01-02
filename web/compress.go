@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -683,10 +684,48 @@ func fileSizes(paths []string) []int64 {
 	return sizes
 }
 
+// gamesAway tells that the files of a task are not there for now: none of them is found, and a folder
+// of the library is missing or empty, as the one of a disk or a share not connected yet; for a check
+// of the whole library (paths nil), also when the library has no file.
+func (web *Web) gamesAway(kind string, paths []string) bool {
+	whole := kind == tasklog.TASK_VERIFY && paths == nil
+	if whole {
+		paths = web.filesToCheck()
+	}
+	away := slices.DeleteFunc(configuredFolders(settings.ReadSettings(web.dataFolder)), func(folder string) bool { return !folderAway(folder) })
+	for _, path := range web.moves.resolveAll(paths) {
+		// a share that does not answer is not asked for each of its files
+		if slices.ContainsFunc(away, func(folder string) bool { return insideFolder(path, folder) }) {
+			continue
+		}
+		if _, err := os.Stat(path); err == nil {
+			return false
+		}
+	}
+	return whole || (len(paths) > 0 && len(away) > 0)
+}
+
+// folderAway tells a folder that cannot be read or has nothing in it.
+func folderAway(folder string) bool {
+	opened, err := os.Open(folder)
+	if err != nil {
+		return true
+	}
+	defer opened.Close()
+	names, _ := opened.Readdirnames(1)
+	return len(names) == 0
+}
+
 // resumeInterrupted goes on with the compression, decompression or conversion the app was
 // stopped in the middle of, with the files it had left that still need it.
 func (web *Web) resumeInterrupted() {
 	id, kind, resume := web.taskLog().Interrupted()
+	// one on games that are not there now (a disk or a share not connected yet) waits for them: it
+	// would end at once with nothing done. Another task that was stopped goes on meanwhile
+	for waiting := []int64{}; resume != nil && web.gamesAway(kind, resume.Paths); {
+		waiting = append(waiting, id)
+		id, kind, resume = web.taskLog().Interrupted(waiting...)
+	}
 	if resume == nil {
 		return
 	}

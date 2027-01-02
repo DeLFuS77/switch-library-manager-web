@@ -49,7 +49,7 @@ var (
 	// what a user asks of a console of theirs: to bring it up to date, to install several games
 	// (see netbatch.go), to remove a game, to check all its games and repair the damaged ones, to
 	// get another console ready as it is
-	netConsoleAskPattern = regexp.MustCompile(`^` + netInstallConsoles + `/[0-9a-f]{16}/(update|games|remove|verify|repair|prepare)$`)
+	netConsoleAskPattern = regexp.MustCompile(`^` + netInstallConsoles + `/[0-9a-f]{16}/(update|games|remove|verify(/stop)?|repair|prepare)$`)
 	errNetConsoleUnknown = errors.New("the console has not told what is installed on it")
 )
 

@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -55,7 +56,7 @@ const (
 	netPushWaitMax     = 55
 	// the titles kept of what is installed on a console at most, and the longest request that
 	// tells them, with the system of the console and the time played
-	netInventoryMax     = 5000
+	netInventoryMax     = 20000
 	netInventoryMaxBody = 4 << 20
 	// the folder of the data folder with what is installed on each console
 	netInventoryFolder = "consoles"
@@ -236,7 +237,39 @@ func (q *netPushQueue) waiting(key string) int {
 	q.mutex.Lock()
 	defer q.mutex.Unlock()
 	q.forgetOld(time.Now())
-	return len(q.pending[key])
+	count := 0
+	for _, push := range q.pending[key] {
+		// one that only stops a check is nothing the user waits for
+		if push.item.Action != netPushVerifyStop {
+			count++
+		}
+	}
+	return count
+}
+
+// holds tells that what a console was asked to do of an action is still here: it did not get it yet.
+func (q *netPushQueue) holds(key string, action string) bool {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+	return slices.ContainsFunc(q.pending[key], func(push *netPush) bool { return push.item.Action == action })
+}
+
+// drop forgets what a console was asked to do of an action, or only what it got and did not answer.
+func (q *netPushQueue) drop(key string, action string, onlyGiven bool) {
+	q.mutex.Lock()
+	defer q.mutex.Unlock()
+	if list := q.pending[key]; len(list) > 0 && !onlyGiven {
+		if list = slices.DeleteFunc(list, func(push *netPush) bool { return push.item.Action == action }); len(list) > 0 {
+			q.pending[key] = list
+		} else {
+			delete(q.pending, key)
+		}
+	}
+	for id, push := range q.delivered {
+		if push.keyId == key && push.item.Action == action {
+			delete(q.delivered, id)
+		}
+	}
 }
 
 // removals are the games a console was asked to remove, by the ID of the application, while it
@@ -480,6 +513,11 @@ func (web *Web) handleNetPushWait(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	if now := time.Now(); web.netHeard.silent(key.KeyID, time.Time{}, now) {
+		web.netConsoleBack(key.KeyID)
+	}
+	web.netHeard.waits(key.KeyID, 1)
+	defer web.netHeard.waits(key.KeyID, -1)
 	w.Header().Set("Cache-Control", "no-store")
 	timer := time.NewTimer(netPushTimeout(r))
 	defer timer.Stop()
@@ -563,7 +601,7 @@ func (web *Web) handleNetPushAnswer(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch push.item.Action {
-	case netPushVerifyAll, netPushRepair, netPushPrepare:
+	case netPushVerifyAll, netPushVerifyStop, netPushRepair, netPushPrepare:
 		web.netAskAnswered(key, push, body.Accepted, body.Result)
 		writeJSON(w, http.StatusOK, map[string]string{"state": "noted"})
 		return
@@ -773,7 +811,7 @@ func (web *Web) handleNetInventory(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(body.Items) > netInventoryMax {
-		http.Error(w, "at most 5000 titles", http.StatusRequestEntityTooLarge)
+		http.Error(w, "at most 20000 titles", http.StatusRequestEntityTooLarge)
 		return
 	}
 	if len(body.Play) > netPlayMax {
@@ -1052,6 +1090,7 @@ func (web *Web) handleNetPush() {
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/games", web.handleNetBatchSend).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/remove", web.handleNetConsoleRemove).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/verify", web.handleNetConsoleVerify).Methods(http.MethodPost)
+	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/verify/stop", web.handleNetConsoleVerifyStop).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/repair", web.handleNetConsoleRepair).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallConsoles+"/{id:[0-9a-f]{16}}/prepare", web.handleNetConsolePrepare).Methods(http.MethodPost)
 	web.router.HandleFunc(netInstallVerifyResult, web.handleNetVerifyResult).Methods(http.MethodPost)

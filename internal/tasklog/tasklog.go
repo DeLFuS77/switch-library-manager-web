@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -814,12 +815,13 @@ func (l *Log) SetResume(id int64, resume *Resume) {
 }
 
 // Interrupted gives the last task on files the app was stopped in the middle of that still
-// has files left, with what it had left; tasks running now are not looked at.
-func (l *Log) Interrupted() (int64, string, *Resume) {
+// has files left, with what it had left; tasks running now are not looked at, nor the ones in
+// waiting, which cannot go on yet.
+func (l *Log) Interrupted(waiting ...int64) (int64, string, *Resume) {
 	l.mutex.Lock()
 	defer l.mutex.Unlock()
 	for _, task := range l.tasks {
-		if task.Resume != nil && task.Status == TASK_FAILED && task.Error != nil && task.Error.Text == NOTE_INTERRUPTED {
+		if task.Resume != nil && task.Status == TASK_FAILED && task.Error != nil && task.Error.Text == NOTE_INTERRUPTED && !slices.Contains(waiting, task.Id) {
 			resume := *task.Resume
 			resume.Paths = append([]string(nil), task.Resume.Paths...)
 			return task.Id, task.Kind, &resume

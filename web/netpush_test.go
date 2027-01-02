@@ -313,7 +313,7 @@ func TestNetInventoryStoredReplacedAndForgotten(t *testing.T) {
 	many := make([]netInventoryItem, netInventoryMax+1)
 	data, _ := json.Marshal(map[string]any{"items": many})
 	if code := sendJSON(console, "POST", "/install/inventory", string(data), "Authorization", auth).Code; code != http.StatusRequestEntityTooLarge {
-		t.Fatalf("more than 5000: %d", code)
+		t.Fatalf("more than the most taken: %d", code)
 	}
 }
 

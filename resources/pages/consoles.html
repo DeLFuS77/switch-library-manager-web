@@ -171,6 +171,9 @@
 					{{- if $.Enabled}}
 					<div class="console-tools">
 						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-console-verify="{{$c.Id}}"{{with $c.Verify}}{{if or .Asked .Running}} disabled{{end}}{{end}}><span class="bi bi-shield-check me-1" aria-hidden="true"></span>{{t "Check all games"}}</button>
+						{{- with $c.Verify}}{{if or .Asked .Running}}
+						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-console-verify-stop="{{$c.Id}}"><span class="bi bi-x-circle me-1" aria-hidden="true"></span>{{t "Cancel"}}</button>
+						{{- end}}{{end}}
 						{{- if $.Others}}
 						<button type="button" class="btn btn-sm btn-outline-secondary rounded-pill" data-console-prepare="{{$c.Id}}" data-console-prepare-name="{{$c.Name}}"><span class="bi bi-arrow-left-right me-1" aria-hidden="true"></span>{{t "Pass to another console"}}…</button>
 						{{- end}}
@@ -201,10 +204,15 @@
 						<div class="console-verify-head" role="status"><span class="bi bi-hourglass-split text-work" aria-hidden="true"></span><span>{{t "Asked: the console asks before checking its games."}}</span></div>
 						{{- else}}
 						<div class="console-verify-head">
-							{{- if $v.Bad}}<span class="bi bi-exclamation-triangle text-warning-emphasis" aria-hidden="true"></span>{{else}}<span class="bi bi-check-circle text-success-emphasis" aria-hidden="true"></span>{{end}}
+							{{- if $v.Stopped}}<span class="bi bi-pause-circle text-warning-emphasis" aria-hidden="true"></span>{{else if $v.Bad}}<span class="bi bi-exclamation-triangle text-warning-emphasis" aria-hidden="true"></span>{{else}}<span class="bi bi-check-circle text-success-emphasis" aria-hidden="true"></span>{{end}}
 							<span class="fw-semibold">{{t "%v of %v games" (num $v.Done) (num $v.Total)}} &middot; {{if eq (len $v.Bad) 1}}{{t "1 damaged"}}{{else}}{{t "%v damaged" (len $v.Bad)}}{{end}}</span>
 							{{- with $v.When}}<span class="console-outdated-sub">{{t "checked %v" .}}</span>{{end}}
 						</div>
+						{{- if eq $v.Stopped "asked"}}
+						<span class="console-outdated-sub">{{t "Stopped before the end."}}</span>
+						{{- else if $v.Stopped}}
+						<span class="console-outdated-sub">{{t "It stopped before the end: NXDock was closed or lost the connection. Open it and choose Check all games to go on."}}</span>
+						{{- end}}
 						{{- if $v.Asked}}<span class="console-outdated-sub"><span class="bi bi-hourglass-split text-work me-1" aria-hidden="true"></span>{{t "Asked: the console asks before checking its games."}}</span>{{end}}
 						{{- end}}
 						{{- if $v.Bad}}

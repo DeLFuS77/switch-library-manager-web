@@ -163,6 +163,8 @@ func init() {
 		"%v damaged":              "%v 个损坏",
 		"Asked: the console asks before checking its games.": "已请求：主机会在检查游戏前询问。",
 		"checked %v":              "检查于 %v",
+		"Stopped before the end.": "在完成前已停止。",
+		"It stopped before the end: NXDock was closed or lost the connection. Open it and choose Check all games to go on.": "在完成前已停止：NXDock 已关闭或失去连接。打开它并选择“检查所有游戏”以继续。",
 		"Asked to repair":         "已请求修复",
 		"Repair the damaged ones": "修复损坏的游戏",
 		"On your consoles":        "在你的主机上",

@@ -194,6 +194,8 @@ type Web struct {
 	netList   netFilesCache
 	netPairs  netPairings
 	netPushes netPushQueue
+	// when each console was heard last (see netverify.go)
+	netHeard netConsolesHeard
 	// the pushes sent Compressed that wait for the copy of their file (netsend.go)
 	netCopyWaits netCopyWaits
 	netQueues    netQueues

@@ -163,6 +163,8 @@ func init() {
 		"%v damaged":              "손상 %v개",
 		"Asked: the console asks before checking its games.": "검사 요청을 보냈습니다. 콘솔에서 검사 여부를 확인하세요.",
 		"checked %v":              "마지막 검사: %v",
+		"Stopped before the end.": "끝나기 전에 중지했습니다.",
+		"It stopped before the end: NXDock was closed or lost the connection. Open it and choose Check all games to go on.": "끝나기 전에 중지되었습니다. NXDock이 닫혔거나 연결이 끊어졌습니다. NXDock을 열고 ‘전체 게임 검사’을(를) 선택하면 이어서 진행합니다.",
 		"Asked to repair":         "복구 요청함",
 		"Repair the damaged ones": "손상된 게임 복구",
 		"On your consoles":        "내 콘솔",
